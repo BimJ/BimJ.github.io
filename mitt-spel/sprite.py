@@ -13,8 +13,6 @@ class baseSprite:
         self.vx = 0  # Velocity in the X direction
         self.vy = 0  # Velocity in the Y direction
 
-
-
     # Update Logic
     def update(self):
         self.x += self.vx  # Move in the X direction
