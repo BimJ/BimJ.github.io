@@ -16,6 +16,7 @@
         <div class="header-actions">
             <button id="home-btn" class="btn secondary">🏠 Startsida</button>
             <button id="cheatsheet-btn" class="btn secondary">📖 Lathund &amp; Kalkylatorer</button>
+            <button id="simulator-page-btn" class="btn secondary">🎛️ Kopplingslekplats</button>
             <button id="gear-page-btn" class="btn secondary">🧰 Materiel &amp; Verktyg</button>
             <button id="links-page-btn" class="btn secondary">🔗 Länkar &amp; Regelverk</button>
 
@@ -143,7 +144,90 @@
                 <div id="glossary-grid" class="glossary-grid"></div>
             </div>
         </section>
+<!-- DEDIKERAD SIDA FÖR KOPPLINGSLEKPLATS / SIMULATOR -->
+        <section id="simulator-view" class="hidden">
+            <div class="hero-box">
+                <div class="links-page-header">
+                    <div>
+                        <h2>🎛️ Kopplingslekplats &amp; Installationssimulator</h2>
+                        <p class="intro" style="margin-bottom: 0;">Välj miljö, placera ut komponenter, välj kabeltyp och koppla ihop kretsen. Testa sedan om din installation klarar elsäkerhetsbesiktningen!</p>
+                    </div>
+                    <button id="sim-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
+                </div>
 
+                <!-- Steg 1: Miljö & Kabelval -->
+                <div class="sim-toolbar">
+                    <div class="sim-control-group">
+                        <label for="sim-env-select">1. Installationsmiljö (styr IP- &amp; kabelkrav):</label>
+                        <select id="sim-env-select">
+                            <option value="dry">🏠 Torrt bostadsrum (IP20)</option>
+                            <option value="damp">🚗 Garage / Grovkök (IP44)</option>
+                            <option value="outdoor">🌧️ Utomhus / Fasad (IP44/IP65)</option>
+                        </select>
+                        <small id="sim-env-desc" class="sim-hint"></small>
+                    </div>
+
+                    <div class="sim-control-group">
+                        <label for="sim-cable-select">2. Kabeltyp för nästa ledare:</label>
+                        <select id="sim-cable-select">
+                            <option value="fq">FQ 1,5 mm² (Enkelledare i rör)</option>
+                            <option value="eklk3" selected>EKLK / EXLQ 3G1,5 (Skärmad 3-ledare)</option>
+                            <option value="eklk5">EKLK / EXLQ 5G1,5 (Skärmad 5-ledare)</option>
+                            <option value="n1xv3">N1XV 3G1,5 (Mark/Utomhuskabel)</option>
+                            <option value="n1xv5">N1XV 5G2,5 (Trefas markkabel)</option>
+                            <option value="rkk">RKK 3G1,5 (Mjuk anslutningskabel)</option>
+                        </select>
+                    </div>
+
+                    <div class="sim-control-group">
+                        <label for="sim-wire-color">3. Partfärg / Funktion:</label>
+                        <select id="sim-wire-color">
+                            <option value="L1">🟤 L1 – Fas (Brun)</option>
+                            <option value="N">🔵 N – Neutralledare (Blå)</option>
+                            <option value="PE">🟢 PE – Skyddsjord (Gul/Grön)</option>
+                            <option value="T">🟠 Tändtråd / Mellantråd (Orange)</option>
+                            <option value="L2">⚫ L2 – Fas 2 (Svart)</option>
+                            <option value="L3">⚪ L3 – Fas 3 (Grå)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Steg 2: Komponentpalett -->
+                <div class="sim-palette">
+                    <span class="sim-palette-title">➕ Lägg till komponent:</span>
+                    <button class="btn secondary sim-add-btn" data-add-comp="panel">⚡ Elcentral</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="box20">📦 Dosa IP20</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="box65">🛡️ Dosa IP65</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="sw1">🔘 Brytare 1-pol</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="sw6">🔀 Trappbrytare (6)</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="dimmer">🎛️ Vriddimmer</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="pir">👁️ Rörelsevakt IP44</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="lamp20">💡 Taklampa IP20</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="lamp44">🔦 Fasadlampa IP44</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="socket">🔌 Vägguttag IP44</button>
+                    <button class="btn secondary sim-add-btn" data-add-comp="cee16">🏭 CEE-uttag 400V</button>
+                </div>
+
+                <!-- Arbetsyta -->
+                <div class="workbench">
+                    <div class="instruction-box">
+                        <p><strong>Så bygger du:</strong> Dra komponenterna med musen för att möblera. Klicka på två plintar för att dra en ledare (klicka på ledaren för att ta bort den; dubbelklicka på en komponent för att radera den). Klicka direkt på en strömbrytare för att slå den <strong>PÅ/AV</strong>.</p>
+                    </div>
+
+                    <div class="canvas-wrapper">
+                        <svg id="sim-svg" viewBox="0 0 920 470"></svg>
+                    </div>
+
+                    <div class="lab-controls">
+                        <button id="sim-test-btn" class="btn success">⚡ Spänningssätt &amp; Besiktiga</button>
+                        <button id="sim-preset-btn" class="btn primary">📋 Ladda startmall (Brytare + Lampa)</button>
+                        <button id="sim-clear-btn" class="btn secondary">🗑️ Rensa arbetsyta</button>
+                    </div>
+
+                    <div id="sim-feedback" class="feedback hidden"></div>
+                </div>
+            </div>
+        </section>
         <!-- DEDIKERAD SIDA FÖR MATERIEL & VERKTYG -->
         <section id="gear-view" class="hidden">
             <div class="hero-box">
@@ -409,5 +493,6 @@
     </main>
 
     <script src="app.js"></script>
+    <script src="simulator.js"></script>
 </body>
 </html>

@@ -292,6 +292,7 @@ h2 { margin-bottom: 0.5rem; }
     margin: 0;
 }
 .calc-inputs input {
+    appearance: textfield;
     -moz-appearance: textfield;
 }
 
@@ -830,4 +831,67 @@ svg { width: 100%; height: auto; display: block; }
     font-size: 0.92rem;
     line-height: 1.55;
     color: #cbd5e1;
+}
+/* --- KOPPLINGSLEKPLATS / SIMULATOR --- */
+.sim-toolbar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 1.1rem;
+    margin-bottom: 1rem;
+}
+
+.sim-control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.sim-control-group label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.sim-control-group select {
+    max-width: 100%;
+    width: 100%;
+}
+
+.sim-hint {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.sim-palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1.2rem;
+}
+
+.sim-palette-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #fde047;
+    margin-right: 0.4rem;
+}
+
+.sim-add-btn {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.84rem;
+    border: 1px solid #475569;
+}
+
+.sim-add-btn:hover {
+    border-color: var(--accent);
 }

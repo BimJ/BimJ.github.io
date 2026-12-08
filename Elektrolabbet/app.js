@@ -1546,10 +1546,18 @@ document.getElementById('gq-close-btn').addEventListener('click', () => {
     document.getElementById('gear-quiz-panel').classList.add('hidden');
 });
 
-// --- NAVIGATION: STARTSIDA, MATERIEL, LÄNKSIDA & MODULER ---
+// --- NAVIGATION: STARTSIDA, MATERIEL, SIMULATOR, LÄNKSIDA & MODULER ---
 function setActiveNavButton(activeBtn) {
-    [homeBtn, cheatsheetBtn, gearPageBtn, linksPageBtn].forEach(b => b.classList.remove('nav-active'));
+    const simBtn = document.getElementById('simulator-page-btn');
+    [homeBtn, cheatsheetBtn, gearPageBtn, simBtn, linksPageBtn].forEach(b => {
+        if (b) b.classList.remove('nav-active');
+    });
     if (activeBtn) activeBtn.classList.add('nav-active');
+}
+
+function hideSimulatorView() {
+    const simViewEl = document.getElementById('simulator-view');
+    if (simViewEl) simViewEl.classList.add('hidden');
 }
 
 function renderHomeModuleCards() {
@@ -1577,6 +1585,7 @@ function renderHomeModuleCards() {
 function showHome(scrollToCheatsheet = false) {
     currentModuleKey = 'home';
     moduleSelect.value = 'home';
+    hideSimulatorView();
     welcomeView.classList.remove('hidden');
     gearView.classList.add('hidden');
     linksView.classList.add('hidden');
@@ -1599,6 +1608,7 @@ function showHome(scrollToCheatsheet = false) {
 function showGearPage() {
     currentModuleKey = 'gear';
     moduleSelect.value = 'home';
+    hideSimulatorView();
     welcomeView.classList.add('hidden');
     linksView.classList.add('hidden');
     moduleViews.classList.add('hidden');
@@ -1612,6 +1622,7 @@ function showGearPage() {
 function showLinksPage() {
     currentModuleKey = 'links';
     moduleSelect.value = 'home';
+    hideSimulatorView();
     welcomeView.classList.add('hidden');
     gearView.classList.add('hidden');
     moduleViews.classList.add('hidden');
@@ -1649,6 +1660,7 @@ function loadModule(modKey) {
     const mod = modules[modKey];
 
     setActiveNavButton(null);
+    hideSimulatorView();
     welcomeView.classList.add('hidden');
     gearView.classList.add('hidden');
     linksView.classList.add('hidden');
