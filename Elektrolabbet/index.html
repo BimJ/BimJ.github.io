@@ -3,32 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ElektroLabbet – Lågspänning, Automation & Yrkeskunskap</title>
+    <title>ElektroLabbet – Lågspänning, Installation & Automation</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <header>
         <div class="header-content" id="logo-home" title="Gå till startsidan">
             <h1>⚡ ElektroLabbet</h1>
-            <p>Lågspänning (&lt;1000V) • Industriautomation • Elsäkerhet</p>
+            <p>Lågspänning (&lt;1000V) • Elinstallation • Industriautomation</p>
         </div>
+
         <div class="header-actions">
-            <button id="home-btn" class="btn secondary">🏠 Startsida &amp; Lathund</button>
+            <button id="home-btn" class="btn secondary">🏠 Startsida</button>
+            <button id="cheatsheet-btn" class="btn secondary">📖 Lathund</button>
+            <button id="links-page-btn" class="btn secondary">🔗 Länkar &amp; Regelverk</button>
+
             <div class="level-selector">
                 <label for="module-select">Modul:</label>
                 <select id="module-select">
                     <option value="home">-- Välj modul att studera --</option>
-                    <option value="mod1">Modul 1: Introduktion – Yrkesrollen, Elsäkerhetslagen & Regelverk</option>
-                    <option value="mod2">Modul 2: Lågspänning, Kraft (400V) & Manöver (24V)</option>
-                    <option value="mod3">Modul 3: Kontaktorer, NO/NC & Hållkrets</option>
-                    <option value="mod4">Modul 4: PLC, Induktiva Givare (PNP) & I/O</option>
-                    <option value="mod5">Modul 5: Elscheman (IEC), Radplintar & Felsökning</option>
+                    <option value="mod1">Modul 1: Yrkesrollen, Elsäkerhetslagen &amp; Regelverk</option>
+                    <option value="mod2">Modul 2: Arbete utan spänning (5 Steg), Första hjälpen &amp; IP</option>
+                    <option value="mod3">Modul 3: Praktisk Ellära – Ohms lag, Effekt &amp; Mätning</option>
+                    <option value="mod4">Modul 4: Nätuppbyggnad (TN-C/TN-S), Ledarfärger &amp; JFB</option>
+                    <option value="mod5">Modul 5: Elinstallation – Trappkoppling &amp; Vägguttag</option>
+                    <option value="mod6">Modul 6: Kabeldimensionering, Säkringar &amp; Utlösningsvillkor</option>
+                    <option value="mod7">Modul 7: Kontroll före drifttagning (SS 436 40 00 del 6)</option>
+                    <option value="mod8">Modul 8: Trefas (400V), Y/D-koppling &amp; Motorskydd</option>
+                    <option value="mod9">Modul 9: Styrkretsar, Kontaktorer (NO/NC) &amp; Hållkrets</option>
+                    <option value="mod10">Modul 10: Automation – PLC, PNP-givare &amp; Felsökning</option>
                 </select>
             </div>
         </div>
     </header>
 
-    <!-- MODUL-NAVIGERING (Döljs på startsidan) -->
+    <!-- MODUL-NAVIGERING (Döljs på startsidan och länksidan) -->
     <nav class="tabs hidden" id="module-tabs">
         <button class="tab-btn active" data-tab="fakta">1. Fakta &amp; Teori</button>
         <button class="tab-btn" data-tab="flashcards">2. Flashcards</button>
@@ -40,58 +49,203 @@
         <section id="welcome-view">
             <div class="hero-box">
                 <h2>Välkommen till ElektroLabbet! ⚡</h2>
-                <p>Detta är din interaktiva studieplattform för att lära dig el och industriautomation helt från grunden – med fokus på <strong>lågspänning (&lt;1000V)</strong>, styr- och reglerteknik samt svensk elsäkerhetslagstiftning.</p>
+                <p>Din interaktiva studieplattform för elutbildningen – uppbyggd i pedagogisk ordning från elsäkerhet och grundläggande ellära till elinstallation, kontroll före drifttagning och industriautomation (kvalitetssäkrad enligt <strong>SS 436 40 00</strong>, <strong>SS-EN 50110-1</strong> och <strong>ELSÄK-FS</strong>).</p>
                 
                 <div class="feature-steps">
                     <div class="step-card">
                         <span class="step-num">1</span>
                         <h4>Fakta &amp; Teori</h4>
-                        <p>Tydliga genomgångar av allt från elsäkerhetslagen och trefas till kontaktorer och PLC-system.</p>
+                        <p>Strukturerade genomgångar av lagar, standarder, formler, mätmetoder och kopplingsprinciper.</p>
                     </div>
                     <div class="step-card">
                         <span class="step-num">2</span>
                         <h4>Flashcards</h4>
-                        <p>Vändbara studiekort för att nöta in viktiga begrepp, standarder, ledarfärger och komponenter.</p>
+                        <p>Vändbara studiekort för att nöta in gränsvärden, standarder, ledarfärger och formler.</p>
                     </div>
                     <div class="step-card">
                         <span class="step-num">3</span>
                         <h4>Praktik &amp; Quiz</h4>
-                        <p>Koppla ihop riktiga styr- och kraftkretsar i ett interaktivt elskåp eller testa dig i yrkesquizet.</p>
+                        <p>Koppla kretsar, utför mätningar, dimensionera kablar och testa dina kunskaper i quiz.</p>
                     </div>
                 </div>
 
                 <div class="quick-modules">
-                    <h3>Välj en modul för att börja:</h3>
+                    <h3>Utbildningsplan – Välj modul (1 till 10):</h3>
                     <div id="module-cards-grid" class="module-cards-grid"></div>
                 </div>
             </div>
 
             <!-- ELEKTRIKER-LATHUND -->
-            <div class="cheatsheet-section">
+            <div class="cheatsheet-section" id="cheatsheet-anchor">
                 <div class="cheatsheet-header">
                     <div>
-                        <h2>📖 Elektrikerns Lathund – Termer &amp; Förkortningar</h2>
-                        <p class="intro" style="margin-bottom: 0;">Snabbreferens över vanliga begrepp, enheter, ledarfärger och symboler inom el och automation.</p>
+                        <h2>📖 Elektrikerns Lathund – Termer, Formler &amp; Gränsvärden</h2>
+                        <p class="intro" style="margin-bottom: 0;">Snabbreferens över vanliga begrepp, enheter, ledarfärger och lagstadgade mätvärden.</p>
                     </div>
                     <div class="search-box">
-                        <input type="text" id="glossary-search" placeholder="🔍 Sök term (t.ex. AC, DC, NO, PNP, RCD)...">
+                        <input type="text" id="glossary-search" placeholder="🔍 Sök term (t.ex. AC, TN-S, MΩ, IP44, Y/D, Zs)...">
                     </div>
                 </div>
 
                 <div class="filter-pills" id="glossary-filters">
                     <button class="pill active" data-cat="all">Alla</button>
-                    <button class="pill" data-cat="grund">El &amp; Enheter</button>
-                    <button class="pill" data-cat="farg">Färger &amp; Ledare</button>
+                    <button class="pill" data-cat="grund">El, Formler &amp; Enheter</button>
+                    <button class="pill" data-cat="farg">Färger, Nät &amp; Ledare</button>
                     <button class="pill" data-cat="komponent">Komponenter &amp; Skydd</button>
                     <button class="pill" data-cat="automation">Automation &amp; PLC</button>
-                    <button class="pill" data-cat="lag">Lag &amp; Säkerhet</button>
+                    <button class="pill" data-cat="lag">Lag, Kontroll &amp; Säkerhet</button>
                 </div>
 
                 <div id="glossary-grid" class="glossary-grid"></div>
             </div>
         </section>
 
-        <!-- MODULVYER (Döljs på startsidan) -->
+        <!-- DEDIKERAD SIDA FÖR LÄNKAR & REGELVERK -->
+        <section id="links-view" class="hidden">
+            <div class="hero-box">
+                <div class="links-page-header">
+                    <div>
+                        <h2>🔗 Viktiga Länkar, Regelverk &amp; Uppslagsverk</h2>
+                        <p class="intro" style="margin-bottom: 0;">En samlad resursbank för elstudenter, lärlingar och yrkesverksamma elektriker. Alla länkar öppnas i en ny flik.</p>
+                    </div>
+                    <button id="links-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
+                </div>
+
+                <!-- Kategori 1 -->
+                <div class="links-category">
+                    <h3>⚖️ Myndigheter, Lagar &amp; Föreskrifter</h3>
+                    <div class="links-grid">
+                        <div class="link-resource-card">
+                            <a href="https://www.elsakerhetsverket.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🌐 Elsäkerhetsverket ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Den svenska tillsynsmyndigheten för elsäkerhet. Här hittar du allt om auktorisation, krav på egenkontrollprogram, aktuella försäljningsförbud på farlig elmateriel samt e-tjänsten <em>Kolla elföretaget</em>.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.elsakerhetsverket.se/om-oss/lag-och-ratt/foreskrifter/" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                📜 Elsäkerhetsverkets föreskrifter (ELSÄK-FS) ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Direktåtkomst till samtliga tvingande föreskrifter i PDF-format – bland annat <strong>ELSÄK-FS 2008:1</strong> (starkströmsanläggningar), <strong>2008:2</strong> (varningsskyltar) och <strong>2017:2</strong> (elinstallationsarbete &amp; undantag).
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/elsakerhetslag-2016732_sfs-2016-732/" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🏛️ Elsäkerhetslagen (2016:732) ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Den kompletta lagtexten hos Sveriges Riksdag. Reglerar ansvarsfördelningen mellan elinstallationsföretag, auktoriserade elinstallatörer och anläggningsinnehavare (fastighetsägare).
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.av.se/produktion-industri-och-logistik/el/" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🦺 Arbetsmiljöverket – El &amp; Elsäkerhet ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Viktiga regler och vägledningar om arbetsmiljö där det finns elektrisk fara, krav på riskbedömning före arbete, skyddsutrustning och hur elolyckor förebyggs på arbetsplatsen.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kategori 2 -->
+                <div class="links-category">
+                    <h3>📐 Standarder &amp; Elinstallationsregler</h3>
+                    <div class="links-grid">
+                        <div class="link-resource-card">
+                            <a href="https://www.elstandard.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                📘 SEK Svensk Elstandard ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Utgivaren av svensk standard inom elteknik – inklusive <strong>SS 436 40 00</strong> (Elinstallationsreglerna) och <strong>SS-EN 50110-1</strong> (Skötsel av elektriska anläggningar). Här finns handböcker, nyheter och förtydliganden kring standarderna.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.elsakerhetsverket.se/kopplasakert/" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🔌 Elsäkerhetsverket – Koppla säkert ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Interaktiv guide för att snabbt kontrollera vilka elarbeten som kräver ett registrerat elinstallationsföretag och vad som omfattas av undantagen i lagen (bra att kunna visa kunder och beställare).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kategori 3 -->
+                <div class="links-category">
+                    <h3>🎓 Utbildning, Lärlingstid &amp; Branschorganisationer</h3>
+                    <div class="links-grid">
+                        <div class="link-resource-card">
+                            <a href="https://www.ecy.com" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🏅 ECY – Elbranschens Centrala Yrkesnämnd ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Här finns alla regler kring lärlingstiden (<strong>1 600 timmar</strong>), inloggning till <strong>KUB</strong> (där du registrerar dina lärlingstimmar), krav på kurser samt information om yrkesprovet för <strong>ECY-certifikat</strong>.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.etgcollege.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🏫 ETG College ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Elteknikbranschens gymnasium. Information om utbildningsupplägget och de praktiska/teoretiska delproven för elever som tar ECY-certifikat direkt under skoltiden.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.in.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🏢 Installatörsföretagen (IN) ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Bransch- och arbetsgivarorganisationen för el- och teknikinstallatörer. Bra källa för branschnyheter, teknikhandböcker, mallar för egenkontroll och framtidsprognoser.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.sef.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🤝 Svenska Elektrikerförbundet ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Fackförbundet för elektriker i Sverige. Information om installationsavtalet, lärlingslöner, arbetstider, försäkringar och arbetsmiljöfrågor.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kategori 4 -->
+                <div class="links-category">
+                    <h3>🛠️ Praktiska Verktyg &amp; Produktdata för Fältet</h3>
+                    <div class="links-grid">
+                        <div class="link-resource-card">
+                            <a href="https://www.seg.se/e-nummerbanken/" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                🔍 E-nummerbanken (SEG) ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Elbranschens gemensamma produktdatabas. Sök på E-nummer eller komponentnamn för att direkt ladda ner tekniska datablad, kopplingsscheman, IP-klasser och monteringsanvisningar från tillverkarna.
+                            </p>
+                        </div>
+
+                        <div class="link-resource-card">
+                            <a href="https://www.skolverket.se" target="_blank" rel="noopener noreferrer" class="btn primary link-card-btn">
+                                📚 Skolverket – El- och energiprogrammet ↗
+                            </a>
+                            <p class="link-card-desc">
+                                Officiella ämnesplaner och kunskapskrav för gymnasie- och vuxenutbildning (Komvux) inom elteknik, elkraft och automation.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODULVYER (Döljs på startsidan och länksidan) -->
         <div id="module-views" class="hidden">
             <!-- FLIK 1: FAKTA -->
             <section id="fakta" class="tab-content active">
@@ -119,13 +273,13 @@
 
             <!-- FLIK 3: INTERAKTIV KOPPLINGSÖVNING ELLER QUIZ -->
             <section id="labb" class="tab-content">
-                <!-- Kopplingsvy (Modul 2-5) -->
+                <!-- Kopplingsvy -->
                 <div id="wiring-view" class="hidden">
                     <h2 id="lab-title">Kopplingsövning</h2>
                     <p class="intro" id="lab-desc"></p>
 
                     <div class="workbench">
-                        <div class="instruction-box">
+                        <div class="instruction-box" id="lab-instruction">
                             <p><strong>Så kopplar du:</strong> Klicka på en plint och sedan på nästa plint för att dra en ledare. Klicka direkt på en ledare för att radera den.</p>
                         </div>
 
@@ -142,7 +296,7 @@
                     </div>
                 </div>
 
-                <!-- Quizvy (Modul 1) -->
+                <!-- Quizvy -->
                 <div id="quiz-view" class="hidden">
                     <h2 id="quiz-title">Kunskapsquiz</h2>
                     <p class="intro" id="quiz-desc"></p>
