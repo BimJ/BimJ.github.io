@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElektroLabbet – Lågspänning, Automation & Yrkeskunskap</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content" id="logo-home" title="Gå till startsidan">
+            <h1>⚡ ElektroLabbet</h1>
+            <p>Lågspänning (&lt;1000V) • Industriautomation • Elsäkerhet</p>
+        </div>
+        <div class="header-actions">
+            <button id="home-btn" class="btn secondary">🏠 Startsida &amp; Lathund</button>
+            <div class="level-selector">
+                <label for="module-select">Modul:</label>
+                <select id="module-select">
+                    <option value="home">-- Välj modul att studera --</option>
+                    <option value="mod1">Modul 1: Introduktion – Yrkesrollen, Elsäkerhetslagen & Regelverk</option>
+                    <option value="mod2">Modul 2: Lågspänning, Kraft (400V) & Manöver (24V)</option>
+                    <option value="mod3">Modul 3: Kontaktorer, NO/NC & Hållkrets</option>
+                    <option value="mod4">Modul 4: PLC, Induktiva Givare (PNP) & I/O</option>
+                    <option value="mod5">Modul 5: Elscheman (IEC), Radplintar & Felsökning</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- MODUL-NAVIGERING (Döljs på startsidan) -->
+    <nav class="tabs hidden" id="module-tabs">
+        <button class="tab-btn active" data-tab="fakta">1. Fakta &amp; Teori</button>
+        <button class="tab-btn" data-tab="flashcards">2. Flashcards</button>
+        <button class="tab-btn" id="tab-btn-3" data-tab="labb">3. Kunskapsquiz</button>
+    </nav>
+
+    <main>
+        <!-- VÄLKOMSTSIDA & LATHUND -->
+        <section id="welcome-view">
+            <div class="hero-box">
+                <h2>Välkommen till ElektroLabbet! ⚡</h2>
+                <p>Detta är din interaktiva studieplattform för att lära dig el och industriautomation helt från grunden – med fokus på <strong>lågspänning (&lt;1000V)</strong>, styr- och reglerteknik samt svensk elsäkerhetslagstiftning.</p>
+                
+                <div class="feature-steps">
+                    <div class="step-card">
+                        <span class="step-num">1</span>
+                        <h4>Fakta &amp; Teori</h4>
+                        <p>Tydliga genomgångar av allt från elsäkerhetslagen och trefas till kontaktorer och PLC-system.</p>
+                    </div>
+                    <div class="step-card">
+                        <span class="step-num">2</span>
+                        <h4>Flashcards</h4>
+                        <p>Vändbara studiekort för att nöta in viktiga begrepp, standarder, ledarfärger och komponenter.</p>
+                    </div>
+                    <div class="step-card">
+                        <span class="step-num">3</span>
+                        <h4>Praktik &amp; Quiz</h4>
+                        <p>Koppla ihop riktiga styr- och kraftkretsar i ett interaktivt elskåp eller testa dig i yrkesquizet.</p>
+                    </div>
+                </div>
+
+                <div class="quick-modules">
+                    <h3>Välj en modul för att börja:</h3>
+                    <div id="module-cards-grid" class="module-cards-grid"></div>
+                </div>
+            </div>
+
+            <!-- ELEKTRIKER-LATHUND -->
+            <div class="cheatsheet-section">
+                <div class="cheatsheet-header">
+                    <div>
+                        <h2>📖 Elektrikerns Lathund – Termer &amp; Förkortningar</h2>
+                        <p class="intro" style="margin-bottom: 0;">Snabbreferens över vanliga begrepp, enheter, ledarfärger och symboler inom el och automation.</p>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="glossary-search" placeholder="🔍 Sök term (t.ex. AC, DC, NO, PNP, RCD)...">
+                    </div>
+                </div>
+
+                <div class="filter-pills" id="glossary-filters">
+                    <button class="pill active" data-cat="all">Alla</button>
+                    <button class="pill" data-cat="grund">El &amp; Enheter</button>
+                    <button class="pill" data-cat="farg">Färger &amp; Ledare</button>
+                    <button class="pill" data-cat="komponent">Komponenter &amp; Skydd</button>
+                    <button class="pill" data-cat="automation">Automation &amp; PLC</button>
+                    <button class="pill" data-cat="lag">Lag &amp; Säkerhet</button>
+                </div>
+
+                <div id="glossary-grid" class="glossary-grid"></div>
+            </div>
+        </section>
+
+        <!-- MODULVYER (Döljs på startsidan) -->
+        <div id="module-views" class="hidden">
+            <!-- FLIK 1: FAKTA -->
+            <section id="fakta" class="tab-content active">
+                <div id="fakta-container"></div>
+            </section>
+
+            <!-- FLIK 2: FLASHCARDS -->
+            <section id="flashcards" class="tab-content">
+                <h2 id="fc-title">Träna begreppen</h2>
+                <p class="intro">Klicka på kortet för att vända det och se svaret.</p>
+
+                <div class="flashcard-container">
+                    <div class="flashcard" id="flashcard">
+                        <div class="card-face card-front" id="card-front">Laddar...</div>
+                        <div class="card-face card-back" id="card-back">Svar...</div>
+                    </div>
+                </div>
+
+                <div class="flashcard-controls">
+                    <button id="prev-card" class="btn secondary">⬅ Föregående</button>
+                    <span id="card-counter">1 / 8</span>
+                    <button id="next-card" class="btn primary">Nästa ➡</button>
+                </div>
+            </section>
+
+            <!-- FLIK 3: INTERAKTIV KOPPLINGSÖVNING ELLER QUIZ -->
+            <section id="labb" class="tab-content">
+                <!-- Kopplingsvy (Modul 2-5) -->
+                <div id="wiring-view" class="hidden">
+                    <h2 id="lab-title">Kopplingsövning</h2>
+                    <p class="intro" id="lab-desc"></p>
+
+                    <div class="workbench">
+                        <div class="instruction-box">
+                            <p><strong>Så kopplar du:</strong> Klicka på en plint och sedan på nästa plint för att dra en ledare. Klicka direkt på en ledare för att radera den.</p>
+                        </div>
+
+                        <div class="canvas-wrapper">
+                            <svg id="circuit-svg" viewBox="0 0 880 460"></svg>
+                        </div>
+
+                        <div class="lab-controls">
+                            <button id="test-circuit" class="btn success">⚡ Spänningssätt &amp; Testa</button>
+                            <button id="reset-wires" class="btn secondary">🗑️ Återställ labb</button>
+                        </div>
+
+                        <div id="feedback-box" class="feedback hidden"></div>
+                    </div>
+                </div>
+
+                <!-- Quizvy (Modul 1) -->
+                <div id="quiz-view" class="hidden">
+                    <h2 id="quiz-title">Kunskapsquiz</h2>
+                    <p class="intro" id="quiz-desc"></p>
+
+                    <div class="workbench" id="quiz-box">
+                        <div class="quiz-header">
+                            <span id="quiz-progress">Fråga 1 av 10</span>
+                            <span id="quiz-score-badge">Poäng: 0</span>
+                        </div>
+                        <h3 id="quiz-question" class="quiz-question">Laddar fråga...</h3>
+                        <div id="quiz-options" class="quiz-options"></div>
+                        <div id="quiz-explanation" class="feedback hidden"></div>
+                        <div class="lab-controls" style="margin-top: 1.2rem;">
+                            <button id="quiz-next-btn" class="btn primary hidden">Nästa fråga ➡</button>
+                            <button id="quiz-restart-btn" class="btn secondary hidden">🔄 Gör om quizet</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
