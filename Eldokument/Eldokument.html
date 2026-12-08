@@ -801,6 +801,8 @@ const WALL_MOUNTED_SYMS = new Set([
   'switch_cross', 'dimmer', 'data'
 ]);
 const WALL_ALIGNED_SYMS = new Set(['board', 'data']);
+// Socket glyphs use the opposite local axis from the other wall-mounted symbols.
+const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'perilex']);
 
 let state = {
   activeView: 'singleline',
@@ -1415,7 +1417,8 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
         if (rot <= -90) rot += 180;
       } else {
         const normalAngle = (Math.atan2(ny, nx) * 180) / Math.PI;
-        rot = (normalAngle + 90 + 360) % 360;
+        const facingOffset = WALL_SOCKET_SYMS.has(sym) ? -90 : 90;
+        rot = (normalAngle + facingOffset + 360) % 360;
       }
 
       return { x, y, rot, snappedToWall: true };
