@@ -25,6 +25,197 @@ const glossaryData = [
     { cat: "lag", term: "IP-klassning", sub: "Kapslingsklass (IP XY)", desc: "X = skydd mot fasta föremål/damm (0–6). Y = skydd mot vatten (0–9). Exempel: IP20 (inomhus), IP44 (striltätt/våtrum), IP65 (dammtätt/spolsäkert)." }
 ];
 
+// --- DATA FÖR MATERIEL- & VERKTYGSGUIDE ---
+const gearData = [
+    {
+        cat: "kabel",
+        tag: "Kabel • Rörförläggning",
+        title: "FQ / FK (Enkelledare)",
+        desc: "Enkelledare med PVC-isolering (FK) eller halogenfri isolering (FQ). Saknar ytterhölje och får ENDAST dras i infällda rör, slang eller sluten kabelkanal.",
+        tip: "💡 Fält-tips: FQ är halogenfri (mindre rök vid brand) och glider ofta lättare i VP-rör än gammal FK.",
+        quizOpt: "FQ / FK (Enkelledare för rörförläggning)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="20" y="35" width="150" height="50" rx="6" fill="#92400e" stroke="#f59e0b" stroke-width="2"/>
+            <rect x="170" y="48" width="65" height="24" rx="3" fill="#d97706"/>
+            <line x1="175" y1="54" x2="230" y2="54" stroke="#fef3c7" stroke-width="1.5"/>
+            <line x1="175" y1="66" x2="230" y2="66" stroke="#fef3c7" stroke-width="1.5"/>
+            <text x="95" y="64" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">Isolering (PVC/HFFR)</text>
+            <text x="202" y="90" fill="#fbbf24" font-size="11" text-anchor="middle">Kopparledare</text>
+        </svg>`
+    },
+    {
+        cat: "kabel",
+        tag: "Kabel • Fast förläggning",
+        title: "EKLK / EXLQ (Skärmad & Biledare)",
+        desc: "Installationskabel för fast förläggning inomhus och utomhus (ej direkt i mark). Har blank biledare och aluminiumskärm som ger mekaniskt skydd och EMC-skärmning.",
+        tip: "💡 Fält-tips: Biledaren (blank koppartråd) ska alltid anslutas till skyddsjord (PE) i båda ändar!",
+        quizOpt: "EKLK / EXLQ (Skärmad kabel med biledare)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="15" y="25" width="110" height="70" rx="8" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="125" y="32" width="40" height="56" fill="#94a3b8"/>
+            <line x1="165" y1="42" x2="235" y2="42" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+            <line x1="165" y1="56" x2="235" y2="56" stroke="#3b82f6" stroke-width="8" stroke-linecap="round"/>
+            <line x1="165" y1="70" x2="235" y2="70" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/>
+            <line x1="165" y1="82" x2="230" y2="82" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4,2"/>
+            <text x="70" y="64" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">Yttermantel</text>
+            <text x="145" y="105" fill="#cbd5e1" font-size="10" text-anchor="middle">Al-skärm</text>
+            <text x="205" y="105" fill="#fbbf24" font-size="10" text-anchor="middle">Biledare</text>
+        </svg>`
+    },
+    {
+        cat: "kabel",
+        tag: "Kabel • Mark & Industri",
+        title: "N1XV (Markkabel 1 kV)",
+        desc: "PEX-isolerad kraftkabel med svart UV-beständig mantel. Godkänd för förläggning direkt i mark (med gult markeringsnät ovanför), utomhus på stege och i rör.",
+        tip: "💡 Fält-tips: PEX-isoleringen tål 90 °C ledartemperatur (jämfört med 70 °C för PVC), men kräver ofta skalkniv för manteln.",
+        quizOpt: "N1XV (Svart PEX-isolerad markkabel)",
+        svg: `<svg viewBox="0 0 260 120">
+            <circle cx="85" cy="60" r="44" fill="#090d16" stroke="#475569" stroke-width="3"/>
+            <circle cx="85" cy="60" r="35" fill="#334155"/>
+            <circle cx="72" cy="48" r="10" fill="#92400e" stroke="#fbbf24" stroke-width="2"/>
+            <circle cx="98" cy="48" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+            <circle cx="72" cy="72" r="10" fill="#3b82f6" stroke="#fbbf24" stroke-width="2"/>
+            <circle cx="98" cy="72" r="10" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+            <text x="195" y="45" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Tvärsnitt N1XV</text>
+            <text x="195" y="65" fill="#94a3b8" font-size="11" text-anchor="middle">Svart UV-mantel</text>
+            <text x="195" y="83" fill="#38bdf8" font-size="11" text-anchor="middle">PEX-isolerade parter</text>
+        </svg>`
+    },
+    {
+        cat: "kabel",
+        tag: "Kabel • Anslutning",
+        title: "RKK / RDOE (Mångtrådig anslutningskabel)",
+        desc: "Mjuk mångtrådig gummi- eller PVC-kabel avsedd för anslutning av flyttbara apparater, maskiner eller pendelarmaturer – inte för fast klamrad vägginstallation.",
+        tip: "💡 Fält-tips: Använd ändhylsor (ferrules) om mångtrådig ledare ska skruvas fast i plint, eller använd Wago 221.",
+        quizOpt: "RKK / RDOE (Mångtrådig anslutningskabel)",
+        svg: `<svg viewBox="0 0 260 120">
+            <path d="M 20 80 Q 80 20 140 65 T 235 45" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 20 80 Q 80 20 140 65 T 235 45" fill="none" stroke="#64748b" stroke-width="18" stroke-linecap="round" stroke-dasharray="2,6"/>
+            <circle cx="235" cy="45" r="3" fill="#f59e0b"/>
+            <circle cx="239" cy="41" r="3" fill="#3b82f6"/>
+            <circle cx="239" cy="49" r="3" fill="#22c55e"/>
+            <text x="130" y="102" fill="#cbd5e1" font-size="11" text-anchor="middle">Mjuk mångtrådig anslutningskabel</text>
+        </svg>`
+    },
+    {
+        cat: "dosa",
+        tag: "Dosa • Infälld montering",
+        title: "Apparatdosa (Enkel / Dubbel)",
+        desc: "Monteras i vägg bakom strömställare och vägguttag. Har roterande fästring med skruvar (cc 60 mm) så att uttaget kan riktas in helt i våg.",
+        tip: "💡 Fält-tips: Använd alltid dosfräs (74 mm) och montera påbyggnadsring om väggen har dubbla gipsskivor.",
+        quizOpt: "Apparatdosa (med roterande fästring cc 60 mm)",
+        svg: `<svg viewBox="0 0 260 120">
+            <circle cx="130" cy="60" r="44" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+            <circle cx="130" cy="60" r="36" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,3"/>
+            <circle cx="94" cy="60" r="4" fill="#facc15"/>
+            <circle cx="166" cy="60" r="4" fill="#facc15"/>
+            <rect x="118" y="8" width="24" height="10" rx="2" fill="#475569"/>
+            <text x="130" y="64" fill="#cbd5e1" font-size="11" text-anchor="middle">cc 60 mm</text>
+        </svg>`
+    },
+    {
+        cat: "dosa",
+        tag: "Dosa • Utanpåliggande",
+        title: "Kopplingsdosa IP65 (Membran / Stryptätning)",
+        desc: "Utanpåliggande kopplingsdosa för källare, garage, industri och utomhusbruk. Kabelinföringar sker genom mjuka membran eller förskruvningar för att behålla IP-klassen.",
+        tip: "💡 Fält-tips: Dra kablarna underifrån eller från sidan i utomhusmiljö – aldrig rakt uppifrån så vatten kan rinna ner längs kabeln in i dosan.",
+        quizOpt: "Kopplingsdosa IP65 (Utanpåliggande med tätmembran)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="75" y="22" width="110" height="76" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+            <circle cx="88" cy="34" r="4" fill="#0f172a"/>
+            <circle cx="172" cy="34" r="4" fill="#0f172a"/>
+            <circle cx="88" cy="86" r="4" fill="#0f172a"/>
+            <circle cx="172" cy="86" r="4" fill="#0f172a"/>
+            <rect x="112" y="98" width="12" height="12" rx="2" fill="#64748b"/>
+            <rect x="136" y="98" width="12" height="12" rx="2" fill="#64748b"/>
+            <text x="130" y="64" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">IP65</text>
+        </svg>`
+    },
+    {
+        cat: "dosa",
+        tag: "Kopplingsmateriel • Klämma",
+        title: "Wago 221 (Hävarmklämma)",
+        desc: "Verktygslös kopplingsklämma med orange hävarmar. Godkänd för både entrådiga (EK/FK), fåtrådiga och mångtrådiga (RK) kopparledare från 0,14 till 4 mm².",
+        tip: "💡 Fält-tips: Skala exakt 11 mm (måttet finns ingjutet på sidan av Wagon) och kontrollera via det genomskinliga huset att kopparn går hela vägen in!",
+        quizOpt: "Wago 221 (Hävarmklämma för en- & mångtrådigt)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="65" y="30" width="130" height="65" rx="6" fill="rgba(148,163,184,0.25)" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="80" y="20" width="24" height="22" rx="3" fill="#f97316"/>
+            <rect x="118" y="20" width="24" height="22" rx="3" fill="#f97316"/>
+            <rect x="156" y="20" width="24" height="22" rx="3" fill="#f97316"/>
+            <rect x="78" y="55" width="104" height="14" rx="2" fill="#d97706"/>
+            <text x="130" y="86" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Skallängd: 11 mm</text>
+        </svg>`
+    },
+    {
+        cat: "central",
+        tag: "Elcentral • Personskydd",
+        title: "Jordfelsbrytare (JFB 30 mA)",
+        desc: "Mäter strömbalansen mellan inkommande faser och neutralledaren. Löser ut på under 40 ms vid läckström ≥ 30 mA. Skyddar mot elchock och elbrand.",
+        tip: "💡 Fält-tips: Kontrollera alltid om anläggningen kräver Typ A (standard) eller Typ B (vid likströmsläckage, t.ex. vissa elbilsladdare/solceller).",
+        quizOpt: "Jordfelsbrytare (JFB 30 mA personskydd)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="85" y="15" width="90" height="90" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <rect x="95" y="22" width="12" height="8" rx="1" fill="#334155"/>
+            <rect x="115" y="22" width="12" height="8" rx="1" fill="#334155"/>
+            <rect x="135" y="22" width="12" height="8" rx="1" fill="#334155"/>
+            <rect x="155" y="22" width="12" height="8" rx="1" fill="#3b82f6"/>
+            <rect x="100" y="50" width="42" height="16" rx="2" fill="#0284c7"/>
+            <circle cx="156" cy="58" r="7" fill="#eab308"/>
+            <text x="156" y="61" fill="#020617" font-size="9" font-weight="bold" text-anchor="middle">T</text>
+            <text x="130" y="88" fill="#0f172a" font-size="10" font-weight="bold" text-anchor="middle">IΔn 30 mA</text>
+        </svg>`
+    },
+    {
+        cat: "central",
+        tag: "Elcentral • Överlast & Kortslutning",
+        title: "Dvärgbrytare (MCB – B10 / C16)",
+        desc: "Skyddar gruppledningen mot överlast (termisk bimetall) och kortslutning (magnetisk spole). B-karakteristik för bostäder; C-karakteristik för motorer/induktiv last.",
+        tip: "💡 Fält-tips: En dvärgbrytare skyddar KABELN – inte människor mot elchock (för det krävs JFB eller personskyddsautomat).",
+        quizOpt: "Dvärgbrytare / Automatsäkring (MCB)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="108" y="15" width="44" height="90" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <circle cx="130" cy="25" r="5" fill="#334155"/>
+            <rect x="118" y="50" width="24" height="14" rx="2" fill="#22c55e"/>
+            <text x="130" y="82" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">C16</text>
+            <circle cx="130" cy="95" r="5" fill="#334155"/>
+        </svg>`
+    },
+    {
+        cat: "verktyg",
+        tag: "Verktyg • Elcentral",
+        title: "VDE Momentmejsel (1000 V)",
+        desc: "Isolerad skruvmejsel med inställbart åtdragningsmoment (Nm). Lagkrav enligt SS 436 40 00 att följa tillverkarens angivna åtdragningsmoment i elcentraler.",
+        tip: "💡 Fält-tips: För löst dragen skruv = varmgång och brandrisk. För hårt dragen = skadad gänga eller klämd ledare.",
+        quizOpt: "VDE Momentmejsel (1000 V isolerad)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="25" y="45" width="95" height="30" rx="8" fill="#dc2626" stroke="#facc15" stroke-width="2"/>
+            <rect x="55" y="50" width="35" height="20" rx="3" fill="#facc15"/>
+            <text x="72" y="64" fill="#0f172a" font-size="10" font-weight="bold" text-anchor="middle">2.0 Nm</text>
+            <rect x="120" y="55" width="95" height="10" fill="#dc2626"/>
+            <polygon points="215,56 235,58 235,62 215,64" fill="#cbd5e1"/>
+            <text x="130" y="96" fill="#94a3b8" font-size="11" text-anchor="middle">VDE-isolerad upp till 1000 V</text>
+        </svg>`
+    },
+    {
+        cat: "verktyg",
+        tag: "Mätinstrument • Säkerhet",
+        title: "Tvåpolig Spänningsprovare",
+        desc: "Godkänt instrument för att verifiera spänningslöshet (Steg 3 i 5 säkra steg). Visar AC/DC-spänning, polaritet, fasföljd och kontinuitet.",
+        tip: "💡 Fält-tips: Testa ALLTID provaren mot en känd spänningskälla före och efter mätning. Lita aldrig enbart på en beröringsfri faspenna!",
+        quizOpt: "Tvåpolig Spänningsprovare (t.ex. Duspol)",
+        svg: `<svg viewBox="0 0 260 120">
+            <rect x="65" y="25" width="55" height="75" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+            <rect x="75" y="35" width="35" height="18" rx="2" fill="#020617"/>
+            <text x="92" y="48" fill="#22c55e" font-size="11" font-weight="bold" text-anchor="middle">230 V</text>
+            <rect x="155" y="35" width="22" height="60" rx="4" fill="#334155" stroke="#facc15" stroke-width="2"/>
+            <line x1="92" y1="25" x2="92" y2="10" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="166" y1="35" x2="166" y2="10" stroke="#cbd5e1" stroke-width="3"/>
+            <path d="M 110 100 Q 135 115 160 95" fill="none" stroke="#ef4444" stroke-width="3"/>
+        </svg>`
+    }
+];
+
 // --- DATA FÖR ALLA 10 MODULER ---
 const modules = {
     mod1: {
@@ -328,7 +519,7 @@ const modules = {
     mod4: {
         shortTag: "Modul 4 • Nät & JFB",
         label: "Modul 4: Nätuppbyggnad (TN-C/TN-S), Ledarfärger & JFB",
-        type: "quiz",
+        type: "wiring",
         faktaHTML: `
             <h2>Modul 4: Nätuppbyggnad (TN-C / TN-S), Ledarfärger &amp; Jordfelsbrytare</h2>
             <p class="intro">Att förstå hur elnätet är jordat från transformatorn till vägguttaget är avgörande för personsäkerheten och för att koppla centraler rätt.</p>
@@ -349,16 +540,14 @@ const modules = {
                         <li><span class="badge-l">L1 (Fas 1)</span> – <strong>Brun</strong></li>
                         <li><span class="badge-l">L2 (Fas 2)</span> – <strong>Svart</strong></li>
                         <li><span class="badge-l">L3 (Fas 3)</span> – <strong>Grå</strong></li>
-                        <li><strong>Tändtråd / Mellantråd:</strong> Ofta vit, orange eller brun/svart (aldrig gul/grön!).</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>⚡ Jordfelsbrytare (JFB) – Så fungerar den</h3>
-                    <p>Inuti JFB finns en <strong>summaströmtransformator</strong> som känner av all ström som går in via faserna (L1, L2, L3) och all ström som kommer tillbaka via nollan (N).</p>
+                    <p>Inuti JFB finns en <strong>summaströmtransformator</strong> som känner av all ström som går in via faserna och all ström som kommer tillbaka via nollan (N).</p>
                     <ul>
-                        <li><strong>Normal drift:</strong> Ström in = Ström ut (summan = 0).</li>
-                        <li><strong>Jordfel (t.ex. trasig brödrost eller person som rör fas):</strong> En del ström tar vägen via skyddsjord eller genom kroppen till jord. JFB känner av skillnaden (≥ 30 mA) och bryter på under 40 ms!</li>
-                        <li><strong>Viktigt:</strong> Skyddsjord (PE) går ALDRIG genom jordfelsbrytaren!</li>
+                        <li><strong>Jordfel:</strong> En del ström tar vägen via skyddsjord eller genom kroppen till jord. JFB känner av skillnaden (≥ 30 mA) och bryter på under 40 ms!</li>
+                        <li><strong>Viktigt:</strong> Skyddsjord (PE) går ALDRIG genom jordfelsbrytaren, och utgående grupp-nolla ska till N-skenan EFTER JFB!</li>
                     </ul>
                 </div>
             </div>
@@ -370,47 +559,84 @@ const modules = {
             { q: "Vilken märkutlösningsström krävs för personskydd på en jordfelsbrytare?", a: "Högst 30 mA (0,03 A)" },
             { q: "Vilka färger har L1, L2 och L3 i en modern svensk 5-ledarkabel?", a: "L1 = Brun, L2 = Svart, L3 = Grå (samt Blå = N och Gul/Grön = PE)" }
         ],
-        quiz: [
-            {
-                q: "Vad är den avgörande skillnaden mellan ett TN-C-system och ett TN-S-system?",
-                options: [
-                    "TN-C har 400 V och TN-S har 230 V",
-                    "TN-C har kombinerad PEN-ledare, medan TN-S har helt separata PE- och N-ledare",
-                    "TN-S saknar skyddsjord",
-                    "TN-C används bara för likström"
-                ],
-                correct: 1,
-                exp: "C står för Combined (gemensam PEN) och S står för Separate (separata PE och N)."
-            },
-            {
-                q: "Du kopplar in en ny gruppledning efter en jordfelsbrytare, men JFB löser ut så fort du tänder en lampa. Vad är det klassiska felet?",
-                options: [
-                    "Lampan är på för många watt",
-                    "Neutralledaren (N) för gruppen är kopplad till en N-skena FÖRE jordfelsbrytaren (eller ihop med PE)",
-                    "Du har använt brun fasledare",
-                    "Säkringen är för stor"
-                ],
-                correct: 1,
-                exp: "Om returströmmen går via fel N-skena (utanför JFB) uppstår en obalans i summaströmtransformatorn och JFB löser omedelbart."
-            },
-            {
-                q: "Vilken minsta ledararea krävs för en PEN-ledare av koppar i en fast installation?",
-                options: ["1,5 mm²", "2,5 mm²", "6 mm²", "10 mm²"],
-                correct: 3,
-                exp: "Enligt SS 436 40 00 måste en PEN-ledare av koppar vara minst 10 mm² för att garantera mekanisk hållfasthet."
-            },
-            {
-                q: "Vilken funktion har testknappen (T) på en jordfelsbrytare?",
-                options: [
-                    "Den mäter isolationsresistansen i huset",
-                    "Den skapar en konstgjord läckström förbi summaströmtransformatorn för att testa mekanismen",
-                    "Den återställer säkringarna",
-                    "Den kopplar bort skyddsjorden"
-                ],
-                correct: 1,
-                exp: "Testknappen leder en liten ström (ca 30 mA) via ett testmotstånd förbi spolen för att kontrollera att brytaren löser ut mekaniskt."
+        lab: {
+            title: "Praktisk Övning: Koppla TN-C-S Central med PEN-uppdelning & JFB",
+            desc: "Dela upp inkommande PEN till PE-skenan och vidare till JFB:ns N-ingång, mata JFB med fas L1 och koppla in en jordad 230 V-grupp efter JFB.",
+            svgHTML: `
+                <!-- Inkommande Servis TN-C -->
+                <rect x="20" y="30" width="160" height="150" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                <text x="100" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">SERVIS (TN-C)</text>
+
+                <circle class="terminal" data-id="inc-L1" data-color="#b45309" cx="155" cy="95" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="140" y="99" fill="#fbbf24" font-size="12" text-anchor="end">L1 (Fas)</text>
+
+                <circle class="terminal" data-id="inc-PEN" data-color="#22c55e" cx="155" cy="145" r="8" fill="#22c55e" stroke="#3b82f6" stroke-width="3"/>
+                <text x="140" y="149" fill="#86efac" font-size="12" text-anchor="end">PEN (Gul/Grön+Blå)</text>
+
+                <!-- PE-Skena -->
+                <rect x="230" y="250" width="220" height="80" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+                <text x="340" y="275" fill="#4ade80" font-size="13" font-weight="bold" text-anchor="middle">PE-SKENA (SKYDDSJORD)</text>
+                <circle class="terminal" data-id="pe-bar-1" data-color="#22c55e" cx="270" cy="305" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+                <circle class="terminal" data-id="pe-bar-2" data-color="#3b82f6" cx="340" cy="305" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+                <circle class="terminal" data-id="pe-bar-3" data-color="#22c55e" cx="410" cy="305" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+
+                <!-- Jordfelsbrytare -->
+                <rect x="250" y="30" width="180" height="170" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                <text x="340" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">JORDFELSBRYTARE</text>
+                <circle id="jfb-led" cx="340" cy="115" r="14" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+
+                <circle class="terminal" data-id="jfb-in-L" data-color="#b45309" cx="275" cy="90" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="290" y="94" fill="#fbbf24" font-size="11">1 (L in)</text>
+
+                <circle class="terminal" data-id="jfb-in-N" data-color="#3b82f6" cx="275" cy="150" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+                <text x="290" y="154" fill="#60a5fa" font-size="11">N (in)</text>
+
+                <circle class="terminal" data-id="jfb-out-L" data-color="#b45309" cx="405" cy="90" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="390" y="94" fill="#fbbf24" font-size="11" text-anchor="end">2 (L ut)</text>
+
+                <circle class="terminal" data-id="jfb-out-N" data-color="#3b82f6" cx="405" cy="150" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+                <text x="390" y="154" fill="#60a5fa" font-size="11" text-anchor="end">N (ut)</text>
+
+                <!-- Utgående Grupp -->
+                <rect x="520" y="30" width="190" height="170" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+                <text x="615" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">GRUPP 1 (230V)</text>
+
+                <circle class="terminal" data-id="grp-L" data-color="#b45309" cx="545" cy="90" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="560" y="94" fill="#fbbf24" font-size="12">L (Säkring B10)</text>
+
+                <circle class="terminal" data-id="grp-N" data-color="#3b82f6" cx="545" cy="135" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+                <text x="560" y="139" fill="#60a5fa" font-size="12">N (N-skena ut)</text>
+
+                <circle class="terminal" data-id="grp-PE" data-color="#22c55e" cx="545" cy="175" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+                <text x="560" y="179" fill="#4ade80" font-size="12">PE (Skyddsjord)</text>
+            `,
+            validate: () => {
+                if (areNodesConnected(['inc-L1'], ['inc-PEN', 'pe-bar-1', 'pe-bar-2', 'pe-bar-3', 'jfb-in-N', 'jfb-out-N', 'grp-N', 'grp-PE'])) {
+                    return { ok: false, msg: "💥 KORTSLUTNING! Fas (L1) är kopplad mot PEN, N eller PE." };
+                }
+                if (!hasDirectWire('inc-PEN', 'pe-bar-1') && !hasDirectWire('inc-PEN', 'pe-bar-2') && !hasDirectWire('inc-PEN', 'pe-bar-3')) {
+                    return { ok: false, msg: "❌ Enligt TN-C-S måste inkommande PEN-ledare anslutas direkt till PE-skenan först!" };
+                }
+                if (!areNodesConnected(['pe-bar-1', 'pe-bar-2', 'pe-bar-3'], ['jfb-in-N'])) {
+                    return { ok: false, msg: "❌ Gör en PEN-uppdelning genom att bygla från PE-skenan upp till JFB:ns ingång N (in)." };
+                }
+                if (areNodesConnected(['pe-bar-1', 'pe-bar-2', 'pe-bar-3'], ['jfb-out-N', 'grp-N'])) {
+                    return { ok: false, msg: "❌ FEL! N och PE får ALDRIG kopplas ihop efter jordfelsbrytaren – då löser JFB ut direkt!" };
+                }
+                if (!areNodesConnected(['inc-L1'], ['jfb-in-L'])) {
+                    return { ok: false, msg: "❌ Anslut inkommande L1 till JFB:ns ingång 1 (L in)." };
+                }
+                if (!areNodesConnected(['jfb-out-L'], ['grp-L']) || !areNodesConnected(['jfb-out-N'], ['grp-N'])) {
+                    return { ok: false, msg: "❌ Gruppens L och N måste matas från JFB:ns utgångar (2 och N ut)." };
+                }
+                if (!areNodesConnected(['pe-bar-1', 'pe-bar-2', 'pe-bar-3'], ['grp-PE'])) {
+                    return { ok: false, msg: "❌ Gruppens skyddsjord (PE) saknas – anslut den direkt till PE-skenan (aldrig genom JFB)." };
+                }
+
+                document.getElementById('jfb-led').setAttribute('fill', '#22c55e');
+                return { ok: true, msg: "✅ Helt rätt TN-C-S-koppling! PEN delas upp på PE-skenan, JFB skyddar gruppen och PE går förbi JFB." };
             }
-        ]
+        }
     },
 
     mod5: {
@@ -450,97 +676,71 @@ const modules = {
             title: "Praktisk Övning: Koppla Trappkoppling + Vägguttag",
             desc: "Koppla ihop kretsen så att lampan kan tändas/släckas från båda trappströmställarna och vägguttaget har konstant 230 V och skyddsjord.",
             svgHTML: `
-                <!-- Matning -->
                 <rect x="20" y="30" width="140" height="160" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
                 <text x="90" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">MATNING 230V</text>
-                
                 <circle class="terminal" data-id="src-L" data-color="#b45309" cx="135" cy="90" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
                 <text x="115" y="94" fill="#fbbf24" font-size="12" text-anchor="end">L (Fas)</text>
-
                 <circle class="terminal" data-id="src-N" data-color="#3b82f6" cx="135" cy="130" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="115" y="134" fill="#60a5fa" font-size="12" text-anchor="end">N (Nolla)</text>
-
                 <circle class="terminal" data-id="src-PE" data-color="#22c55e" cx="135" cy="170" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
                 <text x="115" y="174" fill="#4ade80" font-size="12" text-anchor="end">PE (Jord)</text>
 
-                <!-- Trapp 1 -->
                 <rect x="240" y="30" width="150" height="170" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
                 <text x="315" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">TRAPP 1</text>
-
                 <circle class="terminal" data-id="sw1-P" data-color="#b45309" cx="265" cy="115" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
                 <text x="280" y="119" fill="#f8fafc" font-size="12">P</text>
-
                 <circle class="terminal" data-id="sw1-1" data-color="#f8fafc" cx="365" cy="90" r="8" fill="#94a3b8" stroke="#fff" stroke-width="2"/>
                 <text x="350" y="94" fill="#f8fafc" font-size="12" text-anchor="end">1</text>
-
                 <circle class="terminal" data-id="sw1-2" data-color="#f8fafc" cx="365" cy="150" r="8" fill="#94a3b8" stroke="#fff" stroke-width="2"/>
                 <text x="350" y="154" fill="#f8fafc" font-size="12" text-anchor="end">2</text>
 
-                <!-- Trapp 2 -->
                 <rect x="460" y="30" width="150" height="170" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
                 <text x="535" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">TRAPP 2</text>
-
                 <circle class="terminal" data-id="sw2-1" data-color="#f8fafc" cx="485" cy="90" r="8" fill="#94a3b8" stroke="#fff" stroke-width="2"/>
                 <text x="500" y="94" fill="#f8fafc" font-size="12">1</text>
-
                 <circle class="terminal" data-id="sw2-2" data-color="#f8fafc" cx="485" cy="150" r="8" fill="#94a3b8" stroke="#fff" stroke-width="2"/>
                 <text x="500" y="154" fill="#f8fafc" font-size="12">2</text>
-
                 <circle class="terminal" data-id="sw2-P" data-color="#f97316" cx="585" cy="115" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
                 <text x="570" y="119" fill="#f8fafc" font-size="12" text-anchor="end">P</text>
 
-                <!-- Taklampa -->
                 <rect x="690" y="30" width="160" height="170" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
                 <text x="770" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">TAKLAMPA</text>
                 <circle id="lamp-bulb" cx="795" cy="120" r="24" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-
                 <circle class="terminal" data-id="lamp-L" data-color="#f97316" cx="715" cy="95" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
                 <text x="730" y="99" fill="#f8fafc" font-size="12">L</text>
-
                 <circle class="terminal" data-id="lamp-N" data-color="#3b82f6" cx="715" cy="135" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="730" y="139" fill="#60a5fa" font-size="12">N</text>
-
                 <circle class="terminal" data-id="lamp-PE" data-color="#22c55e" cx="715" cy="175" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
                 <text x="730" y="179" fill="#4ade80" font-size="12">PE</text>
 
-                <!-- Vägguttag -->
                 <rect x="240" y="260" width="220" height="160" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
                 <text x="350" y="285" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">JORDAT VÄGGUTTAG</text>
                 <circle id="socket-indicator" cx="415" cy="345" r="18" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-
                 <circle class="terminal" data-id="sock-L" data-color="#b45309" cx="275" cy="315" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
                 <text x="290" y="319" fill="#fbbf24" font-size="12">L</text>
-
                 <circle class="terminal" data-id="sock-N" data-color="#3b82f6" cx="275" cy="355" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="290" y="359" fill="#60a5fa" font-size="12">N</text>
-
                 <circle class="terminal" data-id="sock-PE" data-color="#22c55e" cx="275" cy="395" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
                 <text x="290" y="399" fill="#4ade80" font-size="12">PE</text>
             `,
             validate: () => {
-                // Kortslutningskontroll
                 if (areNodesConnected(['src-L'], ['src-N', 'src-PE']) || areNodesConnected(['src-N'], ['src-PE'])) {
                     return { ok: false, msg: "💥 KORTSLUTNING! Du har kopplat ihop fas, nolla eller skyddsjord direkt med varandra." };
                 }
-                // Fas till Trapp 1 P
                 if (!areNodesConnected(['src-L'], ['sw1-P'])) {
                     return { ok: false, msg: "❌ Inkommande fas (L) måste anslutas till P-plinten på Trapp 1." };
                 }
-                // Mellantrådar (antingen 1-1 & 2-2 eller korsat 1-2 & 2-1)
                 const straight = hasDirectWire('sw1-1', 'sw2-1') && hasDirectWire('sw1-2', 'sw2-2');
                 const crossed = hasDirectWire('sw1-1', 'sw2-2') && hasDirectWire('sw1-2', 'sw2-1');
                 if (!straight && !crossed) {
                     return { ok: false, msg: "❌ Mellantrådarna mellan Trapp 1 (plint 1 & 2) och Trapp 2 (plint 1 & 2) saknas eller är felkopplade." };
                 }
-                // Tändtråd från Trapp 2 P till lampa L
                 if (!areNodesConnected(['sw2-P'], ['lamp-L'])) {
                     return { ok: false, msg: "❌ Tändtråden från P-plinten på Trapp 2 till lampans L-plint saknas." };
                 }
-                // Lampa N och PE
                 if (!areNodesConnected(['src-N'], ['lamp-N']) || !areNodesConnected(['src-PE'], ['lamp-PE'])) {
                     return { ok: false, msg: "❌ Lampan saknar neutralledare (N) eller skyddsjord (PE)." };
                 }
-                // Vägguttag L, N, PE (och L får inte vara kopplat till tändtråden!)
                 if (!areNodesConnected(['src-L'], ['sock-L'])) {
                     return { ok: false, msg: "❌ Vägguttaget saknar fast fas (L). Koppla från Matning L eller Trapp 1 (P)." };
                 }
@@ -586,7 +786,7 @@ const modules = {
                 <div class="card">
                     <h3>⚡ Utlösningsvillkoret &amp; Spänningsfall</h3>
                     <ul>
-                        <li><strong>Utlösningsvillkoret (0,4 s):</strong> Vid stum kortslutning mellan fas och PE längst ut på kabeln måste säkringen lösa ut inom <strong>0,4 sekunder</strong> för 230 V slutkretsar. Långa klena kablar har hög resistans (förimpedans Zs) vilket sänker kortslutningsströmmen!</li>
+                        <li><strong>Utlösningsvillkoret (0,4 s):</strong> Vid stum kortslutning mellan fas och PE längst ut på kabeln måste säkringen lösa ut inom <strong>0,4 sekunder</strong> för 230 V slutkretsar.</li>
                         <li><strong>Spänningsfall (ΔU):</strong> Bör normalt inte överstiga <strong>4 %</strong> från anslutningspunkt till förbrukare (ca 9 V vid 230 V).</li>
                     </ul>
                 </div>
@@ -659,7 +859,7 @@ const modules = {
                     <h3>🔋 2. Provning – Spänningslöst</h3>
                     <ul>
                         <li><strong>Kontinuitet i skyddsledare (PE) och potentialutjämning:</strong> Mäts med ca 200 mA testström mellan huvudjordskena och alla skyddsjordade uttag/kapslingar. Ska visa lågt motstånd (normalt <strong>&lt; 1 Ω</strong>).</li>
-                        <li><strong>Isolationsresistans (R_iso):</strong> Mäts med <strong>500 V DC</strong> (megger) mellan spänningsförande ledare och PE. Minsta godkända värde är <strong>≥ 1,0 MΩ</strong>! (Kom ihåg att koppla ur känslig elektronik/överspänningsskydd innan!).</li>
+                        <li><strong>Isolationsresistans (R_iso):</strong> Mäts med <strong>500 V DC</strong> (megger) mellan spänningsförande ledare och PE. Minsta godkända värde är <strong>≥ 1,0 MΩ</strong>!</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -730,7 +930,7 @@ const modules = {
     mod8: {
         shortTag: "Modul 8 • Trefas & Motor",
         label: "Modul 8: Trefas (400V), Y/D-koppling & Motorskydd",
-        type: "quiz",
+        type: "wiring",
         faktaHTML: `
             <h2>Modul 8: Trefas (400 V), Y/D-koppling &amp; Trefasmotorer</h2>
             <p class="intro">Inom industri och fastighetsteknik drivs fläktar, pumpar och maskiner av trefas asynkronmotorer. Att kunna läsa en motortypskylt är en nyckelkunskap.</p>
@@ -768,47 +968,79 @@ const modules = {
             { q: "Vilket värde ställer du in motorskyddet på?", a: "Exakt på motorns märkström (A) som står angiven på typskylten." },
             { q: "Vad är förhållandet mellan huvudspänning (400 V) och fasspänning (230 V)?", a: "√3 (ca 1,73). 230 V × 1,732 = 400 V." }
         ],
-        quiz: [
-            {
-                q: "Du ska installera en fläktmotor vars typskylt anger '230/400 V Δ/Y' på ett svenskt 400 V trefasnät. Hur placerar du kopplingsblecken?",
-                options: [
-                    "Vertikalt (D-koppling)",
-                    "Horisontellt över W2–U2–V2 (Y-koppling)",
-                    "Utan kopplingsbleck",
-                    "Man kopplar bara in två faser"
-                ],
-                correct: 1,
-                exp: "Motorns lindningar är byggda för 230 V. I ett 400 V-nät krävs Y-koppling (horisontella bleck) så spänningen över varje lindning blir 400 / √3 = 230 V."
-            },
-            {
-                q: "Vid provkörning märker du att pumpen snurrar åt fel håll. Vad gör du?",
-                options: [
-                    "Ändrar från Y- till D-koppling",
-                    "Bryter spänningen och byter plats på två valfria fasledare (t.ex. L1 och L2)",
-                    "Vänder på skyddsjorden och nollan",
-                    "Skruvar upp motorskyddet"
-                ],
-                correct: 1,
-                exp: "Genom att skifta två faser vänds magnetfältets rotationsriktning i statorn."
-            },
-            {
-                q: "En trefasmotor har märkströmmen 4,8 A vid 400 V Y-koppling. Vad ställer du in motorskyddet på?",
-                options: ["10 A", "16 A", "4,8 A", "2,4 A"],
-                correct: 2,
-                exp: "Motorskyddet ska alltid ställas in exakt på motorns märkström (4,8 A) för att skydda mot överhettning och fasbortfall."
-            },
-            {
-                q: "Vad händer om en 230/400 V-motor av misstag D-kopplas på 400 V?",
-                options: [
-                    "Den går med halv fart",
-                    "Den får 400 V över 230 V-lindningarna, drar 3 gånger för hög ström och brinner upp om inte skydden löser ut",
-                    "Den går baklänges",
-                    "Ingenting händer"
-                ],
-                correct: 1,
-                exp: "Lindningarna utsätts för 73 % överspänning vilket ger trefaldig effekt/ström och överhettar motorn direkt."
+        lab: {
+            title: "Praktisk Övning: Y-koppla 230/400 V Trefasmotor på 400 V Nät",
+            desc: "Motorn är märkt 230/400 V (Δ/Y). Anslut L1, L2, L3 och PE samt placera kopplingsblecken så att motorn blir Y-kopplad (stjärnpunkt på W2–U2–V2).",
+            svgHTML: `
+                <!-- 400V Trefasmatning -->
+                <rect x="20" y="30" width="170" height="220" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                <text x="105" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">TREFAS 400V</text>
+
+                <circle class="terminal" data-id="m-L1" data-color="#b45309" cx="165" cy="90" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="150" y="94" fill="#fbbf24" font-size="12" text-anchor="end">L1 (Brun)</text>
+
+                <circle class="terminal" data-id="m-L2" data-color="#94a3b8" cx="165" cy="130" r="8" fill="#1e293b" stroke="#fff" stroke-width="2"/>
+                <text x="150" y="134" fill="#cbd5e1" font-size="12" text-anchor="end">L2 (Svart)</text>
+
+                <circle class="terminal" data-id="m-L3" data-color="#64748b" cx="165" cy="170" r="8" fill="#64748b" stroke="#fff" stroke-width="2"/>
+                <text x="150" y="174" fill="#94a3b8" font-size="12" text-anchor="end">L3 (Grå)</text>
+
+                <circle class="terminal" data-id="m-PE" data-color="#22c55e" cx="165" cy="215" r="8" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+                <text x="150" y="219" fill="#4ade80" font-size="12" text-anchor="end">PE (Jord)</text>
+
+                <!-- Motor Kopplingslåda -->
+                <rect x="280" y="30" width="460" height="340" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                <text x="510" y="58" fill="#f8fafc" font-size="14" font-weight="bold" text-anchor="middle">MOTORPLINT (TYPSKYLT: 230/400 V Δ/Y)</text>
+                <rect id="motor-badge" x="425" y="72" width="170" height="24" rx="4" fill="#334155"/>
+                <text id="motor-badge-text" x="510" y="88" fill="#cbd5e1" font-size="11" text-anchor="middle">EJ INKOPPLAD</text>
+
+                <!-- Övre rad (W2, U2, V2) -->
+                <circle class="terminal" data-id="W2" data-color="#facc15" cx="380" cy="150" r="10" fill="#475569" stroke="#fff" stroke-width="2"/>
+                <text x="380" y="130" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">W2</text>
+
+                <circle class="terminal" data-id="U2" data-color="#facc15" cx="510" cy="150" r="10" fill="#475569" stroke="#fff" stroke-width="2"/>
+                <text x="510" y="130" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">U2</text>
+
+                <circle class="terminal" data-id="V2" data-color="#facc15" cx="640" cy="150" r="10" fill="#475569" stroke="#fff" stroke-width="2"/>
+                <text x="640" y="130" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">V2</text>
+
+                <!-- Nedre rad (U1, V1, W1) -->
+                <circle class="terminal" data-id="U1" data-color="#b45309" cx="380" cy="270" r="10" fill="#b45309" stroke="#fff" stroke-width="2"/>
+                <text x="380" y="302" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">U1</text>
+
+                <circle class="terminal" data-id="V1" data-color="#94a3b8" cx="510" cy="270" r="10" fill="#1e293b" stroke="#fff" stroke-width="2"/>
+                <text x="510" y="302" fill="#cbd5e1" font-size="13" font-weight="bold" text-anchor="middle">V1</text>
+
+                <circle class="terminal" data-id="W1" data-color="#64748b" cx="640" cy="270" r="10" fill="#64748b" stroke="#fff" stroke-width="2"/>
+                <text x="640" y="302" fill="#94a3b8" font-size="13" font-weight="bold" text-anchor="middle">W1</text>
+
+                <!-- Skyddsjordskruv -->
+                <circle class="terminal" data-id="motor-PE" data-color="#22c55e" cx="320" cy="330" r="9" fill="#22c55e" stroke="#facc15" stroke-width="2"/>
+                <text x="340" y="334" fill="#4ade80" font-size="12">PE (Chassijord)</text>
+            `,
+            validate: () => {
+                if (areNodesConnected(['m-L1'], ['m-L2', 'm-L3', 'm-PE', 'motor-PE']) ||
+                    areNodesConnected(['m-L2'], ['m-L3', 'm-PE', 'motor-PE']) ||
+                    areNodesConnected(['m-L3'], ['m-PE', 'motor-PE'])) {
+                    return { ok: false, msg: "💥 KORTSLUTNING! Två faser är hopkopplade eller en fas ligger mot skyddsjord." };
+                }
+                if (!areNodesConnected(['m-L1'], ['U1']) || !areNodesConnected(['m-L2'], ['V1']) || !areNodesConnected(['m-L3'], ['W1'])) {
+                    return { ok: false, msg: "❌ Anslut matningens L1 till U1, L2 till V1 och L3 till W1." };
+                }
+                if (!areNodesConnected(['m-PE'], ['motor-PE'])) {
+                    return { ok: false, msg: "❌ Motorns chassi saknar skyddsjord (PE)!" };
+                }
+                const yConnected = areNodesConnected(['W2'], ['U2']) && areNodesConnected(['U2'], ['V2']);
+                if (!yConnected) {
+                    return { ok: false, msg: "❌ Kopplingsblecken saknas! För Y-koppling ska W2, U2 och V2 byglas ihop till en gemensam stjärnpunkt." };
+                }
+
+                document.getElementById('motor-badge').setAttribute('fill', '#22c55e');
+                document.getElementById('motor-badge-text').setAttribute('fill', '#0f172a');
+                document.getElementById('motor-badge-text').textContent = 'Y-KOPPLAD (400 V OK)';
+                return { ok: true, msg: "✅ Snyggt! Motorn är korrekt Y-kopplad (stjärnpunkt på W2–U2–V2) och varje lindning får 230 V." };
             }
-        ]
+        }
     },
 
     mod9: {
@@ -848,55 +1080,41 @@ const modules = {
             title: "Praktisk Övning: Koppla Start/Stopp med Hållkrets (24 V DC)",
             desc: "Koppla styrkretsen så att Stoppknappen (NC) bryter kretsen, Startknappen (NO) drar kontaktorspolen (A1–A2) och hjälpkontakten (13–14) håller kretsen dragen.",
             svgHTML: `
-                <!-- 24V DC Nätaggregat -->
                 <rect x="20" y="30" width="150" height="150" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
                 <text x="95" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">24V DC MATNING</text>
-
                 <circle class="terminal" data-id="psu-plus" data-color="#ef4444" cx="145" cy="95" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
                 <text x="130" y="99" fill="#f87171" font-size="12" text-anchor="end">+24V</text>
-
                 <circle class="terminal" data-id="psu-minus" data-color="#3b82f6" cx="145" cy="145" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="130" y="149" fill="#60a5fa" font-size="12" text-anchor="end">0V (-)</text>
 
-                <!-- Stoppknapp (NC) -->
                 <rect x="230" y="30" width="140" height="130" rx="8" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
                 <text x="300" y="55" fill="#f87171" font-size="13" font-weight="bold" text-anchor="middle">STOPP (NC)</text>
-
                 <circle class="terminal" data-id="stop-1" data-color="#ef4444" cx="255" cy="100" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
                 <text x="270" y="104" fill="#f8fafc" font-size="12">1</text>
-
                 <circle class="terminal" data-id="stop-2" data-color="#f97316" cx="345" cy="100" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
                 <text x="330" y="104" fill="#f8fafc" font-size="12" text-anchor="end">2</text>
 
-                <!-- Startknapp (NO) -->
                 <rect x="430" y="30" width="140" height="130" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
                 <text x="500" y="55" fill="#4ade80" font-size="13" font-weight="bold" text-anchor="middle">START (NO)</text>
-
                 <circle class="terminal" data-id="start-3" data-color="#f97316" cx="455" cy="100" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
                 <text x="470" y="104" fill="#f8fafc" font-size="12">3</text>
-
                 <circle class="terminal" data-id="start-4" data-color="#eab308" cx="545" cy="100" r="8" fill="#eab308" stroke="#fff" stroke-width="2"/>
                 <text x="530" y="104" fill="#f8fafc" font-size="12" text-anchor="end">4</text>
 
-                <!-- Kontaktor K1 -->
                 <rect x="630" y="30" width="210" height="360" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
                 <text x="735" y="55" fill="#f8fafc" font-size="14" font-weight="bold" text-anchor="middle">KONTAKTOR K1</text>
                 <rect id="contactor-status" x="685" y="70" width="100" height="24" rx="4" fill="#334155"/>
                 <text id="contactor-text" x="735" y="86" fill="#cbd5e1" font-size="11" text-anchor="middle">VILOLÄGE</text>
 
-                <!-- Spole A1 / A2 -->
                 <text x="735" y="125" fill="#94a3b8" font-size="12" text-anchor="middle">Magnetspole</text>
                 <circle class="terminal" data-id="k1-A1" data-color="#eab308" cx="660" cy="150" r="8" fill="#eab308" stroke="#fff" stroke-width="2"/>
                 <text x="675" y="154" fill="#f8fafc" font-size="12">A1</text>
-
                 <circle class="terminal" data-id="k1-A2" data-color="#3b82f6" cx="810" cy="150" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="795" y="154" fill="#60a5fa" font-size="12" text-anchor="end">A2</text>
 
-                <!-- Hjälpkontakt 13 / 14 (NO) -->
                 <text x="735" y="235" fill="#94a3b8" font-size="12" text-anchor="middle">Hjälpkontakt (NO)</text>
                 <circle class="terminal" data-id="k1-13" data-color="#f97316" cx="660" cy="265" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
                 <text x="675" y="269" fill="#f8fafc" font-size="12">13</text>
-
                 <circle class="terminal" data-id="k1-14" data-color="#eab308" cx="810" cy="265" r="8" fill="#eab308" stroke="#fff" stroke-width="2"/>
                 <text x="795" y="269" fill="#f8fafc" font-size="12" text-anchor="end">14</text>
             `,
@@ -916,7 +1134,6 @@ const modules = {
                 if (!areNodesConnected(['k1-A2'], ['psu-minus'])) {
                     return { ok: false, msg: "❌ Kontaktorspolen A2 måste anslutas till 0V (-) för att kretsen ska slutas." };
                 }
-                // Kontrollera hållkretsen: 13-14 måste ligga parallellt över start-3 och start-4
                 const holdStraight = areNodesConnected(['k1-13'], ['start-3']) && areNodesConnected(['k1-14'], ['start-4']);
                 const holdCrossed = areNodesConnected(['k1-13'], ['start-4']) && areNodesConnected(['k1-14'], ['start-3']);
                 if (!holdStraight && !holdCrossed) {
@@ -968,53 +1185,38 @@ const modules = {
             title: "Praktisk Övning: Koppla PNP-givare och Signallampa till PLC",
             desc: "Koppla in +24 V och 0 V till givaren och PLC:n, anslut givarens signal (BK) till ingång I0.0 och styr signallampan från utgång Q0.0.",
             svgHTML: `
-                <!-- 24V DC Nätaggregat -->
                 <rect x="20" y="30" width="150" height="150" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
                 <text x="95" y="55" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">24V DC PSU</text>
-
                 <circle class="terminal" data-id="plc-plus" data-color="#ef4444" cx="145" cy="95" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
                 <text x="130" y="99" fill="#f87171" font-size="12" text-anchor="end">+24V</text>
-
                 <circle class="terminal" data-id="plc-minus" data-color="#3b82f6" cx="145" cy="145" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="130" y="149" fill="#60a5fa" font-size="12" text-anchor="end">0V</text>
 
-                <!-- Induktiv PNP-givare -->
                 <rect x="230" y="30" width="160" height="180" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
                 <text x="310" y="55" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">PNP-GIVARE</text>
-
                 <circle class="terminal" data-id="sens-bn" data-color="#ef4444" cx="255" cy="95" r="8" fill="#b45309" stroke="#fff" stroke-width="2"/>
                 <text x="270" y="99" fill="#f8fafc" font-size="12">BN (+24V)</text>
-
                 <circle class="terminal" data-id="sens-bu" data-color="#3b82f6" cx="255" cy="135" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="270" y="139" fill="#60a5fa" font-size="12">BU (0V)</text>
-
-                <circle class="terminal" data-id="sens-bk" data-color="#111827" cx="365" cy="175" r="8" fill="#475569" stroke="#fff" stroke-width="2"/>
+                <circle class="terminal" data-id="sens-bk" data-color="#94a3b8" cx="365" cy="175" r="8" fill="#475569" stroke="#fff" stroke-width="2"/>
                 <text x="350" y="179" fill="#f8fafc" font-size="12" text-anchor="end">BK (Signal)</text>
 
-                <!-- PLC Enhet -->
                 <rect x="450" y="30" width="210" height="360" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
                 <text x="555" y="55" fill="#f8fafc" font-size="14" font-weight="bold" text-anchor="middle">PLC STYRSYSTEM</text>
-
                 <circle class="terminal" data-id="cpu-plus" data-color="#ef4444" cx="475" cy="95" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
                 <text x="490" y="99" fill="#f87171" font-size="12">L+ (+24V)</text>
-
                 <circle class="terminal" data-id="cpu-minus" data-color="#3b82f6" cx="475" cy="135" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="490" y="139" fill="#60a5fa" font-size="12">M (0V)</text>
-
                 <circle class="terminal" data-id="cpu-i0" data-color="#eab308" cx="475" cy="185" r="8" fill="#eab308" stroke="#fff" stroke-width="2"/>
                 <text x="490" y="189" fill="#facc15" font-size="12">DI I0.0</text>
-
                 <circle class="terminal" data-id="cpu-q0" data-color="#22c55e" cx="635" cy="275" r="8" fill="#22c55e" stroke="#fff" stroke-width="2"/>
                 <text x="620" y="279" fill="#4ade80" font-size="12" text-anchor="end">DO Q0.0</text>
 
-                <!-- Signallampa -->
                 <rect x="710" y="210" width="140" height="160" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
                 <text x="780" y="235" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">LARMLAMPA</text>
                 <circle id="plc-lamp" cx="805" cy="305" r="20" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-
                 <circle class="terminal" data-id="ind-x1" data-color="#22c55e" cx="735" cy="275" r="8" fill="#22c55e" stroke="#fff" stroke-width="2"/>
                 <text x="750" y="279" fill="#f8fafc" font-size="12">X1 (+)</text>
-
                 <circle class="terminal" data-id="ind-x2" data-color="#3b82f6" cx="735" cy="330" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
                 <text x="750" y="334" fill="#60a5fa" font-size="12">X2 (0V)</text>
             `,
@@ -1059,6 +1261,7 @@ let connections = [];
 // DOM-element
 const moduleSelect = document.getElementById('module-select');
 const welcomeView = document.getElementById('welcome-view');
+const gearView = document.getElementById('gear-view');
 const linksView = document.getElementById('links-view');
 const moduleViews = document.getElementById('module-views');
 const moduleTabs = document.getElementById('module-tabs');
@@ -1066,6 +1269,7 @@ const moduleCardsGrid = document.getElementById('module-cards-grid');
 
 const homeBtn = document.getElementById('home-btn');
 const cheatsheetBtn = document.getElementById('cheatsheet-btn');
+const gearPageBtn = document.getElementById('gear-page-btn');
 const linksPageBtn = document.getElementById('links-page-btn');
 
 const faktaContainer = document.getElementById('fakta-container');
@@ -1091,6 +1295,81 @@ const quizOptionsEl = document.getElementById('quiz-options');
 const quizExplanationEl = document.getElementById('quiz-explanation');
 const quizNextBtn = document.getElementById('quiz-next-btn');
 const quizRestartBtn = document.getElementById('quiz-restart-btn');
+
+// --- KALKYLATORER I LATHUNDEN ---
+function parseNum(id) {
+    const raw = document.getElementById(id).value.trim().replace(',', '.');
+    return raw === '' ? NaN : Number(raw);
+}
+
+document.getElementById('calc-ohm-btn').addEventListener('click', () => {
+    const uVal = parseNum('calc-u');
+    const iVal = parseNum('calc-i');
+    const rVal = parseNum('calc-r');
+    const pVal = parseNum('calc-p');
+    const resBox = document.getElementById('calc-ohm-result');
+
+    const known = [!isNaN(uVal), !isNaN(iVal), !isNaN(rVal), !isNaN(pVal)].filter(Boolean).length;
+    if (known < 2) {
+        resBox.className = 'calc-result warn';
+        resBox.textContent = '⚠️ Fyll i minst två giltiga siffror (t.ex. U = 230 och P = 1380) för att beräkna.';
+        resBox.classList.remove('hidden');
+        return;
+    }
+
+    let U = uVal, I = iVal, R = rVal, P = pVal;
+    if (!isNaN(U) && !isNaN(I)) {
+        R = U / I;
+        P = U * I;
+    } else if (!isNaN(U) && !isNaN(R)) {
+        I = U / R;
+        P = U * I;
+    } else if (!isNaN(U) && !isNaN(P)) {
+        I = P / U;
+        R = U / I;
+    } else if (!isNaN(I) && !isNaN(R)) {
+        U = I * R;
+        P = U * I;
+    } else if (!isNaN(I) && !isNaN(P)) {
+        U = P / I;
+        R = U / I;
+    } else if (!isNaN(R) && !isNaN(P)) {
+        I = Math.sqrt(P / R);
+        U = I * R;
+    }
+
+    resBox.className = 'calc-result';
+    resBox.innerHTML = `<strong>Resultat:</strong> U = <strong>${U.toFixed(1)} V</strong> &nbsp;|&nbsp; I = <strong>${I.toFixed(2)} A</strong> &nbsp;|&nbsp; R = <strong>${R.toFixed(2)} Ω</strong> &nbsp;|&nbsp; P = <strong>${P.toFixed(0)} W</strong>`;
+    resBox.classList.remove('hidden');
+});
+
+document.getElementById('calc-ohm-clear').addEventListener('click', () => {
+    ['calc-u', 'calc-i', 'calc-r', 'calc-p'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('calc-ohm-result').classList.add('hidden');
+});
+
+document.getElementById('calc-drop-btn').addEventListener('click', () => {
+    const len = parseNum('calc-len');
+    const load = parseNum('calc-load');
+    const area = parseFloat(document.getElementById('calc-area').value);
+    const resBox = document.getElementById('calc-drop-result');
+
+    if (isNaN(len) || isNaN(load) || len <= 0 || load <= 0) {
+        resBox.className = 'calc-result warn';
+        resBox.textContent = '⚠️ Ange giltig kabellängd och ström med siffror.';
+        resBox.classList.remove('hidden');
+        return;
+    }
+
+    // Resistivitet för koppar ca 0,0185 Ω·mm²/m vid drifttemperatur; enfas = 2 * L
+    const dropV = (2 * len * load * 0.0185) / area;
+    const dropPct = (dropV / 230) * 100;
+    const isHigh = dropPct > 4.0;
+
+    resBox.className = isHigh ? 'calc-result warn' : 'calc-result';
+    resBox.innerHTML = `<strong>Spänningsfall (ΔU):</strong> ${dropV.toFixed(2)} V (<strong>${dropPct.toFixed(2)} %</strong> av 230 V). ${isHigh ? '⚠️ Överstiger riktvärdet 4 % – välj grövre area!' : '✅ Inom godkänt riktvärde (≤ 4 %).'}`;
+    resBox.classList.remove('hidden');
+});
 
 // --- LATHUND / ORDLISTA LOGIK ---
 let activeCategory = 'all';
@@ -1139,9 +1418,137 @@ document.querySelectorAll('#glossary-filters .pill').forEach(pill => {
     });
 });
 
-// --- STARTSIDA, LÄNKSIDA & MODULKORT ---
+// --- MATERIEL- & VERKTYGSGUIDE + BILDQUIZ ---
+const gearGrid = document.getElementById('gear-grid');
+const gearSearch = document.getElementById('gear-search');
+let activeGearCat = 'all';
+
+function renderGear() {
+    const query = gearSearch.value.toLowerCase().trim();
+    gearGrid.innerHTML = '';
+
+    const filtered = gearData.filter(item => {
+        const matchesCat = activeGearCat === 'all' || item.cat === activeGearCat;
+        const matchesText = item.title.toLowerCase().includes(query) ||
+                            item.tag.toLowerCase().includes(query) ||
+                            item.desc.toLowerCase().includes(query) ||
+                            item.tip.toLowerCase().includes(query);
+        return matchesCat && matchesText;
+    });
+
+    if (filtered.length === 0) {
+        gearGrid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Ingen materiel eller verktyg matchade din sökning.</p>`;
+        return;
+    }
+
+    filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'gear-card';
+        card.innerHTML = `
+            <div class="gear-svg-box">${item.svg}</div>
+            <div class="gear-body">
+                <span class="gear-tag">${item.tag}</span>
+                <h3>${item.title}</h3>
+                <p>${item.desc}</p>
+                <div class="gear-tip">${item.tip}</div>
+            </div>
+        `;
+        gearGrid.appendChild(card);
+    });
+}
+
+gearSearch.addEventListener('input', renderGear);
+
+document.querySelectorAll('#gear-filters .pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+        document.querySelectorAll('#gear-filters .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeGearCat = pill.dataset.cat;
+        renderGear();
+    });
+});
+
+// Bildquiz i Materielguiden
+let gqList = [];
+let gqIdx = 0;
+let gqScore = 0;
+let gqAnswered = false;
+
+function startGearQuiz() {
+    gqList = [...gearData].sort(() => Math.random() - 0.5).slice(0, 8);
+    gqIdx = 0;
+    gqScore = 0;
+    document.getElementById('gear-quiz-panel').classList.remove('hidden');
+    renderGearQuizQuestion();
+}
+
+function renderGearQuizQuestion() {
+    gqAnswered = false;
+    const current = gqList[gqIdx];
+    document.getElementById('gq-progress').textContent = `Fråga ${gqIdx + 1} av ${gqList.length}`;
+    document.getElementById('gq-score').textContent = `Poäng: ${gqScore}`;
+    document.getElementById('gq-svg-box').innerHTML = current.svg;
+    document.getElementById('gq-feedback').classList.add('hidden');
+    document.getElementById('gq-next-btn').classList.add('hidden');
+
+    const distractors = gearData
+        .filter(g => g.title !== current.title)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+    const options = [current, ...distractors].sort(() => Math.random() - 0.5);
+
+    const optBox = document.getElementById('gq-options');
+    optBox.innerHTML = '';
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option-btn';
+        btn.textContent = opt.quizOpt;
+        btn.addEventListener('click', () => {
+            if (gqAnswered) return;
+            gqAnswered = true;
+            const allBtns = optBox.querySelectorAll('.quiz-option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            const fb = document.getElementById('gq-feedback');
+            if (opt.title === current.title) {
+                gqScore++;
+                btn.classList.add('correct');
+                fb.className = 'feedback success';
+                fb.innerHTML = `<strong>✅ Rätt!</strong> ${current.desc}`;
+            } else {
+                btn.classList.add('wrong');
+                allBtns.forEach(b => {
+                    if (b.textContent === current.quizOpt) b.classList.add('correct');
+                });
+                fb.className = 'feedback error';
+                fb.innerHTML = `<strong>❌ Fel.</strong> Rätt svar är <strong>${current.quizOpt}</strong>.`;
+            }
+            document.getElementById('gq-score').textContent = `Poäng: ${gqScore}`;
+            fb.classList.remove('hidden');
+
+            const nextBtn = document.getElementById('gq-next-btn');
+            if (gqIdx < gqList.length - 1) {
+                nextBtn.textContent = 'Nästa bild ➡';
+                nextBtn.classList.remove('hidden');
+            } else {
+                fb.innerHTML += `<br><br><strong>Slutresultat: ${gqScore} av ${gqList.length} rätt!</strong>`;
+            }
+        });
+        optBox.appendChild(btn);
+    });
+}
+
+document.getElementById('start-gear-quiz-btn').addEventListener('click', startGearQuiz);
+document.getElementById('gq-next-btn').addEventListener('click', () => {
+    gqIdx++;
+    renderGearQuizQuestion();
+});
+document.getElementById('gq-close-btn').addEventListener('click', () => {
+    document.getElementById('gear-quiz-panel').classList.add('hidden');
+});
+
+// --- NAVIGATION: STARTSIDA, MATERIEL, LÄNKSIDA & MODULER ---
 function setActiveNavButton(activeBtn) {
-    [homeBtn, cheatsheetBtn, linksPageBtn].forEach(b => b.classList.remove('nav-active'));
+    [homeBtn, cheatsheetBtn, gearPageBtn, linksPageBtn].forEach(b => b.classList.remove('nav-active'));
     if (activeBtn) activeBtn.classList.add('nav-active');
 }
 
@@ -1171,6 +1578,7 @@ function showHome(scrollToCheatsheet = false) {
     currentModuleKey = 'home';
     moduleSelect.value = 'home';
     welcomeView.classList.remove('hidden');
+    gearView.classList.add('hidden');
     linksView.classList.add('hidden');
     moduleViews.classList.add('hidden');
     moduleTabs.classList.add('hidden');
@@ -1188,10 +1596,24 @@ function showHome(scrollToCheatsheet = false) {
     }
 }
 
+function showGearPage() {
+    currentModuleKey = 'gear';
+    moduleSelect.value = 'home';
+    welcomeView.classList.add('hidden');
+    linksView.classList.add('hidden');
+    moduleViews.classList.add('hidden');
+    moduleTabs.classList.add('hidden');
+    gearView.classList.remove('hidden');
+    setActiveNavButton(gearPageBtn);
+    renderGear();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function showLinksPage() {
     currentModuleKey = 'links';
     moduleSelect.value = 'home';
     welcomeView.classList.add('hidden');
+    gearView.classList.add('hidden');
     moduleViews.classList.add('hidden');
     moduleTabs.classList.add('hidden');
     linksView.classList.remove('hidden');
@@ -1202,6 +1624,8 @@ function showLinksPage() {
 homeBtn.addEventListener('click', () => showHome(false));
 document.getElementById('logo-home').addEventListener('click', () => showHome(false));
 cheatsheetBtn.addEventListener('click', () => showHome(true));
+gearPageBtn.addEventListener('click', showGearPage);
+document.getElementById('gear-back-btn').addEventListener('click', () => showHome(false));
 linksPageBtn.addEventListener('click', showLinksPage);
 document.getElementById('links-back-btn').addEventListener('click', () => showHome(false));
 
@@ -1226,6 +1650,7 @@ function loadModule(modKey) {
 
     setActiveNavButton(null);
     welcomeView.classList.add('hidden');
+    gearView.classList.add('hidden');
     linksView.classList.add('hidden');
     moduleViews.classList.remove('hidden');
     moduleTabs.classList.remove('hidden');
@@ -1257,17 +1682,6 @@ function loadModule(modKey) {
         selectedTerminal = null;
         feedbackBox.classList.add('hidden');
         attachTerminalEvents();
-
-        if (mod.lab.initialConnections) {
-            mod.lab.initialConnections.forEach(pair => {
-                const t1 = circuitSvg.querySelector(`.terminal[data-id="${pair[0]}"]`);
-                const t2 = circuitSvg.querySelector(`.terminal[data-id="${pair[1]}"]`);
-                if (t1 && t2) {
-                    connections.push([pair[0], pair[1]]);
-                    drawWire(t1, t2);
-                }
-            });
-        }
     }
 }
 

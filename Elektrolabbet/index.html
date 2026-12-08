@@ -15,7 +15,8 @@
 
         <div class="header-actions">
             <button id="home-btn" class="btn secondary">🏠 Startsida</button>
-            <button id="cheatsheet-btn" class="btn secondary">📖 Lathund</button>
+            <button id="cheatsheet-btn" class="btn secondary">📖 Lathund &amp; Kalkylatorer</button>
+            <button id="gear-page-btn" class="btn secondary">🧰 Materiel &amp; Verktyg</button>
             <button id="links-page-btn" class="btn secondary">🔗 Länkar &amp; Regelverk</button>
 
             <div class="level-selector">
@@ -37,7 +38,7 @@
         </div>
     </header>
 
-    <!-- MODUL-NAVIGERING (Döljs på startsidan och länksidan) -->
+    <!-- MODUL-NAVIGERING -->
     <nav class="tabs hidden" id="module-tabs">
         <button class="tab-btn active" data-tab="fakta">1. Fakta &amp; Teori</button>
         <button class="tab-btn" data-tab="flashcards">2. Flashcards</button>
@@ -65,7 +66,7 @@
                     <div class="step-card">
                         <span class="step-num">3</span>
                         <h4>Praktik &amp; Quiz</h4>
-                        <p>Koppla kretsar, utför mätningar, dimensionera kablar och testa dina kunskaper i quiz.</p>
+                        <p>Koppla elcentraler, trappkopplingar, Y/D-motorer, styrkretsar och testa dina kunskaper.</p>
                     </div>
                 </div>
 
@@ -75,8 +76,51 @@
                 </div>
             </div>
 
-            <!-- ELEKTRIKER-LATHUND -->
+            <!-- ELEKTRIKER-LATHUND & KALKYLATORER -->
             <div class="cheatsheet-section" id="cheatsheet-anchor">
+                <!-- Kalkylatorer -->
+                <div class="calc-grid">
+                    <div class="calc-card">
+                        <h3>🧮 Ohms lag &amp; Effekt-räknare (Enfas)</h3>
+                        <p class="calc-sub">Fyll i valfria <strong>två</strong> fält och klicka på Beräkna.</p>
+                        <div class="calc-inputs">
+                            <label>Spänning U (V)<input type="text" inputmode="decimal" id="calc-u" placeholder="t.ex. 230"></label>
+                            <label>Ström I (A)<input type="text" inputmode="decimal" id="calc-i" placeholder="t.ex. 10"></label>
+                            <label>Resistans R (Ω)<input type="text" inputmode="decimal" id="calc-r" placeholder="t.ex. 23"></label>
+                            <label>Effekt P (W)<input type="text" inputmode="decimal" id="calc-p" placeholder="t.ex. 2300"></label>
+                        </div>
+                        <div class="calc-actions">
+                            <button id="calc-ohm-btn" class="btn primary">Beräkna</button>
+                            <button id="calc-ohm-clear" class="btn secondary">Rensa</button>
+                        </div>
+                        <div id="calc-ohm-result" class="calc-result hidden"></div>
+                    </div>
+
+                    <div class="calc-card">
+                        <h3>📏 Kabel- &amp; Spänningsfallskollen (Cu)</h3>
+                        <p class="calc-sub">Beräkna ungefärligt spänningsfall (ΔU) vid 230 V enfas.</p>
+                        <div class="calc-inputs">
+                            <label>Kabellängd (m)<input type="text" inputmode="decimal" id="calc-len" value="25" placeholder="t.ex. 25"></label>
+                            <label>Belastning I (A)<input type="text" inputmode="decimal" id="calc-load" value="10" placeholder="t.ex. 10"></label>
+                            <label>Ledararea (mm²)
+                                <select id="calc-area">
+                                    <option value="1.5">1,5 mm² Cu (Max 10 A)</option>
+                                    <option value="2.5" selected>2,5 mm² Cu (Max 16 A)</option>
+                                    <option value="4">4,0 mm² Cu (Max 20 A)</option>
+                                    <option value="6">6,0 mm² Cu (Max 25 A)</option>
+                                    <option value="10">10 mm² Cu (Max 35–50 A)</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="calc-actions">
+                            <button id="calc-drop-btn" class="btn primary">Kontrollera ΔU</button>
+                        </div>
+                        <div id="calc-drop-result" class="calc-result hidden"></div>
+                    </div>
+                </div>
+
+                <hr class="section-divider">
+
                 <div class="cheatsheet-header">
                     <div>
                         <h2>📖 Elektrikerns Lathund – Termer, Formler &amp; Gränsvärden</h2>
@@ -100,6 +144,57 @@
             </div>
         </section>
 
+        <!-- DEDIKERAD SIDA FÖR MATERIEL & VERKTYG -->
+        <section id="gear-view" class="hidden">
+            <div class="hero-box">
+                <div class="links-page-header">
+                    <div>
+                        <h2>🧰 Materiel-, Kabel- &amp; Verktygsguide</h2>
+                        <p class="intro" style="margin-bottom: 0;">Visuell genomgång av kablar, dosor, klämmor, centralkomponenter och verktyg – inklusive bildquiz.</p>
+                    </div>
+                    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                        <button id="start-gear-quiz-btn" class="btn primary">🎯 Starta Bildquiz: Känn igen komponenten</button>
+                        <button id="gear-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
+                    </div>
+                </div>
+
+                <!-- Bildquiz-behållare -->
+                <div id="gear-quiz-panel" class="workbench hidden" style="margin-bottom: 1.8rem;">
+                    <div class="quiz-header">
+                        <span id="gq-progress">Fråga 1 av 8</span>
+                        <span id="gq-score">Poäng: 0</span>
+                    </div>
+                    <div class="gear-quiz-layout">
+                        <div class="gear-quiz-img" id="gq-svg-box"></div>
+                        <div class="gear-quiz-body">
+                            <h3 class="quiz-question" id="gq-question">Vilken komponent eller kabel visas på bilden?</h3>
+                            <div id="gq-options" class="quiz-options"></div>
+                            <div id="gq-feedback" class="feedback hidden"></div>
+                            <div class="lab-controls" style="margin-top:1rem;">
+                                <button id="gq-next-btn" class="btn primary hidden">Nästa bild ➡</button>
+                                <button id="gq-close-btn" class="btn secondary">Stäng bildquiz</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cheatsheet-header" style="margin-top: 1rem;">
+                    <div class="filter-pills" id="gear-filters" style="margin-bottom: 0;">
+                        <button class="pill active" data-cat="all">Alla</button>
+                        <button class="pill" data-cat="kabel">Kablar &amp; Ledare</button>
+                        <button class="pill" data-cat="dosa">Dosor &amp; Klämmor</button>
+                        <button class="pill" data-cat="central">Central &amp; Skydd</button>
+                        <button class="pill" data-cat="verktyg">Verktyg &amp; Mätning</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="gear-search" placeholder="🔍 Sök (t.ex. EKLK, Wago, JFB, momentmejsel)...">
+                    </div>
+                </div>
+
+                <div id="gear-grid" class="gear-grid"></div>
+            </div>
+        </section>
+
         <!-- DEDIKERAD SIDA FÖR LÄNKAR & REGELVERK -->
         <section id="links-view" class="hidden">
             <div class="hero-box">
@@ -111,7 +206,6 @@
                     <button id="links-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
                 </div>
 
-                <!-- Kategori 1 -->
                 <div class="links-category">
                     <h3>⚖️ Myndigheter, Lagar &amp; Föreskrifter</h3>
                     <div class="links-grid">
@@ -153,7 +247,6 @@
                     </div>
                 </div>
 
-                <!-- Kategori 2 -->
                 <div class="links-category">
                     <h3>📐 Standarder &amp; Elinstallationsregler</h3>
                     <div class="links-grid">
@@ -177,7 +270,6 @@
                     </div>
                 </div>
 
-                <!-- Kategori 3 -->
                 <div class="links-category">
                     <h3>🎓 Utbildning, Lärlingstid &amp; Branschorganisationer</h3>
                     <div class="links-grid">
@@ -219,7 +311,6 @@
                     </div>
                 </div>
 
-                <!-- Kategori 4 -->
                 <div class="links-category">
                     <h3>🛠️ Praktiska Verktyg &amp; Produktdata för Fältet</h3>
                     <div class="links-grid">
@@ -245,7 +336,7 @@
             </div>
         </section>
 
-        <!-- MODULVYER (Döljs på startsidan och länksidan) -->
+        <!-- MODULVYER -->
         <div id="module-views" class="hidden">
             <!-- FLIK 1: FAKTA -->
             <section id="fakta" class="tab-content active">
@@ -273,7 +364,6 @@
 
             <!-- FLIK 3: INTERAKTIV KOPPLINGSÖVNING ELLER QUIZ -->
             <section id="labb" class="tab-content">
-                <!-- Kopplingsvy -->
                 <div id="wiring-view" class="hidden">
                     <h2 id="lab-title">Kopplingsövning</h2>
                     <p class="intro" id="lab-desc"></p>
@@ -296,7 +386,6 @@
                     </div>
                 </div>
 
-                <!-- Quizvy -->
                 <div id="quiz-view" class="hidden">
                     <h2 id="quiz-title">Kunskapsquiz</h2>
                     <p class="intro" id="quiz-desc"></p>
