@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ElDokument — Elprojektering & Centraldokumentation</title>
+<title>El-Dokument — Elprojektering & Centraldokumentation</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -1048,6 +1048,9 @@ function renderView() {
   if (state.activeView !== 'floorplan' && planCanvasResizeObserver) {
     planCanvasResizeObserver.disconnect();
   }
+  if (state.activeView !== 'floorplan' && (fpState.wireRoute || fpState.wireDragging)) {
+    cancelWireRoute();
+  }
   const docTypeLabel = {
     singleline: 'Enlinjeschema',
     schedule: 'Gruppförteckning',
@@ -1253,6 +1256,15 @@ function renderCableCalc(container) {
 let fpState = {
   dragging: false,
   panning: false,
+  wireRoute: null,
+  wirePreviewPoint: null,
+  wireDragging: false,
+  wireDragMoved: false,
+  wireDragStart: null,
+  wireDragGroup: null,
+  wireDragStartScreenX: 0,
+  wireDragStartScreenY: 0,
+  ignoreNextWireClick: false,
   panStartX: 0,
   panStartY: 0,
   panOffsetX: 0,
@@ -1265,10 +1277,12 @@ let fpState = {
   dragOffsetX: 0,
   dragOffsetY: 0,
   dragWallMode: null,
+  origWireRoute: null,
   previewSym: null,
   backgroundImage: null,
   backgroundSrc: null
 };
+let wireRouteSequence = 0;
 
 function getFloorplanView() {
   if (!state.floorplan.view || typeof state.floorplan.view !== 'object') {
@@ -1449,6 +1463,9 @@ function renderFloorplan(container) {
   const mpg = state.floorplan.metersPerGrid || 0.5;
   const scaleText = mpg === 0.25 ? 'Skala 1:25 (1 ruta = 0,25 m)' : mpg === 1.0 ? 'Skala 1:100 (1 ruta = 1,0 m)' : 'Skala 1:50 (1 ruta = 0,5 m)';
   const wallSnapOn = state.floorplan.wallSnap !== false;
+  const interactionHint = state.floorplan.tool === 'wire'
+    ? 'Dra mellan hörn eller klicka för punkter • dubbelklicka eller klicka på senaste punkten för att avsluta • Esc avbryter'
+    : 'Dra med Panorera för att flytta ritningen • Rulla för zoom';
 
   container.innerHTML = `
     <div class="floorplan-editor">
@@ -1513,7 +1530,7 @@ function renderFloorplan(container) {
       </div>
       <div class="plan-footer-bar">
         <span>Rutnät: <strong>1 ruta = ${String(mpg).replace('.', ',')} m (${mpg * 1000} mm)</strong> • ${scaleText}</span>
-        <span style="color:#334155;font-weight:500;">Dra med <strong>Panorera</strong> för att flytta ritningen • Rulla för zoom</span>
+        <span style="color:#334155;font-weight:500;">${interactionHint}</span>
       </div>
     </div>
   `;
@@ -1548,6 +1565,7 @@ function toggleWallSnap() {
 }
 
 function setPlanTool(t) {
+  if (t !== 'wire' && (fpState.wireRoute || fpState.wireDragging)) cancelWireRoute();
   state.floorplan.tool = t;
   fpState.hoveredItem = null;
   fpState.previewSym = null;
@@ -1670,7 +1688,10 @@ function mirrorSelectedDoor() {
 function deleteSelected() {
   const target = fpState.selectedItem || fpState.hoveredItem;
   if (target) {
-    state.floorplan.items = state.floorplan.items.filter(i => i !== target);
+    state.floorplan.items = state.floorplan.items.filter(i => {
+      if (target.kind === 'wire' && target.routeId) return i.routeId !== target.routeId;
+      return i !== target;
+    });
     fpState.selectedItem = null;
     fpState.hoveredItem = null;
     syncCableLengthsFromFloorplan();
@@ -1680,14 +1701,120 @@ function deleteSelected() {
 }
 
 function undoPlan() {
-  state.floorplan.items.pop();
+  if (fpState.wireRoute) {
+    if (fpState.wireRoute.points.length > 1) {
+      fpState.wireRoute.points.pop();
+      fpState.wirePreviewPoint = fpState.wireRoute.points[fpState.wireRoute.points.length - 1];
+    } else {
+      fpState.wireRoute = null;
+      fpState.wirePreviewPoint = null;
+    }
+    drawFloorplan();
+    return;
+  }
+  const lastItem = state.floorplan.items.pop();
+  if (lastItem && lastItem.kind === 'wire' && lastItem.routeId) {
+    state.floorplan.items = state.floorplan.items.filter(item => item.routeId !== lastItem.routeId);
+  }
   syncCableLengthsFromFloorplan();
   renderSidebar();
   drawFloorplan();
 }
 
+function cancelWireRoute() {
+  fpState.wireRoute = null;
+  fpState.wirePreviewPoint = null;
+  fpState.wireDragging = false;
+  fpState.wireDragMoved = false;
+  fpState.wireDragStart = null;
+  fpState.wireDragGroup = null;
+  fpState.ignoreNextWireClick = false;
+  drawFloorplan();
+}
+
+function finishWireRoute() {
+  const route = fpState.wireRoute;
+  if (!route) return;
+
+  const routeId = `wire-${Date.now()}-${++wireRouteSequence}`;
+  let addedWire = false;
+  for (let i = 1; i < route.points.length; i++) {
+    const start = route.points[i - 1];
+    const end = route.points[i];
+    if (start.x === end.x && start.y === end.y) continue;
+    state.floorplan.items.push({
+      kind: 'wire',
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
+      group: route.group,
+      routeId
+    });
+    addedWire = true;
+  }
+
+  fpState.wireRoute = null;
+  fpState.wirePreviewPoint = null;
+  fpState.selectedItem = null;
+  fpState.hoveredItem = null;
+  if (addedWire) {
+    syncCableLengthsFromFloorplan();
+    renderSidebar();
+  }
+  drawFloorplan();
+}
+
+function addWireRoutePoint(point, finish = false) {
+  const route = fpState.wireRoute;
+  if (!route) return;
+  const last = route.points[route.points.length - 1];
+  const isSamePoint = last.x === point.x && last.y === point.y;
+
+  if (finish || isSamePoint) {
+    if (!isSamePoint) route.points.push(point);
+    finishWireRoute();
+    return;
+  }
+
+  route.points.push(point);
+  fpState.wirePreviewPoint = point;
+  drawFloorplan();
+}
+
+function completeWireDrag(canvas, event) {
+  if (!fpState.wireDragging || !canvas) return;
+  const point = getCanvasPoint(canvas, event);
+  const snappedPoint = {
+    x: Math.round(point.x / HALF_GRID_PX) * HALF_GRID_PX,
+    y: Math.round(point.y / HALF_GRID_PX) * HALF_GRID_PX
+  };
+  const screenDistance = Math.hypot(
+    event.clientX - fpState.wireDragStartScreenX,
+    event.clientY - fpState.wireDragStartScreenY
+  );
+  if (!fpState.wireDragMoved && screenDistance >= 3) {
+    fpState.wireDragMoved = true;
+    if (!fpState.wireRoute) {
+      fpState.wireRoute = {
+        group: fpState.wireDragGroup,
+        points: [fpState.wireDragStart]
+      };
+    }
+  }
+  if (fpState.wireDragMoved) {
+    addWireRoutePoint(snappedPoint);
+    fpState.ignoreNextWireClick = true;
+  }
+  fpState.wireDragging = false;
+  fpState.wireDragMoved = false;
+  fpState.wireDragStart = null;
+}
+
 function clearPlan() {
   state.floorplan.items = [];
+  fpState.wireRoute = null;
+  fpState.wirePreviewPoint = null;
   syncCableLengthsFromFloorplan();
   renderSidebar();
   drawFloorplan();
@@ -1735,6 +1862,20 @@ function hitTestFloorplan(rawX, rawY) {
   return null;
 }
 
+function moveWireRouteVertex(routeId, oldX, oldY, newX, newY) {
+  state.floorplan.items.forEach(item => {
+    if (item.kind !== 'wire' || item.routeId !== routeId) return;
+    if (item.x1 === oldX && item.y1 === oldY) {
+      item.x1 = newX;
+      item.y1 = newY;
+    }
+    if (item.x2 === oldX && item.y2 === oldY) {
+      item.x2 = newX;
+      item.y2 = newY;
+    }
+  });
+}
+
 function initFloorplanCanvas() {
   const canvas = document.getElementById('planCanvas');
   const wrap = document.getElementById('planWrap');
@@ -1759,6 +1900,7 @@ function initFloorplanCanvas() {
 
   canvas.onmouseleave = () => {
     fpState.previewSym = null;
+    fpState.wirePreviewPoint = null;
     drawFloorplan();
   };
 
@@ -1788,6 +1930,7 @@ function initFloorplanCanvas() {
         fpState.dragging = true;
         fpState.selectedItem = hit.item;
         fpState.dragWallMode = hit.mode;
+        fpState.origWireRoute = null;
         fpState.startX = x;
         fpState.startY = y;
         if (hit.mode === 'point') {
@@ -1798,6 +1941,11 @@ function initFloorplanCanvas() {
           fpState.origY1 = hit.item.y1;
           fpState.origX2 = hit.item.x2;
           fpState.origY2 = hit.item.y2;
+          if (hit.item.kind === 'wire' && hit.item.routeId) {
+            fpState.origWireRoute = state.floorplan.items
+              .filter(item => item.kind === 'wire' && item.routeId === hit.item.routeId)
+              .map(item => ({ item, x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2 }));
+          }
         }
         wrap.style.cursor = 'grabbing';
         drawFloorplan();
@@ -1805,6 +1953,17 @@ function initFloorplanCanvas() {
         fpState.selectedItem = null;
         drawFloorplan();
       }
+      return;
+    }
+
+    if (tool === 'wire') {
+      if (fpState.ignoreNextWireClick) fpState.ignoreNextWireClick = false;
+      fpState.wireDragging = true;
+      fpState.wireDragMoved = false;
+      fpState.wireDragStart = { x: snapHalf(rawX), y: snapHalf(rawY) };
+      fpState.wireDragGroup = state.floorplan.activeGroup;
+      fpState.wireDragStartScreenX = e.clientX;
+      fpState.wireDragStartScreenY = e.clientY;
       return;
     }
 
@@ -1834,15 +1993,32 @@ function initFloorplanCanvas() {
       fpState.dragging = true;
       fpState.currentFreehand = { kind: 'freehand', points: [{ x: rawX, y: rawY }] };
       state.floorplan.items.push(fpState.currentFreehand);
-    } else if (tool === 'wire') {
-      fpState.dragging = true;
-      fpState.startX = snapHalf(rawX);
-      fpState.startY = snapHalf(rawY);
     } else {
       fpState.dragging = true;
       fpState.startX = x;
       fpState.startY = y;
     }
+  };
+
+  canvas.onclick = e => {
+    if (state.floorplan.tool !== 'wire' || e.button !== 0) return;
+    if (fpState.ignoreNextWireClick) {
+      fpState.ignoreNextWireClick = false;
+      return;
+    }
+    const point = getCanvasPoint(canvas, e);
+    const snappedPoint = { x: snapHalf(point.x), y: snapHalf(point.y) };
+    if (!fpState.wireRoute) {
+      if (e.detail > 1) return;
+      fpState.wireRoute = {
+        group: state.floorplan.activeGroup,
+        points: [snappedPoint]
+      };
+      fpState.wirePreviewPoint = snappedPoint;
+      drawFloorplan();
+      return;
+    }
+    addWireRoutePoint(snappedPoint, e.detail > 1);
   };
 
   canvas.onmousemove = e => {
@@ -1859,6 +2035,24 @@ function initFloorplanCanvas() {
     const sx = snapFull(rawX);
     const sy = snapFull(rawY);
     const tool = state.floorplan.tool;
+
+    if (tool === 'wire') {
+      if (fpState.wireDragging && !fpState.wireDragMoved &&
+          Math.hypot(e.clientX - fpState.wireDragStartScreenX, e.clientY - fpState.wireDragStartScreenY) >= 3) {
+        fpState.wireDragMoved = true;
+        if (!fpState.wireRoute) {
+          fpState.wireRoute = {
+            group: fpState.wireDragGroup,
+            points: [fpState.wireDragStart]
+          };
+        }
+      }
+      if (fpState.wireRoute) {
+        fpState.wirePreviewPoint = { x: snapHalf(rawX), y: snapHalf(rawY) };
+        drawFloorplan();
+      }
+      return;
+    }
 
     if (tool.startsWith('sym:') && !fpState.dragging) {
       const sym = tool.split(':')[1];
@@ -1905,18 +2099,39 @@ function initFloorplanCanvas() {
           it.y = snapHalf(rawY - fpState.dragOffsetY);
         }
       } else if (fpState.dragWallMode === 'p1') {
-        it.x1 = it.kind === 'wire' ? snapHalf(rawX) : sx;
-        it.y1 = it.kind === 'wire' ? snapHalf(rawY) : sy;
+        const x1 = it.kind === 'wire' ? snapHalf(rawX) : sx;
+        const y1 = it.kind === 'wire' ? snapHalf(rawY) : sy;
+        if (it.kind === 'wire' && it.routeId) {
+          moveWireRouteVertex(it.routeId, it.x1, it.y1, x1, y1);
+        } else {
+          it.x1 = x1;
+          it.y1 = y1;
+        }
       } else if (fpState.dragWallMode === 'p2') {
-        it.x2 = it.kind === 'wire' ? snapHalf(rawX) : sx;
-        it.y2 = it.kind === 'wire' ? snapHalf(rawY) : sy;
+        const x2 = it.kind === 'wire' ? snapHalf(rawX) : sx;
+        const y2 = it.kind === 'wire' ? snapHalf(rawY) : sy;
+        if (it.kind === 'wire' && it.routeId) {
+          moveWireRouteVertex(it.routeId, it.x2, it.y2, x2, y2);
+        } else {
+          it.x2 = x2;
+          it.y2 = y2;
+        }
       } else if (fpState.dragWallMode === 'whole') {
         const dx = sx - fpState.startX;
         const dy = sy - fpState.startY;
-        it.x1 = fpState.origX1 + dx;
-        it.y1 = fpState.origY1 + dy;
-        it.x2 = fpState.origX2 + dx;
-        it.y2 = fpState.origY2 + dy;
+        if (fpState.origWireRoute) {
+          fpState.origWireRoute.forEach(segment => {
+            segment.item.x1 = segment.x1 + dx;
+            segment.item.y1 = segment.y1 + dy;
+            segment.item.x2 = segment.x2 + dx;
+            segment.item.y2 = segment.y2 + dy;
+          });
+        } else {
+          it.x1 = fpState.origX1 + dx;
+          it.y1 = fpState.origY1 + dy;
+          it.x2 = fpState.origX2 + dx;
+          it.y2 = fpState.origY2 + dy;
+        }
       }
       drawFloorplan();
       return;
@@ -1958,6 +2173,10 @@ function initFloorplanCanvas() {
       wrap.style.cursor = ['hand', 'pan'].includes(state.floorplan.tool) ? 'grab' : 'crosshair';
       return;
     }
+    if (fpState.wireDragging) {
+      completeWireDrag(canvas, e);
+      return;
+    }
     if (!fpState.dragging) return;
     const point = getCanvasPoint(canvas, e);
     const rawX = point.x;
@@ -1966,6 +2185,7 @@ function initFloorplanCanvas() {
 
     if (tool === 'hand') {
       fpState.dragging = false;
+      fpState.origWireRoute = null;
       wrap.style.cursor = 'grab';
       syncCableLengthsFromFloorplan();
       renderSidebar();
@@ -1973,9 +2193,9 @@ function initFloorplanCanvas() {
       return;
     }
 
-    if (tool === 'wall' || tool === 'wire') {
-      const endX = tool === 'wire' ? snapHalf(rawX) : snapFull(rawX);
-      const endY = tool === 'wire' ? snapHalf(rawY) : snapFull(rawY);
+    if (tool === 'wall') {
+      const endX = snapFull(rawX);
+      const endY = snapFull(rawY);
       if (endX !== fpState.startX || endY !== fpState.startY) {
         state.floorplan.items.push({
           kind: tool,
@@ -1985,10 +2205,6 @@ function initFloorplanCanvas() {
           y2: endY,
           group: state.floorplan.activeGroup
         });
-        if (tool === 'wire') {
-          syncCableLengthsFromFloorplan();
-          renderSidebar();
-        }
       }
     }
     fpState.dragging = false;
@@ -1997,7 +2213,9 @@ function initFloorplanCanvas() {
   };
 }
 
-document.addEventListener('mouseup', () => {
+document.addEventListener('mouseup', event => {
+  const canvas = document.getElementById('planCanvas');
+  if (fpState.wireDragging) completeWireDrag(canvas, event);
   if (!fpState.panning) return;
   fpState.panning = false;
   const wrap = document.getElementById('planWrap');
@@ -2007,6 +2225,11 @@ document.addEventListener('mouseup', () => {
 document.addEventListener('keydown', e => {
   if (state.activeView !== 'floorplan') return;
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'Escape' && fpState.wireRoute) {
+    e.preventDefault();
+    cancelWireRoute();
+    return;
+  }
   if (e.key === 'r' || e.key === 'R') rotateSelected();
   if (e.key === 'm' || e.key === 'M') mirrorSelectedDoor();
   if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
@@ -2150,6 +2373,46 @@ function drawFloorplan() {
       ctx.fillText(item.text, item.x, item.y);
     }
   });
+
+  if (fpState.wireRoute && fpState.wireRoute.points.length) {
+    const route = fpState.wireRoute;
+    const points = route.points;
+    const preview = fpState.wirePreviewPoint;
+    let totalLength = 0;
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i].x, points[i].y);
+      totalLength += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+
+    let labelPoint = points[points.length - 1];
+    if (preview) {
+      const last = points[points.length - 1];
+      if (preview.x !== last.x || preview.y !== last.y) {
+        ctx.lineTo(preview.x, preview.y);
+        totalLength += Math.hypot(preview.x - last.x, preview.y - last.y);
+      }
+      labelPoint = preview;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    points.forEach(point => {
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (totalLength > 0) {
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 10px Arial';
+      ctx.fillText(`Gr.${route.group} (${formatWallMeters(totalLength)})`, labelPoint.x + 5, labelPoint.y - 7);
+    }
+  }
 
   state.floorplan.items.forEach(item => {
     if (item.kind !== 'sym') return;
