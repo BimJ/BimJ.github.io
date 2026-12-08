@@ -10,8 +10,6 @@
     h1{margin:0}
     nav{margin-top:18px;margin-bottom:28px;display:flex;gap:10px;flex-wrap:wrap}
     .projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-    /* Bild till höger: använd row-reverse så bilden placeras efter texten i dokumentflödet,
-       men visas visuellt till höger. På små skärmar staplas kortet vertikalt. */
     .card{
       display:flex;
       flex-direction:row;
@@ -53,8 +51,8 @@
   </header>
 
   <nav>
-    <a class="btn" href="/schema.html">Öppna Schema</a>
-    <a class="btn" href="/elektrolabbet/index.html">Öppna ElektroLabbet</a>
+    <a class="btn" href="schema.html">Öppna Schema</a>
+    <a class="btn" href="Elektrolabbet/index.html">Öppna ElektroLabbet</a>
   </nav>
 
   <section>
@@ -62,29 +60,29 @@
     <p>Här listas mina projekt. Klicka på ett projekt för att öppna det.</p>
     <div class="projects" id="projects">
       <div class="card">
-        <img src="/SchemaBanner.jpg" alt="Schema" onerror="this.style.display='none'"/>
+        <img src="SchemaBanner.jpg" alt="Schema" onerror="this.style.display='none'"/>
         <div class="card-body">
           <strong>Schema</strong>
           <div class="desc">Ett simpelt verktyg för att skapa ett dagsschema</div>
-          <div class="action"><a href="/schema.html">Öppna schema →</a></div>
+          <div class="action"><a href="schema.html">Öppna schema →</a></div>
         </div>
       </div>
 
       <div class="card">
-        <img src="/Statistik-kvadrat.png" alt="Statistik" onerror="this.style.display='none'"/>
+        <img src="Statistik-kvadrat.png" alt="Statistik" onerror="this.style.display='none'"/>
         <div class="card-body">
           <strong>Statistik</strong>
           <div class="desc">Ett simpelt verktyg för att se statistik</div>
-          <div class="action"><a href="/Statistik_sida.html">Öppna Statistik-verktyget →</a></div>
+          <div class="action"><a href="Statistik_sida.html">Öppna Statistik-verktyget →</a></div>
         </div>
       </div>
 
       <div class="card">
-        <img src="/Elektrolabbet-icon.jpg" alt="ElektroLabbet" onerror="this.style.display='none'"/>
+        <img src="Elektrolabbet/Elektrolabbet-icon.jpg" alt="ElektroLabbet" onerror="this.style.display='none'"/>
         <div class="card-body">
           <strong>ElektroLabbet</strong>
           <div class="desc">Interaktiv utbildningsplattform för el, automation och elsäkerhet</div>
-          <div class="action"><a href="/elektrolabbet/index.html">Öppna ElektroLabbet →</a></div>
+          <div class="action"><a href="Elektrolabbet/index.html">Öppna ElektroLabbet →</a></div>
         </div>
       </div>
 
