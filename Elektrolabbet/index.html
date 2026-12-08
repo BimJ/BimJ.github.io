@@ -155,7 +155,7 @@
                     <button id="sim-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
                 </div>
 
-                <!-- Steg 1: Miljö & Kabelval -->
+                <!-- Steg 1: Miljöval -->
                 <div class="sim-toolbar">
                     <div class="sim-control-group">
                         <label for="sim-env-select">1. Installationsmiljö (styr IP- &amp; kabelkrav):</label>
@@ -165,30 +165,6 @@
                             <option value="outdoor">🌧️ Utomhus / Fasad (IP44/IP65)</option>
                         </select>
                         <small id="sim-env-desc" class="sim-hint"></small>
-                    </div>
-
-                    <div class="sim-control-group">
-                        <label for="sim-cable-select">2. Kabeltyp för nästa ledare:</label>
-                        <select id="sim-cable-select">
-                            <option value="fq">FQ 1,5 mm² (Enkelledare i rör)</option>
-                            <option value="eklk3" selected>EKLK / EXLQ 3G1,5 (Skärmad 3-ledare)</option>
-                            <option value="eklk5">EKLK / EXLQ 5G1,5 (Skärmad 5-ledare)</option>
-                            <option value="n1xv3">N1XV 3G1,5 (Mark/Utomhuskabel)</option>
-                            <option value="n1xv5">N1XV 5G2,5 (Trefas markkabel)</option>
-                            <option value="rkk">RKK 3G1,5 (Mjuk anslutningskabel)</option>
-                        </select>
-                    </div>
-
-                    <div class="sim-control-group">
-                        <label for="sim-wire-color">3. Partfärg / Funktion:</label>
-                        <select id="sim-wire-color">
-                            <option value="L1">🟤 L1 – Fas (Brun)</option>
-                            <option value="N">🔵 N – Neutralledare (Blå)</option>
-                            <option value="PE">🟢 PE – Skyddsjord (Gul/Grön)</option>
-                            <option value="T">🟠 Tändtråd / Mellantråd (Orange)</option>
-                            <option value="L2">⚫ L2 – Fas 2 (Svart)</option>
-                            <option value="L3">⚪ L3 – Fas 3 (Grå)</option>
-                        </select>
                     </div>
                 </div>
 
@@ -208,10 +184,36 @@
                     <button class="btn secondary sim-add-btn" data-add-comp="cee16">🏭 CEE-uttag 400V</button>
                 </div>
 
-                <!-- Arbetsyta -->
+<!-- Arbetsyta + Kompakt rad för Kabel & Partfärg -->
                 <div class="workbench">
                     <div class="instruction-box">
-                        <p><strong>Så bygger du:</strong> Dra komponenterna med musen för att möblera. Klicka på två plintar för att dra en ledare (klicka på ledaren för att ta bort den; dubbelklicka på en komponent för att radera den). Klicka direkt på en strömbrytare för att slå den <strong>PÅ/AV</strong>.</p>
+                        <p><strong>Så bygger du:</strong> Dra komponenterna med musen för att möblera. Välj kabeltyp och partfärg nedan, och klicka sedan på två plintar för att dra en ledare (klicka på ledaren för att ta bort den; dubbelklicka på en komponent för att radera den). Klicka direkt på en strömbrytare för att slå den <strong>PÅ/AV</strong>.</p>
+                    </div>
+
+                    <div class="sim-wire-bar">
+                        <div class="sim-control-group">
+                            <label for="sim-cable-select">2. Kabeltyp:</label>
+                            <select id="sim-cable-select">
+                                <option value="fq">FQ 1,5 mm² (Enkelledare i rör)</option>
+                                <option value="eklk3" selected>EKLK / EXLQ 3G1,5 (Skärmad 3-ledare)</option>
+                                <option value="eklk5">EKLK / EXLQ 5G1,5 (Skärmad 5-ledare)</option>
+                                <option value="n1xv3">N1XV 3G1,5 (Mark/Utomhuskabel)</option>
+                                <option value="n1xv5">N1XV 5G2,5 (Trefas markkabel)</option>
+                                <option value="rkk">RKK 3G1,5 (Mjuk anslutningskabel)</option>
+                            </select>
+                        </div>
+
+                        <div class="sim-control-group">
+                            <label for="sim-wire-color">3. Partfärg / Funktion:</label>
+                            <select id="sim-wire-color">
+                                <option value="L1">🟤 L1 – Fas (Brun)</option>
+                                <option value="N">🔵 N – Neutralledare (Blå)</option>
+                                <option value="PE">🟢 PE – Skyddsjord (Gul/Grön)</option>
+                                <option value="T">🟠 Tändtråd / Mellantråd (Orange)</option>
+                                <option value="L2">⚫ L2 – Fas 2 (Svart)</option>
+                                <option value="L3">⚪ L3 – Fas 3 (Grå)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="canvas-wrapper">
@@ -226,8 +228,19 @@
 
                     <div id="sim-feedback" class="feedback hidden"></div>
                 </div>
-            </div>
+                            <div class="sim-side-tips">
+                                <strong>Snabbguide färger:</strong>
+                                <ul>
+                                    <li>🟤 <strong>Brun:</strong> Fast fas (L1)</li>
+                                    <li>🟠 <strong>Orange:</strong> Tänd-/mellantråd</li>
+                                    <li>🔵 <strong>Blå:</strong> Neutralledare (N)</li>
+                                    <li>🟢 <strong>Gul/Grön:</strong> Skyddsjord (PE)</li>
+                                </ul>
+                            </div>
+                        </aside>
+                    </div>
         </section>
+
         <!-- DEDIKERAD SIDA FÖR MATERIEL & VERKTYG -->
         <section id="gear-view" class="hidden">
             <div class="hero-box">

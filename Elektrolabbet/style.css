@@ -895,3 +895,14 @@ svg { width: 100%; height: auto; display: block; }
 .sim-add-btn:hover {
     border-color: var(--accent);
 }
+/* --- KOMPAKT LEDNINGSVAL OVANFÖR ARBETSBÄNKEN --- */
+.sim-wire-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1rem;
+}
