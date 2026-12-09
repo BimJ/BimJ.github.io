@@ -1547,7 +1547,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
         ny = -ny;
       }
 
-      const wallOffset = sym === 'board' ? 11 : 12;
+      const wallOffset = (sym === 'board' ? 11 : 12) * FLOORPLAN_SYMBOL_SCALE;
       const x = Math.round(closestPt.cx + nx * wallOffset);
       const y = Math.round(closestPt.cy + ny * wallOffset);
       let rot;
