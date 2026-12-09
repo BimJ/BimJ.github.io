@@ -141,19 +141,29 @@
 
   <!-- MAIN DOCUMENT VIEWPORT -->
   <main class="viewport">
-    <div class="sheet" id="sheetContainer">
-      <div id="viewContent"></div>
+    <div class="document-navigation no-print" id="documentNavigation" aria-label="Navigering i dokument">
+      <span>Zoom</span>
+      <button type="button" class="btn btn-sm" id="documentZoomOut" title="Zooma ut" aria-label="Zooma ut">−</button>
+      <output id="documentZoomLevel" aria-live="polite">100%</output>
+      <button type="button" class="btn btn-sm" id="documentZoomIn" title="Zooma in" aria-label="Zooma in">+</button>
+      <button type="button" class="btn btn-sm" id="documentViewReset" title="Återställ zoom och position">Återställ vy</button>
+      <span class="document-navigation-hint">Dra för att panorera · Rulla för att zooma</span>
+    </div>
+    <div class="document-stage" id="documentStage">
+      <div class="sheet" id="sheetContainer">
+        <div id="viewContent"></div>
 
-      <!-- Standard Title Block -->
-      <div class="title-block">
-        <div class="tb-cell"><span class="tb-label">Anläggning / Objekt</span><span class="tb-val" id="tbProj">Nytt projekt</span></div>
-        <div class="tb-cell"><span class="tb-label">Central / Fördelning</span><span class="tb-val" id="tbBoard">C1 — Elcentral</span></div>
-        <div class="tb-cell"><span class="tb-label">Elinstallatör</span><span class="tb-val" id="tbCompany">-</span></div>
-        <div class="tb-cell"><span class="tb-label">Datum / Ritad av</span><span class="tb-val" id="tbAuthor">2026-12-08 / -</span></div>
-        <div class="tb-cell"><span class="tb-label">System / Nätform</span><span class="tb-val">400/230V 3N~ 50Hz TN-S</span></div>
-        <div class="tb-cell"><span class="tb-label">Huvudsäkring / Zför</span><span class="tb-val" id="tbSupply">20 A / 280 mΩ</span></div>
-        <div class="tb-cell"><span class="tb-label">Standard</span><span class="tb-val">SS 436 40 00</span></div>
-        <div class="tb-cell"><span class="tb-label">Dokumenttyp</span><span class="tb-val" id="tbDocType">Enlinjeschema</span></div>
+        <!-- Standard Title Block -->
+        <div class="title-block">
+          <div class="tb-cell"><span class="tb-label">Anläggning / Objekt</span><span class="tb-val" id="tbProj">Nytt projekt</span></div>
+          <div class="tb-cell"><span class="tb-label">Central / Fördelning</span><span class="tb-val" id="tbBoard">C1 — Elcentral</span></div>
+          <div class="tb-cell"><span class="tb-label">Elinstallatör</span><span class="tb-val" id="tbCompany">-</span></div>
+          <div class="tb-cell"><span class="tb-label">Datum / Ritad av</span><span class="tb-val" id="tbAuthor">2026-12-08 / -</span></div>
+          <div class="tb-cell"><span class="tb-label">System / Nätform</span><span class="tb-val">400/230V 3N~ 50Hz TN-S</span></div>
+          <div class="tb-cell"><span class="tb-label">Huvudsäkring / Zför</span><span class="tb-val" id="tbSupply">20 A / 280 mΩ</span></div>
+          <div class="tb-cell"><span class="tb-label">Standard</span><span class="tb-val">SS 436 40 00</span></div>
+          <div class="tb-cell"><span class="tb-label">Dokumenttyp</span><span class="tb-val" id="tbDocType">Enlinjeschema</span></div>
+        </div>
       </div>
     </div>
   </main>

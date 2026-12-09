@@ -51,6 +51,8 @@ const LOAD_WARNING_LIST_EXPANDED = {
   balanceLoadWarnings: false,
   floorplanLoadWarnings: false
 };
+const documentView = { zoom: 1, offsetX: 0, offsetY: 0 };
+let documentPan = null;
 
 // Symbols that magnetically snap flush against the inside face of walls
 const WALL_MOUNTED_SYMS = new Set([
@@ -1117,7 +1119,10 @@ function autoBalancePhases() {
 // ==================== MAIN DOCUMENT VIEWS ====================
 function renderView() {
   const container = document.getElementById('viewContent');
-  document.querySelector('main.viewport').classList.toggle('floorplan-mode', state.activeView === 'floorplan');
+  const viewport = document.querySelector('main.viewport');
+  const isFloorplan = state.activeView === 'floorplan';
+  viewport.classList.toggle('floorplan-mode', isFloorplan);
+  viewport.classList.toggle('document-navigation-mode', !isFloorplan);
   if (state.activeView !== 'floorplan' && planCanvasResizeObserver) {
     planCanvasResizeObserver.disconnect();
   }
@@ -1136,6 +1141,15 @@ function renderView() {
   else if (state.activeView === 'schedule') renderSchedule(container);
   else if (state.activeView === 'cablecalc') renderCableCalc(container);
   else if (state.activeView === 'floorplan') renderFloorplan(container);
+
+  const sheet = document.getElementById('sheetContainer');
+  if (isFloorplan) {
+    sheet.style.transform = '';
+    sheet.style.zoom = '';
+    sheet.style.width = '';
+    sheet.style.top = '';
+  }
+  else updateDocumentView();
 }
 
 // 1. SINGLE LINE DIAGRAM (SVG)
@@ -1434,6 +1448,43 @@ function resetFloorplanView() {
   state.floorplan.view = { zoom: 1, offsetX: 0, offsetY: 0 };
   updateFloorplanZoomDisplay();
   drawFloorplan();
+}
+
+function updateDocumentView() {
+  const stage = document.getElementById('documentStage');
+  const sheet = document.getElementById('sheetContainer');
+  const zoomLevel = document.getElementById('documentZoomLevel');
+  if (!stage || !sheet || !zoomLevel) return;
+  const baseWidth = Math.max(1, Math.min(1060, stage.clientWidth - 40));
+  sheet.style.width = `${baseWidth}px`;
+  sheet.style.zoom = String(documentView.zoom);
+  sheet.style.top = `${20 / documentView.zoom}px`;
+  sheet.style.transform = `translate(calc(-50% + ${documentView.offsetX / documentView.zoom}px), ${documentView.offsetY / documentView.zoom}px)`;
+  zoomLevel.textContent = `${Math.round(documentView.zoom * 100)}%`;
+}
+
+function zoomDocumentView(factor, anchorX, anchorY) {
+  const stage = document.getElementById('documentStage');
+  if (!stage || state.activeView === 'floorplan') return;
+  const rect = stage.getBoundingClientRect();
+  const originX = rect.width / 2;
+  const originY = 20;
+  const x = Number.isFinite(anchorX) ? anchorX : originX;
+  const y = Number.isFinite(anchorY) ? anchorY : rect.height / 2;
+  const nextZoom = Math.min(4, Math.max(0.25, documentView.zoom * factor));
+  const worldX = (x - originX - documentView.offsetX) / documentView.zoom;
+  const worldY = (y - originY - documentView.offsetY) / documentView.zoom;
+  documentView.zoom = nextZoom;
+  documentView.offsetX = x - originX - worldX * nextZoom;
+  documentView.offsetY = y - originY - worldY * nextZoom;
+  updateDocumentView();
+}
+
+function resetDocumentView() {
+  documentView.zoom = 1;
+  documentView.offsetX = 0;
+  documentView.offsetY = 0;
+  updateDocumentView();
 }
 
 function formatWallMeters(pxLength) {
@@ -3477,6 +3528,55 @@ function updateMetaReadouts() {
 }
 
 // ==================== NAVIGATION & JSON SAVE/LOAD ====================
+const documentStage = document.getElementById('documentStage');
+if (window.ResizeObserver) {
+  const documentStageResizeObserver = new ResizeObserver(() => {
+    if (state.activeView !== 'floorplan') updateDocumentView();
+  });
+  documentStageResizeObserver.observe(documentStage);
+} else {
+  window.addEventListener('resize', updateDocumentView);
+}
+
+documentStage.addEventListener('mousedown', event => {
+  if (state.activeView === 'floorplan' || (event.button !== 0 && event.button !== 1)) return;
+  documentPan = {
+    startX: event.clientX,
+    startY: event.clientY,
+    offsetX: documentView.offsetX,
+    offsetY: documentView.offsetY
+  };
+  documentStage.classList.add('is-panning');
+  event.preventDefault();
+});
+
+documentStage.addEventListener('wheel', event => {
+  if (state.activeView === 'floorplan') return;
+  event.preventDefault();
+  const rect = documentStage.getBoundingClientRect();
+  zoomDocumentView(
+    event.deltaY < 0 ? 1.1 : 0.9,
+    event.clientX - rect.left,
+    event.clientY - rect.top
+  );
+}, { passive: false });
+
+document.addEventListener('mousemove', event => {
+  if (!documentPan || state.activeView === 'floorplan') return;
+  documentView.offsetX = documentPan.offsetX + event.clientX - documentPan.startX;
+  documentView.offsetY = documentPan.offsetY + event.clientY - documentPan.startY;
+  updateDocumentView();
+});
+
+document.addEventListener('mouseup', () => {
+  documentPan = null;
+  documentStage.classList.remove('is-panning');
+});
+
+document.getElementById('documentZoomOut').onclick = () => zoomDocumentView(0.8);
+document.getElementById('documentZoomIn').onclick = () => zoomDocumentView(1.25);
+document.getElementById('documentViewReset').onclick = resetDocumentView;
+
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));

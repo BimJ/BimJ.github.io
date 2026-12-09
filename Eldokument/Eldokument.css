@@ -430,6 +430,7 @@
 
   /* Main View Area */
   main.viewport {
+    position: relative;
     flex: 1;
     overflow: auto;
     background: #1e293b;
@@ -440,6 +441,54 @@
     flex-direction: column;
     align-items: center;
     container-type: inline-size;
+  }
+
+  main.viewport.document-navigation-mode {
+    overflow: hidden;
+    align-items: stretch;
+    padding: 0;
+  }
+  .document-navigation {
+    position: absolute;
+    z-index: 4;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.94);
+    color: var(--text);
+    font-size: 11px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+  #documentZoomLevel {
+    min-width: 42px;
+    text-align: center;
+  }
+  .document-navigation-hint { color: var(--muted); }
+  .document-stage {
+    position: absolute;
+    inset: 48px 0 0;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+  .document-stage.is-panning {
+    cursor: grabbing;
+    user-select: none;
+  }
+  main.viewport.document-navigation-mode .sheet {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    width: calc(100% - 40px);
+    max-width: 1060px;
+    transform-origin: center top;
   }
 
   /* A4 Paper Sheet */
@@ -482,6 +531,8 @@
   main.viewport.floorplan-mode .title-block {
     display: none;
   }
+  main.viewport.floorplan-mode .document-navigation { display: none; }
+  main.viewport.floorplan-mode .document-stage { display: contents; }
 
   /* Title Block (Ritningshuvud) */
   .title-block {
@@ -867,11 +918,24 @@
     flex: 0 0 auto;
   }
 
+  @media (max-width: 760px) {
+    .document-navigation-hint { display: none; }
+  }
+
   /* Print Styles */
   @media print {
     body { background: #fff; height: auto; overflow: visible; }
     header, aside.sidebar, .sidebar-toggle, .plan-toolbar, .no-print { display: none !important; }
     main.viewport { padding: 0; background: #fff; overflow: visible; }
+    main.viewport.document-navigation-mode { overflow: visible; }
+    .document-stage { position: static; overflow: visible; }
+    main.viewport.document-navigation-mode .sheet {
+      position: static;
+      width: 100% !important;
+      transform: none !important;
+      zoom: 1 !important;
+      top: auto !important;
+    }
     .sheet { box-shadow: none; max-width: 100%; padding: 0; }
     main.viewport.floorplan-mode .sheet { height: auto; min-height: 720px; }
     main.viewport.floorplan-mode #viewContent { display: block; }
