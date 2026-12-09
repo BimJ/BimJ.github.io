@@ -600,7 +600,7 @@
   }
   .symbol-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
     gap: 4px 5px;
   }
   .symbol-tool-btn {
@@ -609,7 +609,9 @@
     padding: 4px;
     text-align: center;
     line-height: 1.2;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
   }
   @container (max-width: 760px) {
     .floorplan-layout {
@@ -625,9 +627,7 @@
       border-bottom: 0;
       border-left: 1px solid #334155;
     }
-    .symbol-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .symbol-grid { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
   }
   @container (max-width: 440px) {
     .floorplan-layout {
@@ -641,9 +641,7 @@
       border-left: 0;
       border-bottom: 1px solid #334155;
     }
-    .symbol-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+    .symbol-grid { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
   }
   .plan-footer-bar {
     display: flex;
@@ -842,11 +840,27 @@ const HALF_GRID_PX = 10;
 const WALL_MOUNTED_SYMS = new Set([
   'board', 'socket1', 'socket2', 'socket_protected', 'perilex',
   'switch1', 'switch_crown', 'switch_stair', 'switch_double_stair',
-  'switch_cross', 'dimmer', 'data', 'fiber', 'patchpanel'
+  'switch_cross', 'dimmer', 'data', 'fiber', 'patchpanel',
+  'outdoor_socket', 'stove', 'wall_light', 'motion_sensor',
+  'twilight_relay', 'thermostat', 'sub_board', 'main_switch', 'rcd',
+  'data_double', 'tv', 'network_switch', 'router', 'wifi_ap', 'rack'
 ]);
-const WALL_ALIGNED_SYMS = new Set(['board', 'data', 'patchpanel']);
+const WALL_ALIGNED_SYMS = new Set([
+  'board', 'data', 'patchpanel', 'data_double', 'tv',
+  'network_switch', 'router', 'wifi_ap', 'rack'
+]);
 // Socket glyphs use the opposite local axis from the other wall-mounted symbols.
-const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'socket_protected', 'perilex', 'fiber']);
+const WALL_SOCKET_SYMS = new Set([
+  'socket1', 'socket2', 'socket_protected', 'perilex', 'fiber',
+  'outdoor_socket', 'stove', 'data_double', 'tv'
+]);
+const POE_CAPABLE_SYMS = new Set(['network_switch', 'router', 'wifi_ap', 'rack']);
+const DOOR_SYMS = new Set(['door', 'sliding_door', 'garage_door', 'patio_door']);
+const BUILDING_SYMS = new Set([...DOOR_SYMS, 'window', 'stair']);
+const TELE_DATA_SYMS = new Set([
+  'data', 'data_double', 'fiber', 'patchpanel', 'tv',
+  'network_switch', 'router', 'wifi_ap', 'rack'
+]);
 
 const FLOORPLAN_LAYER_DEFINITIONS = [
   {
@@ -855,7 +869,11 @@ const FLOORPLAN_LAYER_DEFINITIONS = [
     tools: [
       { id: 'wall', label: 'Vägg/stomme' },
       { id: 'sym:door', label: '🚪 Dörr' },
+      { id: 'sym:sliding_door', label: 'Skjutdörr' },
+      { id: 'sym:garage_door', label: 'Garageport' },
+      { id: 'sym:patio_door', label: 'Altandörr' },
       { id: 'sym:window', label: '🪟 Fönster' },
+      { id: 'sym:stair', label: 'Trappa' },
       { id: 'freehand', label: '✎ Frihand' },
       { id: 'text', label: 'T Text' }
     ]
@@ -870,6 +888,8 @@ const FLOORPLAN_LAYER_DEFINITIONS = [
       { id: 'sym:socket2', label: 'Jordat multipelt uttag (två)' },
       { id: 'sym:socket_protected', label: 'Jordat och petskyddat uttag' },
       { id: 'sym:perilex', label: '3-fas/Perilex' },
+      { id: 'sym:outdoor_socket', label: 'Utomhusuttag IP44' },
+      { id: 'sym:stove', label: 'Spis-/ugnanslutning' },
       { id: 'sym:switch1', label: 'Enpolig strömställare' },
       { id: 'sym:switch_crown', label: 'Kronströmställare' },
       { id: 'sym:switch_stair', label: 'Trappomkopplare' },
@@ -877,7 +897,17 @@ const FLOORPLAN_LAYER_DEFINITIONS = [
       { id: 'sym:switch_cross', label: 'Korsomkopplare' },
       { id: 'sym:dimmer', label: 'Dimmer' },
       { id: 'sym:light', label: 'Lamputtag' },
+      { id: 'sym:ceiling_light', label: 'Takarmatur / plafond' },
+      { id: 'sym:spotlight', label: 'Spotlight / downlight' },
+      { id: 'sym:wall_light', label: 'Väggarmatur' },
+      { id: 'sym:emergency_light', label: 'Nödbelysning' },
       { id: 'sym:heat', label: 'Golvvärme' },
+      { id: 'sym:thermostat', label: 'Termostat' },
+      { id: 'sym:motion_sensor', label: 'Rörelse-/närvarogivare' },
+      { id: 'sym:twilight_relay', label: 'Skymningsrelä' },
+      { id: 'sym:sub_board', label: 'Undercentral' },
+      { id: 'sym:main_switch', label: 'Huvudbrytare' },
+      { id: 'sym:rcd', label: 'Jordfelsbrytare' },
       { id: 'sym:smoke', label: 'Brandvarnare' }
     ]
   },
@@ -887,8 +917,14 @@ const FLOORPLAN_LAYER_DEFINITIONS = [
     tools: [
       { id: 'data-wire', label: '〰 Datakabel' },
       { id: 'sym:data', label: 'Nätverksuttag' },
+      { id: 'sym:data_double', label: 'Dubbelt nätverksuttag (RJ45)' },
       { id: 'sym:fiber', label: 'Fiberuttag' },
-      { id: 'sym:patchpanel', label: 'Patchpanel' }
+      { id: 'sym:tv', label: 'TV-/antennuttag (koax)' },
+      { id: 'sym:patchpanel', label: 'Patchpanel' },
+      { id: 'sym:network_switch', label: 'Switch' },
+      { id: 'sym:router', label: 'Router / brandvägg' },
+      { id: 'sym:wifi_ap', label: 'WiFi-accesspunkt (AP)' },
+      { id: 'sym:rack', label: 'Dataskåp / rack' }
     ]
   }
 ];
@@ -922,6 +958,8 @@ let state = {
     activeGroup: '1',
     dataCableName: 'Datakabel 1',
     dataCableType: 'cat6',
+    dataCablePoe: false,
+    networkDevicePoe: false,
     metersPerGrid: 0.5,
     view: { zoom: 1, offsetX: 0, offsetY: 0 },
     wallSnap: true,
@@ -952,8 +990,8 @@ function getFloorplanItemLayerId(item) {
   if (getFloorplanLayer(item.layerId)) return item.layerId;
   if (item.kind === 'wire') return 'power';
   if (item.kind === 'sym') {
-    if (item.sym === 'door' || item.sym === 'window') return 'building';
-    if (item.sym === 'data' || item.sym === 'fiber' || item.sym === 'patchpanel') return 'tele-data';
+    if (BUILDING_SYMS.has(item.sym)) return 'building';
+    if (TELE_DATA_SYMS.has(item.sym)) return 'tele-data';
     return 'power';
   }
   return 'building';
@@ -982,6 +1020,8 @@ function normalizeFloorplanLayers() {
     ? state.floorplan.dataCableName.slice(0, 60)
     : 'Datakabel 1';
   state.floorplan.dataCableType = getDataCablePreset(state.floorplan.dataCableType).id;
+  state.floorplan.dataCablePoe = state.floorplan.dataCablePoe === true;
+  state.floorplan.networkDevicePoe = state.floorplan.networkDevicePoe === true;
   state.floorplan.items.forEach(item => {
     item.layerId = getFloorplanItemLayerId(item);
     if (item.kind === 'wire' && item.layerId === 'tele-data') {
@@ -989,6 +1029,10 @@ function normalizeFloorplanLayers() {
         ? item.dataCableName.slice(0, 60)
         : 'Datakabel';
       item.dataCableType = getDataCablePreset(item.dataCableType).id;
+      item.dataCablePoe = item.dataCablePoe === true;
+    }
+    if (item.kind === 'sym' && POE_CAPABLE_SYMS.has(item.sym)) {
+      item.poe = item.poe === true;
     }
   });
   if (!['hand', 'pan'].includes(state.floorplan.tool)) {
@@ -1384,7 +1428,7 @@ function renderCableCalc(container) {
 
   const dataCableRoutes = getDataCableRoutes();
   dataCableRoutes.forEach(route => {
-    const cableType = route.preset.label;
+    const cableType = getDataCableMaterialLabel(route);
     cableTotals[cableType] = (cableTotals[cableType] || 0) + route.lengthMeters;
     if (!dataCableNamesByType[cableType]) dataCableNamesByType[cableType] = [];
     if (!dataCableNamesByType[cableType].includes(route.name)) {
@@ -1394,8 +1438,9 @@ function renderCableCalc(container) {
   const dataCableWarnings = getDataCableWarnings();
   const warningsByType = {};
   dataCableWarnings.forEach(warning => {
-    if (!warningsByType[warning.preset.label]) warningsByType[warning.preset.label] = [];
-    warningsByType[warning.preset.label].push(warning.warningText);
+    const cableType = getDataCableMaterialLabel(warning);
+    if (!warningsByType[cableType]) warningsByType[cableType] = [];
+    warningsByType[cableType].push(warning.warningText);
   });
 
   const bomRows = Object.entries(cableTotals).map(([cableName, netMeters]) => {
@@ -1560,6 +1605,7 @@ function createWireRoute(group, layerId, points) {
     const name = String(state.floorplan.dataCableName || '').trim().slice(0, 60);
     route.dataCableName = name || 'Datakabel 1';
     route.dataCableType = getDataCablePreset(state.floorplan.dataCableType).id;
+    route.dataCablePoe = state.floorplan.dataCablePoe === true;
   }
   return route;
 }
@@ -1576,6 +1622,7 @@ function getDataCableRoutes() {
       route = {
         name: item.dataCableName || 'Datakabel',
         preset: getDataCablePreset(item.dataCableType),
+        poe: item.dataCablePoe === true,
         lengthPx: 0,
         items: []
       };
@@ -1589,6 +1636,10 @@ function getDataCableRoutes() {
     ...route,
     lengthMeters: (route.lengthPx / GRID_PX) * metersPerGrid
   }));
+}
+
+function getDataCableMaterialLabel(route) {
+  return `${route.preset.label}${route.poe ? ' (PoE)' : ''}`;
 }
 
 function getDataCableWarningText(route) {
@@ -1614,7 +1665,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
   const snapHalf = v => Math.round(v / HALF_GRID_PX) * HALF_GRID_PX;
   const screenToWorld = 1 / getFloorplanView().zoom;
 
-  if (sym === 'door' || sym === 'window') {
+  if (DOOR_SYMS.has(sym) || sym === 'window') {
     let bestWall = null;
     let bestDist = 24 * screenToWorld;
     let projX = snapFull(rawX);
@@ -1636,7 +1687,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
 
     if (bestWall) {
       const isHorizontal = Math.abs(bestWall.x2 - bestWall.x1) >= Math.abs(bestWall.y2 - bestWall.y1);
-      const rot = sym === 'door' ? (isHorizontal ? 90 : 0) : (isHorizontal ? 0 : 90);
+      const rot = sym === 'window' ? (isHorizontal ? 0 : 90) : (isHorizontal ? 90 : 0);
       return { x: projX, y: projY, rot, snappedToWall: true };
     }
     return { x: snapFull(rawX), y: snapFull(rawY), rot: 0, snappedToWall: false };
@@ -1755,6 +1806,14 @@ function renderFloorplan(container) {
               <select aria-label="Datakabelmodell" title="${getDataCablePreset(state.floorplan.dataCableType).use}" onchange="updateDataCableType(this.value)" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
                 ${DATA_CABLE_PRESETS.map(preset => `<option value="${preset.id}" title="${preset.use}" ${state.floorplan.dataCableType===preset.id?'selected':''}>${preset.label} — ${preset.speed} · ${preset.bandwidth}</option>`).join('')}
               </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;">
+              <input type="checkbox" ${state.floorplan.dataCablePoe ? 'checked' : ''} onchange="updateDataCablePoe(this.checked)">
+              PoE-kabel
+            </label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;">
+              <input type="checkbox" ${state.floorplan.networkDevicePoe ? 'checked' : ''} onchange="updateNetworkDevicePoe(this.checked)">
+              Enhet PoE-driven
             </label>
           ` : ''}
           ${activeLayer && !activeLayer.visible ? '<span class="tool-group-label">Lagret är dolt. Markera Visa för att rita i det.</span>' : ''}
@@ -1909,11 +1968,15 @@ function setPlanTool(t) {
   const layer = getFloorplanLayer(state.floorplan.activeLayerId);
   if (!['hand', 'pan'].includes(t) &&
       (!layer || !layer.visible || !layer.tools.some(tool => tool.id === t))) return;
+  const currentPalette = document.querySelector('.symbol-palette');
+  const paletteScrollTop = currentPalette ? currentPalette.scrollTop : 0;
   if (!isWireTool(t) && (fpState.wireRoute || fpState.wireDragging)) cancelWireRoute();
   state.floorplan.tool = t;
   fpState.hoveredItem = null;
   fpState.previewSym = null;
   renderView();
+  const updatedPalette = document.querySelector('.symbol-palette');
+  if (updatedPalette) updatedPalette.scrollTop = paletteScrollTop;
 }
 
 function updateDataCableName(name) {
@@ -1922,6 +1985,14 @@ function updateDataCableName(name) {
 
 function updateDataCableType(typeId) {
   state.floorplan.dataCableType = getDataCablePreset(typeId).id;
+}
+
+function updateDataCablePoe(enabled) {
+  state.floorplan.dataCablePoe = enabled === true;
+}
+
+function updateNetworkDevicePoe(enabled) {
+  state.floorplan.networkDevicePoe = enabled === true;
 }
 
 function setPlanScale(val) {
@@ -2031,7 +2102,7 @@ function rotateSelected() {
 
 function mirrorSelectedDoor() {
   const target = fpState.selectedItem || fpState.hoveredItem;
-  if (target && target.kind === 'sym' && target.sym === 'door' &&
+  if (target && target.kind === 'sym' && (target.sym === 'door' || target.sym === 'patio_door') &&
       isFloorplanLayerVisible(getFloorplanItemLayerId(target))) {
     target.mirrored = !target.mirrored;
     drawFloorplan();
@@ -2115,6 +2186,7 @@ function finishWireRoute() {
     if (route.layerId === 'tele-data') {
       addedItem.dataCableName = route.dataCableName;
       addedItem.dataCableType = route.dataCableType;
+      addedItem.dataCablePoe = route.dataCablePoe === true;
     }
     addedWire = true;
   }
@@ -2349,6 +2421,9 @@ function initFloorplanCanvas() {
         group: getFloorplanToolLayerId(tool) === 'power' ? state.floorplan.activeGroup : '',
         layerId: getFloorplanToolLayerId(tool)
       };
+      if (POE_CAPABLE_SYMS.has(sym)) {
+        newItem.poe = state.floorplan.networkDevicePoe === true;
+      }
       state.floorplan.items.push(newItem);
       fpState.selectedItem = newItem;
       drawFloorplan();
@@ -2753,7 +2828,7 @@ function drawFloorplan() {
       ctx.fillStyle = dataCableWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7');
       ctx.font = 'bold 10px Arial';
       const label = isDataCable
-        ? `${item.dataCableName || 'Datakabel'} · ${getDataCablePreset(item.dataCableType).label} (${formatWallMeters(lenPx)})${dataCableWarning ? ' !' : ''}`
+        ? `${item.dataCableName || 'Datakabel'} · ${getDataCablePreset(item.dataCableType).label}${item.dataCablePoe ? ' PoE' : ''} (${formatWallMeters(lenPx)})${dataCableWarning ? ' !' : ''}`
         : `Gr.${item.group} (${formatWallMeters(lenPx)})`;
       ctx.fillText(label, (item.x1 + item.x2) / 2 + 4, (item.y1 + item.y2) / 2 - 4);
     } else if (item.kind === 'freehand') {
@@ -2815,7 +2890,7 @@ function drawFloorplan() {
       ctx.fillStyle = routeWarning ? '#b91c1c' : (isDataRoute ? '#0f766e' : '#0284c7');
       ctx.font = 'bold 10px Arial';
       const label = isDataRoute
-        ? `${route.dataCableName || 'Datakabel'} · ${routePreset.label} (${formatWallMeters(totalLength)})${routeWarning ? ' !' : ''}`
+        ? `${route.dataCableName || 'Datakabel'} · ${routePreset.label}${route.dataCablePoe ? ' PoE' : ''} (${formatWallMeters(totalLength)})${routeWarning ? ' !' : ''}`
         : `Gr.${route.group} (${formatWallMeters(totalLength)})`;
       ctx.fillText(label, labelPoint.x + 5, labelPoint.y - 7);
     }
@@ -2963,6 +3038,40 @@ function drawIecSymbol(ctx, item) {
     ctx.arc(0, -20, 36, 0, Math.PI / 2);
     ctx.stroke();
     ctx.setLineDash([]);
+  } else if (sym === 'sliding_door') {
+    ctx.strokeRect(-8, -20, 16, 40);
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(0, 20);
+    ctx.moveTo(-5, -12); ctx.lineTo(-2, -12);
+    ctx.moveTo(5, 12); ctx.lineTo(2, 12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-7, -15); ctx.lineTo(-4, -12); ctx.lineTo(-7, -9);
+    ctx.moveTo(7, 9); ctx.lineTo(4, 12); ctx.lineTo(7, 15);
+    ctx.stroke();
+  } else if (sym === 'garage_door') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-7, -20, 14, 40);
+    ctx.strokeRect(-7, -20, 14, 40);
+    [-12, -4, 4, 12].forEach(yPos => {
+      ctx.beginPath();
+      ctx.moveTo(-6, yPos); ctx.lineTo(6, yPos);
+      ctx.stroke();
+    });
+  } else if (sym === 'patio_door') {
+    if (item.mirrored) ctx.scale(-1, 1);
+    ctx.strokeRect(-8, -20, 16, 40);
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(0, 20);
+    ctx.moveTo(-7, -18); ctx.lineTo(4, -8);
+    ctx.moveTo(7, 18); ctx.lineTo(-4, 8);
+    ctx.stroke();
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(-7, -18, 19, 0, Math.PI / 2);
+    ctx.arc(7, 18, 19, Math.PI, Math.PI * 1.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
   } else if (sym === 'window') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-20, -4, 40, 8);
@@ -2979,6 +3088,17 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-10, -3); ctx.lineTo(10, -3);
     ctx.moveTo(-10, 3); ctx.lineTo(10, 3);
     ctx.stroke();
+  } else if (sym === 'stair') {
+    ctx.strokeRect(-16, -20, 32, 40);
+    for (let yPos = -14; yPos <= 14; yPos += 7) {
+      ctx.beginPath();
+      ctx.moveTo(-14, yPos); ctx.lineTo(14, yPos);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, 15); ctx.lineTo(0, -12);
+    ctx.moveTo(-4, -7); ctx.lineTo(0, -12); ctx.lineTo(4, -7);
+    ctx.stroke();
   } else if (sym === 'socket1') {
     drawGroundedSocket(ctx);
   } else if (sym === 'socket2') {
@@ -2992,6 +3112,21 @@ function drawIecSymbol(ctx, item) {
     ctx.stroke();
   } else if (sym === 'perilex') {
     drawGroundedSocket(ctx, [-4, 0, 4]);
+  } else if (sym === 'outdoor_socket') {
+    drawGroundedSocket(ctx);
+    ctx.font = 'bold 6px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('IP44', 0, 18);
+  } else if (sym === 'stove') {
+    ctx.strokeRect(-11, -11, 22, 22);
+    ctx.beginPath();
+    [-6, 0, 6].forEach(xPos => {
+      ctx.moveTo(xPos, -6); ctx.lineTo(xPos, 6);
+    });
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('SPIS', 0, 19);
   } else if (sym === 'switch1') {
     drawSwitchSymbol(ctx, ['ne']);
   } else if (sym === 'switch_crown') {
@@ -3019,6 +3154,33 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
     ctx.moveTo(-6, 6); ctx.lineTo(6, -6);
     ctx.stroke();
+  } else if (sym === 'ceiling_light') {
+    ctx.strokeRect(-14, -10, 28, 20);
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.moveTo(-12, -13); ctx.lineTo(-8, -17);
+    ctx.moveTo(12, -13); ctx.lineTo(8, -17);
+    ctx.stroke();
+  } else if (sym === 'spotlight') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.moveTo(-4, 5); ctx.lineTo(-10, 16);
+    ctx.moveTo(4, 5); ctx.lineTo(10, 16);
+    ctx.stroke();
+  } else if (sym === 'wall_light') {
+    ctx.beginPath();
+    ctx.moveTo(-8, -11); ctx.lineTo(-8, 11);
+    ctx.arc(-8, 0, 11, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+  } else if (sym === 'emergency_light') {
+    ctx.strokeRect(-15, -8, 30, 16);
+    ctx.beginPath();
+    ctx.moveTo(-8, 0); ctx.lineTo(7, 0);
+    ctx.lineTo(3, -4); ctx.moveTo(7, 0); ctx.lineTo(3, 4);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', 0, 20);
   } else if (sym === 'heat') {
     ctx.strokeRect(-10, -10, 20, 20);
     ctx.beginPath();
@@ -3026,11 +3188,79 @@ function drawIecSymbol(ctx, item) {
     ctx.bezierCurveTo(-5, -5, -2, -5, 0, 1);
     ctx.bezierCurveTo(2, 7, 5, 7, 7, 1);
     ctx.stroke();
+  } else if (sym === 'thermostat') {
+    ctx.strokeRect(-10, -12, 20, 24);
+    ctx.beginPath();
+    ctx.arc(0, -2, 5, Math.PI, Math.PI * 2);
+    ctx.moveTo(0, -2); ctx.lineTo(3, -6);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('T', 0, 9);
+  } else if (sym === 'motion_sensor') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, -Math.PI * 0.75, Math.PI * 0.75);
+    ctx.moveTo(-7, -7); ctx.lineTo(-13, -13);
+    ctx.moveTo(7, -7); ctx.lineTo(13, -13);
+    ctx.moveTo(-10, 0); ctx.lineTo(-16, 0);
+    ctx.moveTo(10, 0); ctx.lineTo(16, 0);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('PIR', 0, 18);
+  } else if (sym === 'twilight_relay') {
+    ctx.strokeRect(-12, -10, 24, 20);
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.moveTo(0, -9); ctx.lineTo(0, -7);
+    ctx.moveTo(0, 7); ctx.lineTo(0, 9);
+    ctx.moveTo(-11, 0); ctx.lineTo(-7, 0);
+    ctx.moveTo(7, 0); ctx.lineTo(11, 0);
+    ctx.stroke();
+  } else if (sym === 'sub_board') {
+    ctx.strokeRect(-16, -11, 32, 22);
+    ctx.font = 'bold 8px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('UC', 0, 3);
+    ctx.beginPath();
+    ctx.moveTo(-11, -7); ctx.lineTo(11, -7);
+    ctx.stroke();
+  } else if (sym === 'main_switch') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.moveTo(0, 5); ctx.lineTo(0, -7);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('HB', 0, 19);
+  } else if (sym === 'rcd') {
+    ctx.strokeRect(-16, -10, 32, 20);
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('JFB', 0, 3);
+    ctx.beginPath();
+    ctx.arc(11, -5, 1.5, 0, Math.PI * 2);
+    ctx.stroke();
   } else if (sym === 'data') {
     ctx.strokeRect(-10, -7, 20, 16);
     ctx.font = 'bold 8px Arial';
     ctx.textAlign = 'center';
     ctx.fillText('RJ45', 0, 4);
+  } else if (sym === 'data_double') {
+    ctx.strokeRect(-15, -10, 30, 20);
+    ctx.strokeRect(-11, -5, 8, 10);
+    ctx.strokeRect(3, -5, 8, 10);
+    ctx.font = 'bold 5px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('RJ45', -7, 1);
+    ctx.fillText('RJ45', 7, 1);
+  } else if (sym === 'tv') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('TV', 0, 3);
   } else if (sym === 'fiber') {
     ctx.beginPath();
     ctx.arc(0, 0, 10, 0, Math.PI * 2);
@@ -3043,6 +3273,40 @@ function drawIecSymbol(ctx, item) {
     ctx.beginPath();
     [-11, -7, -3, 1, 5, 9, 13].forEach(x => ctx.arc(x, 0, 1, 0, Math.PI * 2));
     ctx.stroke();
+  } else if (sym === 'network_switch') {
+    ctx.strokeRect(-17, -11, 34, 22);
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('SW', 0, -3);
+    ctx.beginPath();
+    [-11, -5, 1, 7, 13].forEach(xPos => ctx.arc(xPos, 5, 1.3, 0, Math.PI * 2));
+    ctx.stroke();
+  } else if (sym === 'router') {
+    ctx.strokeRect(-15, -9, 30, 18);
+    ctx.beginPath();
+    ctx.moveTo(-10, -9); ctx.lineTo(-13, -18);
+    ctx.moveTo(10, -9); ctx.lineTo(13, -18);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('GW', 0, 3);
+  } else if (sym === 'wifi_ap') {
+    ctx.beginPath();
+    ctx.arc(0, 4, 3, 0, Math.PI * 2);
+    ctx.arc(0, 4, 9, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.arc(0, 4, 15, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.font = 'bold 7px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('AP', 0, 18);
+  } else if (sym === 'rack') {
+    ctx.strokeRect(-12, -19, 24, 38);
+    [-12, -4, 4, 12].forEach(yPos => {
+      ctx.strokeRect(-9, yPos - 2, 18, 5);
+      ctx.beginPath();
+      ctx.arc(6, yPos, 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+    });
   } else if (sym === 'smoke') {
     ctx.beginPath();
     ctx.arc(0, 0, 9, 0, Math.PI * 2);
@@ -3053,6 +3317,12 @@ function drawIecSymbol(ctx, item) {
   }
 
   ctx.restore();
+
+  if (item.poe) {
+    ctx.font = 'bold 8px Arial';
+    ctx.fillStyle = '#0f766e';
+    ctx.fillText('PoE', x + 11, y - 10);
+  }
 
   if (group) {
     ctx.font = 'bold 10px Arial';
