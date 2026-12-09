@@ -266,22 +266,43 @@ function normalizeModuleHierarchy() {
 }
 
 function getModuleTotalLoadWatts(module) {
-  const moduleWatts = Math.max(0, Number(module.power) || 0);
-  const floorplanWatts = state.floorplan.items.reduce((total, item) => {
-    if (item.kind !== 'sym' || getFloorplanItemLayerId(item) !== 'power' || String(item.group) !== String(module.nr)) {
-      return total;
-    }
-    return total + getFloorplanLoadWatts(item);
-  }, 0);
-  return moduleWatts + floorplanWatts;
+  return Math.max(0, Number(module.power) || 0);
+}
+
+function getFloorplanGroupLoadSummary(groupId) {
+  const items = state.floorplan.items.filter(item =>
+    item.kind === 'sym'
+    && getFloorplanItemLayerId(item) === 'power'
+    && String(item.group) === String(groupId)
+  );
+  return {
+    watts: items.reduce((total, item) => total + getFloorplanLoadWatts(item), 0),
+    symbolCount: items.length
+  };
 }
 
 function getRcdHierarchySummary(module) {
   const children = getModuleChildren(module.id);
   const totalWatts = children.reduce((total, child) => total + getModuleTotalLoadWatts(child), 0);
+  const floorplanWatts = children.reduce((total, child) =>
+    total + getFloorplanGroupLoadSummary(child.nr).watts, 0
+  );
   const countLabel = `${children.length} ${children.length === 1 ? 'grupp' : 'grupper'}`;
-  const loadLabel = totalWatts > 0 ? `${Math.round(totalWatts)} W` : 'ingen angiven belastning';
-  return `${countLabel} · ${loadLabel}`;
+  const loadLabel = totalWatts > 0 ? `Effekt ${Math.round(totalWatts)} W` : 'ingen angiven effekt';
+  return `${countLabel} · ${loadLabel} · Ritning ${Math.round(floorplanWatts)} W`;
+}
+
+function updateFloorplanGroupLoadDisplays() {
+  document.querySelectorAll('[data-floorplan-group-load]').forEach(element => {
+    const module = state.modules[Number(element.getAttribute('data-floorplan-group-load'))];
+    if (!module) return;
+    const summary = getFloorplanGroupLoadSummary(module.nr);
+    const watts = Math.round(summary.watts).toLocaleString('sv-SE');
+    const symbolLabel = `${summary.symbolCount} ${summary.symbolCount === 1 ? 'symbol' : 'symboler'}`;
+    element.textContent = `Ritningssumma: ${watts} W · ${symbolLabel} (endast info)`;
+    const button = element.parentElement.querySelector('[data-floorplan-group-load-use]');
+    if (button) button.disabled = summary.watts <= 0;
+  });
 }
 
 function updateRcdHierarchySummaries() {
@@ -494,6 +515,7 @@ function calcCableMetrics(m) {
 // ==================== SIDEBAR RENDERING ====================
 function renderModuleCard(module, idx, options = {}) {
   const phaseClass = module.phase === 'L1' ? 'phase-L1' : module.phase === 'L2' ? 'phase-L2' : module.phase === 'L3' ? 'phase-L3' : 'phase-3F';
+  const floorplanLoad = getFloorplanGroupLoadSummary(module.nr);
   const cableOptions = CABLE_PRESETS.map(c =>
     `<option value="${c.label}" ${module.cable === c.label ? 'selected' : ''}>${c.label}</option>`
   ).join('');
@@ -564,8 +586,11 @@ function renderModuleCard(module, idx, options = {}) {
                 ${cableOptions}
               </select>
             </div>
-            <div class="field"><label>Effekt (W)</label>
-              <input type="number" step="50" value="${module.power}" oninput="updateMod(${idx}, 'power', Number(this.value))" />
+            <div class="field">
+              <label for="module-power-${idx}">Effekt (W)</label>
+              <input id="module-power-${idx}" type="number" step="1" value="${module.power}" oninput="updateMod(${idx}, 'power', Number(this.value))" />
+              <small data-floorplan-group-load="${idx}">Ritningssumma: ${Math.round(floorplanLoad.watts).toLocaleString('sv-SE')} W · ${floorplanLoad.symbolCount} ${floorplanLoad.symbolCount === 1 ? 'symbol' : 'symboler'} (endast info)</small>
+              <button type="button" class="btn btn-sm group-load-use-button" data-floorplan-group-load-use onclick="useFloorplanGroupLoad(${idx})" ${floorplanLoad.watts > 0 ? '' : 'disabled'}>Använd ritningssumma</button>
             </div>
           ` : ''}
         </div>
@@ -685,8 +710,6 @@ function calculateElectricalLoadStatus() {
     if (item.kind !== 'sym' || getFloorplanItemLayerId(item) !== 'power') return;
     const watts = getFloorplanLoadWatts(item);
     if (!watts) return;
-    const amps = getFloorplanLoadAmps(item);
-    addLoad(watts, amps, item.phase, item.group);
     const group = groups.get(String(item.group));
     if (group) group.planItems.push(item);
     else unassignedItems.push(item);
@@ -725,7 +748,7 @@ function calculateElectricalLoadStatus() {
   if (unassignedItems.length) {
     warnings.push({
       status: 'warning',
-      text: `${unassignedItems.length} belastningsobjekt saknar grupp/säkring; de räknas med i fasbelastningen.`
+      text: `${unassignedItems.length} belastningsobjekt saknar grupp/säkring; deras effekt räknas inte in automatiskt.`
     });
   }
 
@@ -834,6 +857,7 @@ function syncCoincidenceFactorControl() {
 
 function updateBalancePanel() {
   syncCoincidenceFactorControl();
+  updateFloorplanGroupLoadDisplays();
   updateRcdHierarchySummaries();
   const summary = calculateElectricalLoadStatus();
   const mainA = Number(state.meta.mainFuse) || 20;
@@ -999,7 +1023,7 @@ function updateFloorplanInspector() {
       </div>
       <small>Motsvarar ${Math.round(watts)} W / ${amps.toFixed(2)} A (cos φ = 1, 230/400 V).</small>
     </div>
-    <p class="load-inspector-note">Schablonvärdet är en uppskattning. Ändra det efter apparatens märkdata. Värden från gruppschemat summeras med planritningens laster.</p>
+    <p class="load-inspector-note">Schablonvärdet används i ritningssumman, men räknas inte in automatiskt. Ange gruppens Effekt (W) själv eller välj Använd ritningssumma i gruppen.</p>
   `;
   positionFloorplanInspector();
 }
@@ -1066,8 +1090,7 @@ function autoBalancePhases() {
         && String(item.group) === String(module.nr)
         && item.phase === module.phase
       );
-      const watts = Math.max(0, Number(module.power) || 0)
-        + movableItems.reduce((sum, item) => sum + getFloorplanLoadWatts(item), 0);
+      const watts = Math.max(0, Number(module.power) || 0);
       const factor = getGroupCoincidenceFactor(module);
       return {
         module,
@@ -3239,6 +3262,16 @@ function updateMod(idx, key, val) {
   renderView();
   updateBalancePanel();
   updateFloorplanInspector();
+}
+
+function useFloorplanGroupLoad(idx) {
+  const module = state.modules[idx];
+  if (!module || !ELECTRICAL_GROUP_TYPES.has(module.type)) return;
+  const watts = Math.round(getFloorplanGroupLoadSummary(module.nr).watts);
+  if (watts <= 0) return;
+  updateMod(idx, 'power', watts);
+  const input = document.getElementById(`module-power-${idx}`);
+  if (input) input.value = String(watts);
 }
 
 function updateCablePreset(idx, label) {
