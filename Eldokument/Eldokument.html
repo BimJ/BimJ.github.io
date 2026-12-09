@@ -64,15 +64,26 @@
       <div class="phase-card">
         <div class="bar-row">
           <div class="bar-meta"><span>Fas L1</span><span id="l1Stats">0 A / 0 W</span></div>
+          <div class="bar-reference" id="l1Installed">Installerat: 0 W (100 %)</div>
           <div class="bar-track"><div class="bar-fill" id="l1Bar" style="width:0%"></div></div>
         </div>
         <div class="bar-row">
           <div class="bar-meta"><span>Fas L2</span><span id="l2Stats">0 A / 0 W</span></div>
+          <div class="bar-reference" id="l2Installed">Installerat: 0 W (100 %)</div>
           <div class="bar-track"><div class="bar-fill" id="l2Bar" style="width:0%"></div></div>
         </div>
         <div class="bar-row">
           <div class="bar-meta"><span>Fas L3</span><span id="l3Stats">0 A / 0 W</span></div>
+          <div class="bar-reference" id="l3Installed">Installerat: 0 W (100 %)</div>
           <div class="bar-track"><div class="bar-fill" id="l3Bar" style="width:0%"></div></div>
+        </div>
+        <div class="coincidence-setting">
+          <label for="globalCoincidenceFactor">
+            <span>Övergripande samtidighetsfaktor</span>
+            <output id="globalCoincidenceFactorValue">60 %</output>
+          </label>
+          <input type="range" id="globalCoincidenceFactor" min="10" max="100" step="1" value="60" aria-label="Övergripande samtidighetsfaktor i procent" oninput="updateGlobalCoincidenceFactor(this.value)" />
+          <small>Grupper med egen faktor använder sitt värde i stället.</small>
         </div>
         <div id="balanceAlert" style="font-size:12px;margin-top:8px;padding:8px;border-radius:6px;background:#0f172a;"></div>
         <div id="balanceLoadWarnings" class="load-check-list" role="status" aria-live="polite"></div>
@@ -81,7 +92,7 @@
         </button>
       </div>
       <p style="font-size:11px;color:var(--muted);line-height:1.4;">
-        Fasbelastningen summerar gruppens angivna effekt och laster från elobjekt på planritningen. Schablonvärden och kapacitetskontroller är vägledande.
+        Huvudsäkringen jämförs med beräknad belastning efter samtidighetsfaktor. Gruppens egen säkring och kabel kontrolleras alltid mot 100 % belastning.
       </p>
     </div>
 
@@ -111,8 +122,15 @@
           </div>
         </div>
         <div class="form-grid-2">
-          <div class="field"><label>Förimpedans Zför (mΩ)</label><input type="number" id="zPre" value="280" min="10" max="3000" oninput="updateMeta()" /></div>
-          <div class="field"><label>Kortslutningsström Ik3 (kA)</label><input id="ik3Display" disabled value="1.43 kA" /></div>
+          <div class="field"><label>Förimpedans Zför (mΩ)</label><input type="number" id="zPre" value="280" min="10" max="3000" step="0.1" oninput="updateMeta('zPre')" /></div>
+          <div class="field"><label>Kortslutningsström Ik3 (kA)</label><input type="number" id="ik3Display" value="0.825" min="0.07698" max="23.09401" step="any" oninput="updateMeta('ik3')" /></div>
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="ik3AutoSync" checked onchange="setIk3AutoSync(this.checked)" />
+            Koppla Zför och Ik3 automatiskt
+          </label>
+          <small id="ik3SyncHint">Ändring av endera värdet räknar om det andra.</small>
         </div>
       </div>
     </div>

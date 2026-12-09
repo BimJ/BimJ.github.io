@@ -41,9 +41,16 @@ const FLOORPLAN_LOAD_DEFAULTS = {
 };
 
 const ELECTRICAL_GROUP_TYPES = new Set(['MCB1', 'MCB3', 'RCBO']);
+const RCD_CHILD_TYPES = ELECTRICAL_GROUP_TYPES;
 const FLOORPLAN_PHASES = ['L1', 'L2', 'L3', '3-fas'];
 const GRID_PX = 20;
 const HALF_GRID_PX = 10;
+const FLOORPLAN_SYMBOL_SCALE = 0.5;
+const FLOORPLAN_SYMBOL_HIT_RADII = { door: 56, patio_door: 39, stair: 26 };
+const LOAD_WARNING_LIST_EXPANDED = {
+  balanceLoadWarnings: false,
+  floorplanLoadWarnings: false
+};
 
 // Symbols that magnetically snap flush against the inside face of walls
 const WALL_MOUNTED_SYMS = new Set([
@@ -155,7 +162,9 @@ let state = {
     companyName: '',
     authorName: '',
     mainFuse: 20,
-    zPre: 280 // mOhm
+    zPre: 280, // mOhm
+    ik3: 0.82, // kA
+    ik3AutoSync: true
   },
   modules: [
     { id: 'm1', type: 'MAIN', nr: 'Q0', rating: 40, char: '-', phase: '3-fas', cable: '-', area: 6, length: 0, autoLen: false, install: 'C', power: 0, desc: 'Huvudbrytare' }
@@ -169,6 +178,7 @@ let state = {
     dataCableType: 'cat6',
     dataCablePoe: false,
     networkDevicePoe: false,
+    globalCoincidenceFactor: 0.6,
     loadWarningsEnabled: true,
     loadWarningThreshold: 80,
     metersPerGrid: 0.5,
@@ -198,6 +208,88 @@ function getElectricalGroup(groupId) {
 
 function getActiveElectricalGroup() {
   return getElectricalGroup(state.floorplan.activeGroup);
+}
+
+function getRcdModules() {
+  return (Array.isArray(state.modules) ? state.modules : []).filter(module => module.type === 'RCD');
+}
+
+function getModuleChildren(moduleId) {
+  return (Array.isArray(state.modules) ? state.modules : [])
+    .filter(module => String(module.parentId || '') === String(moduleId));
+}
+
+function canAssignModuleToRcd(module, parent) {
+  return Boolean(module && parent && RCD_CHILD_TYPES.has(module.type) && parent.type === 'RCD' && module.id !== parent.id);
+}
+
+function normalizeCoincidenceSettings() {
+  state.modules.forEach(module => {
+    if (!ELECTRICAL_GROUP_TYPES.has(module.type)) return;
+    if (module.coincidenceFactor === null || module.coincidenceFactor === undefined || module.coincidenceFactor === '') {
+      module.coincidenceFactor = null;
+      return;
+    }
+    const factor = Number(module.coincidenceFactor);
+    module.coincidenceFactor = Number.isFinite(factor) && factor >= 0.1 && factor <= 1 ? factor : null;
+  });
+}
+
+function getGroupCoincidenceFactor(module) {
+  const factor = module && module.coincidenceFactor !== null && module.coincidenceFactor !== undefined
+    ? Number(module.coincidenceFactor)
+    : NaN;
+  return Number.isFinite(factor) && factor >= 0.1 && factor <= 1
+    ? factor
+    : state.floorplan.globalCoincidenceFactor;
+}
+
+function normalizeModuleHierarchy() {
+  if (!Array.isArray(state.modules)) state.modules = [];
+  const usedIds = new Set();
+  state.modules.forEach((module, index) => {
+    let id = String(module.id || '');
+    if (!id || usedIds.has(id)) {
+      id = `module-${index + 1}`;
+      while (usedIds.has(id)) id += '-';
+      module.id = id;
+    }
+    usedIds.add(id);
+    if (module.type === 'RCD' && typeof module.collapsed !== 'boolean') module.collapsed = false;
+  });
+
+  const modulesById = new Map(state.modules.map(module => [String(module.id), module]));
+  state.modules.forEach(module => {
+    const parent = modulesById.get(String(module.parentId || ''));
+    if (!canAssignModuleToRcd(module, parent)) module.parentId = null;
+  });
+}
+
+function getModuleTotalLoadWatts(module) {
+  const moduleWatts = Math.max(0, Number(module.power) || 0);
+  const floorplanWatts = state.floorplan.items.reduce((total, item) => {
+    if (item.kind !== 'sym' || getFloorplanItemLayerId(item) !== 'power' || String(item.group) !== String(module.nr)) {
+      return total;
+    }
+    return total + getFloorplanLoadWatts(item);
+  }, 0);
+  return moduleWatts + floorplanWatts;
+}
+
+function getRcdHierarchySummary(module) {
+  const children = getModuleChildren(module.id);
+  const totalWatts = children.reduce((total, child) => total + getModuleTotalLoadWatts(child), 0);
+  const countLabel = `${children.length} ${children.length === 1 ? 'grupp' : 'grupper'}`;
+  const loadLabel = totalWatts > 0 ? `${Math.round(totalWatts)} W` : 'ingen angiven belastning';
+  return `${countLabel} · ${loadLabel}`;
+}
+
+function updateRcdHierarchySummaries() {
+  const modulesById = new Map(getRcdModules().map(module => [String(module.id), module]));
+  document.querySelectorAll('[data-rcd-summary]').forEach(element => {
+    const module = modulesById.get(element.getAttribute('data-rcd-summary'));
+    if (module) element.textContent = getRcdHierarchySummary(module);
+  });
 }
 
 function getFloorplanLoadVoltage(phase) {
@@ -274,6 +366,12 @@ function normalizeFloorplanLayers() {
   state.floorplan.dataCablePoe = state.floorplan.dataCablePoe === true;
   state.floorplan.networkDevicePoe = state.floorplan.networkDevicePoe === true;
   state.floorplan.loadWarningsEnabled = state.floorplan.loadWarningsEnabled !== false;
+  const globalCoincidenceFactor = Number(state.floorplan.globalCoincidenceFactor);
+  state.floorplan.globalCoincidenceFactor = Number.isFinite(globalCoincidenceFactor)
+    && globalCoincidenceFactor >= 0.1
+    && globalCoincidenceFactor <= 1
+    ? globalCoincidenceFactor
+    : 0.6;
   const warningThreshold = Number(state.floorplan.loadWarningThreshold);
   state.floorplan.loadWarningThreshold = [70, 80, 90].includes(warningThreshold) ? warningThreshold : 80;
   if (!getElectricalGroup(state.floorplan.activeGroup)) {
@@ -394,76 +492,146 @@ function calcCableMetrics(m) {
 }
 
 // ==================== SIDEBAR RENDERING ====================
-function renderSidebar() {
-  const list = document.getElementById('groupList');
-  document.getElementById('groupCount').textContent = state.modules.length;
-  list.innerHTML = '';
+function renderModuleCard(module, idx, options = {}) {
+  const phaseClass = module.phase === 'L1' ? 'phase-L1' : module.phase === 'L2' ? 'phase-L2' : module.phase === 'L3' ? 'phase-L3' : 'phase-3F';
+  const cableOptions = CABLE_PRESETS.map(c =>
+    `<option value="${c.label}" ${module.cable === c.label ? 'selected' : ''}>${c.label}</option>`
+  ).join('');
+  const parentOptions = getRcdModules().map(parent =>
+    `<option value="${escapeHtml(parent.id)}" ${String(module.parentId || '') === String(parent.id) ? 'selected' : ''}>${escapeHtml(parent.nr)} — ${escapeHtml(parent.desc || getTypeLabel(parent.type))}</option>`
+  ).join('');
+  const autoBadge = module.autoLen ? '<span class="auto-len-tag" title="Längden hämtas automatiskt från ritade ledningar på planritningen">RITNING</span>' : '';
+  const showCharacteristic = ['RCD', 'MCB1', 'MCB3', 'RCBO'].includes(module.type);
+  const showCircuitFields = ['MCB1', 'MCB3', 'RCBO'].includes(module.type);
+  const characteristicOptions = module.type === 'RCD' ? ['30mA'] : ['B', 'C', 'D', '30mA', '-'];
+  const canChooseParent = RCD_CHILD_TYPES.has(module.type);
+  const coincidencePercent = module.coincidenceFactor == null
+    ? ''
+    : Math.round(module.coincidenceFactor * 100);
+  const inheritedCoincidencePercent = Math.round(state.floorplan.globalCoincidenceFactor * 100);
+  const groupSummary = options.summary
+    ? `<div class="hierarchy-summary" data-rcd-summary="${escapeHtml(module.id)}">${escapeHtml(options.summary)}</div>`
+    : '';
+  const collapseButton = module.type === 'RCD'
+    ? `<button class="btn btn-sm hierarchy-collapse-button" type="button" aria-expanded="${!module.collapsed}" aria-label="${module.collapsed ? 'Fäll ut' : 'Fäll ihop'} ${escapeHtml(module.nr)}" title="${module.collapsed ? 'Fäll ut undergrupper' : 'Fäll ihop undergrupper'}" onclick="toggleRcdCollapse(${idx})">${module.collapsed ? '▸' : '▾'}</button>`
+    : '';
 
-  state.modules.forEach((m, idx) => {
-    const phaseClass = m.phase === 'L1' ? 'phase-L1' : m.phase === 'L2' ? 'phase-L2' : m.phase === 'L3' ? 'phase-L3' : 'phase-3F';
-    const card = document.createElement('div');
-    card.className = 'group-card';
-
-    const cableOptions = CABLE_PRESETS.map(c =>
-      `<option value="${c.label}" ${m.cable === c.label ? 'selected' : ''}>${c.label}</option>`
-    ).join('');
-
-    const autoBadge = m.autoLen ? `<span class="auto-len-tag" title="Längden hämtas automatiskt från ritade ledningar på planritningen">RITNING</span>` : '';
-
-    card.innerHTML = `
+  return `
+    <div class="group-card">
       <div class="group-header">
         <div class="group-badge">
-          <span>#${m.nr}</span>
-          <span style="color:#cbd5e1;font-weight:500;">${getTypeLabel(m.type)}</span>
-          <span class="phase-pill ${phaseClass}">${m.phase}</span>
+          <span>#${escapeHtml(module.nr)}</span>
+          <span style="color:#cbd5e1;font-weight:500;">${getTypeLabel(module.type)}</span>
+          <span class="phase-pill ${phaseClass}">${escapeHtml(module.phase)}</span>
           ${autoBadge}
         </div>
         <div style="display:flex;gap:3px;">
+          ${collapseButton}
           <button class="btn btn-sm" title="Flytta upp" onclick="moveModule(${idx}, -1)">↑</button>
           <button class="btn btn-sm" title="Flytta ner" onclick="moveModule(${idx}, 1)">↓</button>
           <button class="btn btn-sm btn-danger" title="Ta bort" onclick="removeModule(${idx})">✕</button>
         </div>
       </div>
+      ${groupSummary}
 
       <div class="form-grid">
-        <div class="field"><label>Gruppnr</label><input value="${m.nr}" oninput="updateMod(${idx}, 'nr', this.value)" /></div>
+        <div class="field"><label>Gruppnr</label><input value="${escapeHtml(module.nr)}" oninput="updateMod(${idx}, 'nr', this.value)" /></div>
         <div class="field"><label>Märkström</label>
           <select onchange="updateMod(${idx}, 'rating', Number(this.value))">
-            ${[6,10,13,16,20,25,32,40,63].map(a => `<option value="${a}" ${m.rating==a?'selected':''}>${a} A</option>`).join('')}
+            ${[6,10,13,16,20,25,32,40,63].map(a => `<option value="${a}" ${module.rating==a?'selected':''}>${a} A</option>`).join('')}
           </select>
         </div>
         <div class="field"><label>Fas</label>
           <select onchange="updateMod(${idx}, 'phase', this.value)">
-            ${['L1','L2','L3','3-fas'].map(p => `<option value="${p}" ${m.phase===p?'selected':''}>${p}</option>`).join('')}
+            ${['L1','L2','L3','3-fas'].map(p => `<option value="${p}" ${module.phase===p?'selected':''}>${p}</option>`).join('')}
           </select>
         </div>
       </div>
 
-      <div class="form-grid">
-        <div class="field"><label>Karakt.</label>
-          <select onchange="updateMod(${idx}, 'char', this.value)">
-            ${['B','C','D','30mA','-'].map(c => `<option value="${c}" ${m.char===c?'selected':''}>${c}</option>`).join('')}
-          </select>
+      ${(showCharacteristic || showCircuitFields) ? `
+        <div class="form-grid">
+          ${showCharacteristic ? `
+            <div class="field"><label>${module.type === 'RCD' ? 'Jordfelsutlösning' : 'Karakt.'}</label>
+              <select onchange="updateMod(${idx}, 'char', this.value)">
+                ${characteristicOptions.map(c => `<option value="${c}" ${module.char===c?'selected':''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+          ${showCircuitFields ? `
+            <div class="field"><label>Kabel</label>
+              <select onchange="updateCablePreset(${idx}, this.value)">
+                <option value="-">-</option>
+                ${cableOptions}
+              </select>
+            </div>
+            <div class="field"><label>Effekt (W)</label>
+              <input type="number" step="50" value="${module.power}" oninput="updateMod(${idx}, 'power', Number(this.value))" />
+            </div>
+          ` : ''}
         </div>
-        <div class="field"><label>Kabel</label>
-          <select onchange="updateCablePreset(${idx}, this.value)">
-            <option value="-">-</option>
-            ${cableOptions}
-          </select>
-        </div>
-        <div class="field"><label>Effekt (W)</label>
-          <input type="number" step="50" value="${m.power}" oninput="updateMod(${idx}, 'power', Number(this.value))" />
-        </div>
-      </div>
+      ` : ''}
 
-      <div class="form-grid-2">
-        <div class="field"><label>Gruppbeskrivning</label><input value="${m.desc}" oninput="updateMod(${idx}, 'desc', this.value)" /></div>
-        <div class="field"><label>Kabellängd (m) ${m.autoLen ? '(Auto)' : ''}</label><input type="number" value="${m.length}" min="0" max="500" oninput="updateMod(${idx}, 'length', Number(this.value))" /></div>
-      </div>
-    `;
-    list.appendChild(card);
-  });
+      ${canChooseParent ? `
+        <div class="form-grid-2 hierarchy-link-grid">
+          <div class="field"><label>Jordfelsbrytare</label>
+            <select aria-label="Jordfelsbrytare för grupp ${escapeHtml(module.nr)}" onchange="setModuleParent(${idx}, this.value)">
+              <option value="">Ingen — toppnivå</option>
+              ${parentOptions}
+            </select>
+          </div>
+        </div>
+      ` : ''}
 
+      ${showCircuitFields ? `
+        <div class="form-grid-2 coincidence-group-setting">
+          <div class="field">
+            <label for="coincidence-${idx}">Samtidighetsfaktor (%)</label>
+            <input id="coincidence-${idx}" type="number" min="10" max="100" step="1" value="${coincidencePercent}" placeholder="${inheritedCoincidencePercent} (global)" data-global-coincidence-factor-input aria-label="Samtidighetsfaktor för grupp ${escapeHtml(module.nr)}" onchange="updateModuleCoincidenceFactor(${idx}, this)" />
+            <small data-global-coincidence-hint>Tomt fält använder den övergripande faktorn (${inheritedCoincidencePercent} %).</small>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="${showCircuitFields ? 'form-grid-2' : 'form-grid'}">
+        <div class="field"><label>Gruppbeskrivning</label><input value="${escapeHtml(module.desc)}" oninput="updateMod(${idx}, 'desc', this.value)" /></div>
+        ${showCircuitFields ? `
+          <div class="field"><label>Kabellängd (m) ${module.autoLen ? '(Auto)' : ''}</label><input type="number" value="${module.length}" min="0" max="500" oninput="updateMod(${idx}, 'length', Number(this.value))" /></div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderRcdHierarchy(module, idx) {
+  const children = getModuleChildren(module.id);
+  const summary = getRcdHierarchySummary(module);
+  const childCards = children.length
+    ? children.map(child => renderModuleCard(child, state.modules.indexOf(child))).join('')
+    : '<p class="hierarchy-empty">Inga grupper kopplade. Välj denna jordfelsbrytare i en grupps fält för att koppla den.</p>';
+
+  return `
+    <section class="rcd-hierarchy">
+      ${renderModuleCard(module, idx, { summary })}
+      ${module.collapsed ? '' : `<div class="hierarchy-children">${childCards}</div>`}
+    </section>
+  `;
+}
+
+function renderSidebar() {
+  const list = document.getElementById('groupList');
+  document.getElementById('groupCount').textContent = state.modules.length;
+  const rootModules = state.modules.filter(module => !module.parentId);
+  const centralModules = rootModules.filter(module => module.type === 'MAIN');
+  const otherModules = rootModules.filter(module => module.type !== 'MAIN');
+  const renderRootModule = module => {
+    const idx = state.modules.indexOf(module);
+    return module.type === 'RCD' ? renderRcdHierarchy(module, idx) : renderModuleCard(module, idx);
+  };
+
+  list.innerHTML = `
+    ${centralModules.length ? `<div class="hierarchy-section-label">Central / huvudnivå</div>${centralModules.map(renderRootModule).join('')}` : ''}
+    ${otherModules.length ? `<div class="hierarchy-section-label">Grupper och fristående komponenter</div>${otherModules.map(renderRootModule).join('')}` : ''}
+  `;
   updateBalancePanel();
 }
 
@@ -480,6 +648,7 @@ function getFloorplanSymbolLabel(sym) {
 }
 
 function calculateElectricalLoadStatus() {
+  const installedPhaseWatts = { L1: 0, L2: 0, L3: 0 };
   const phaseWatts = { L1: 0, L2: 0, L3: 0 };
   const phaseAmps = { L1: 0, L2: 0, L3: 0 };
   const groups = new Map(getElectricalGroups().map(module => [String(module.nr), {
@@ -490,13 +659,17 @@ function calculateElectricalLoadStatus() {
   const unassignedItems = [];
 
   const addLoad = (watts, amps, phase, groupId) => {
+    const group = groups.get(String(groupId));
+    const coincidenceFactor = group
+      ? getGroupCoincidenceFactor(group.module)
+      : state.floorplan.globalCoincidenceFactor;
     const phases = phase === '3-fas' ? ['L1', 'L2', 'L3'] : [phase];
     phases.forEach(phaseId => {
-      if (!Object.prototype.hasOwnProperty.call(phaseWatts, phaseId)) return;
+      if (!Object.prototype.hasOwnProperty.call(installedPhaseWatts, phaseId)) return;
       const phaseWattsPart = phase === '3-fas' ? watts / 3 : watts;
-      phaseWatts[phaseId] += phaseWattsPart;
-      phaseAmps[phaseId] += amps;
-      const group = groups.get(String(groupId));
+      installedPhaseWatts[phaseId] += phaseWattsPart;
+      phaseWatts[phaseId] += phaseWattsPart * coincidenceFactor;
+      phaseAmps[phaseId] += amps * coincidenceFactor;
       if (group) group.phaseAmps[phaseId] += amps;
     });
   };
@@ -535,7 +708,7 @@ function calculateElectricalLoadStatus() {
       const over = maxCurrent > limit.value;
       warnings.push({
         status: over ? 'error' : 'warning',
-        text: `Grupp ${module.nr}: ${maxCurrent.toFixed(1)} A av ${limit.label}${over ? ' – över gränsen' : ' – nära gränsen'}.`
+        text: `Grupp ${module.nr}: ${maxCurrent.toFixed(1)} A av ${limit.label} vid 100 % belastning${over ? ' – över gränsen' : ' – nära gränsen'}.`
       });
     });
 
@@ -561,32 +734,55 @@ function calculateElectricalLoadStatus() {
     if (phaseAmps[phase] > mainRating) {
       warnings.push({
         status: 'error',
-        text: `Fas ${phase}: ${phaseAmps[phase].toFixed(1)} A över huvudsäkringens ${mainRating} A.`
+        text: `Beräknad belastning fas ${phase}: ${phaseAmps[phase].toFixed(1)} A av huvudsäkringens ${mainRating} A (installerat ${Math.round(installedPhaseWatts[phase])} W, beräknat ${Math.round(phaseWatts[phase])} W) – över gränsen.`
       });
     } else if (phaseAmps[phase] >= mainRating * threshold) {
       warnings.push({
         status: 'warning',
-        text: `Fas ${phase}: ${phaseAmps[phase].toFixed(1)} A av huvudsäkringens ${mainRating} A – nära gränsen.`
+        text: `Beräknad belastning fas ${phase}: ${phaseAmps[phase].toFixed(1)} A av huvudsäkringens ${mainRating} A (installerat ${Math.round(installedPhaseWatts[phase])} W, beräknat ${Math.round(phaseWatts[phase])} W) – nära gränsen.`
       });
     }
   });
 
-  return { phaseWatts, phaseAmps, warnings };
+  return { installedPhaseWatts, phaseWatts, phaseAmps, warnings };
 }
 
 function renderLoadWarnings(container, summary) {
   if (!container) return;
   if (!state.floorplan.loadWarningsEnabled) {
-    container.innerHTML = '<span class="load-check-muted">Belastningsvarningar är avstängda.</span>';
+    container.innerHTML = '<div class="load-check-summary load-check-muted">Belastningsvarningar är avstängda.</div>';
     return;
   }
   if (!summary.warnings.length) {
-    container.innerHTML = '<span class="load-check-ok">Inga varningar vid aktuell belastning.</span>';
+    container.innerHTML = '<div class="load-check-summary load-check-ok">Inga varningar vid aktuell belastning.</div>';
     return;
   }
-  container.innerHTML = summary.warnings.map(warning =>
-    `<div class="load-check-${warning.status}">${escapeHtml(warning.text)}</div>`
-  ).join('');
+  const riskCount = summary.warnings.filter(warning => warning.status === 'error').length;
+  const expanded = LOAD_WARNING_LIST_EXPANDED[container.id] === true;
+  const countText = `${summary.warnings.length} ${summary.warnings.length === 1 ? 'varning' : 'varningar'}`;
+  const summaryText = riskCount
+    ? `${riskCount} ${riskCount === 1 ? 'risk' : 'risker'} · ${countText} totalt`
+    : countText;
+  const messageId = `${container.id}Messages`;
+  container.innerHTML = `
+    <div class="load-check-summary load-check-${riskCount ? 'error' : 'warning'}">
+      <span>${summaryText}</span>
+      <button type="button" class="load-check-toggle" aria-expanded="${expanded}" aria-controls="${messageId}"
+        onclick="toggleLoadWarnings('${container.id}')">${expanded ? 'Fäll ihop' : 'Visa varningar'}</button>
+    </div>
+    <div id="${messageId}" class="load-check-messages"${expanded ? '' : ' hidden'}>
+      ${summary.warnings.map(warning =>
+        `<div class="load-check-${warning.status}">${escapeHtml(warning.text)}</div>`
+      ).join('')}
+    </div>`;
+}
+
+function toggleLoadWarnings(containerId) {
+  if (!Object.prototype.hasOwnProperty.call(LOAD_WARNING_LIST_EXPANDED, containerId)) return;
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  LOAD_WARNING_LIST_EXPANDED[containerId] = !LOAD_WARNING_LIST_EXPANDED[containerId];
+  renderLoadWarnings(container, calculateElectricalLoadStatus());
 }
 
 function updateLoadWarningSettings(enabled, threshold = state.floorplan.loadWarningThreshold) {
@@ -595,19 +791,65 @@ function updateLoadWarningSettings(enabled, threshold = state.floorplan.loadWarn
   updateBalancePanel();
 }
 
+function updateGlobalCoincidenceFactor(value) {
+  const percent = Number(value);
+  if (!Number.isFinite(percent) || percent < 10 || percent > 100) return;
+  state.floorplan.globalCoincidenceFactor = percent / 100;
+  updateBalancePanel();
+}
+
+function updateModuleCoincidenceFactor(idx, input) {
+  const module = state.modules[idx];
+  if (!module || !ELECTRICAL_GROUP_TYPES.has(module.type)) return;
+  if (input.value === '') {
+    module.coincidenceFactor = null;
+    input.setCustomValidity('');
+    updateBalancePanel();
+    return;
+  }
+  const percent = Number(input.value);
+  if (!Number.isFinite(percent) || percent < 10 || percent > 100) {
+    input.setCustomValidity('Ange ett värde mellan 10 och 100 procent, eller lämna fältet tomt.');
+    input.reportValidity();
+    return;
+  }
+  input.setCustomValidity('');
+  module.coincidenceFactor = percent / 100;
+  updateBalancePanel();
+}
+
+function syncCoincidenceFactorControl() {
+  const input = document.getElementById('globalCoincidenceFactor');
+  const output = document.getElementById('globalCoincidenceFactorValue');
+  const percent = Math.round(state.floorplan.globalCoincidenceFactor * 100);
+  if (input) input.value = String(percent);
+  if (output) output.textContent = `${percent} %`;
+  document.querySelectorAll('[data-global-coincidence-factor-input]').forEach(groupInput => {
+    groupInput.placeholder = `${percent} (global)`;
+  });
+  document.querySelectorAll('[data-global-coincidence-hint]').forEach(hint => {
+    hint.textContent = `Tomt fält använder den övergripande faktorn (${percent} %).`;
+  });
+}
+
 function updateBalancePanel() {
+  syncCoincidenceFactorControl();
+  updateRcdHierarchySummaries();
   const summary = calculateElectricalLoadStatus();
   const mainA = Number(state.meta.mainFuse) || 20;
   const threshold = state.floorplan.loadWarningThreshold;
 
   ['L1', 'L2', 'L3'].forEach(phase => {
     const watts = Math.round(summary.phaseWatts[phase]);
+    const installedWatts = Math.round(summary.installedPhaseWatts[phase]);
     const amps = summary.phaseAmps[phase];
     const pct = Math.min(100, Math.round((amps / mainA) * 100));
     const id = phase.toLowerCase();
     const stats = document.getElementById(`${id}Stats`);
     const bar = document.getElementById(`${id}Bar`);
-    if (stats) stats.textContent = `${amps.toFixed(1)} A / ${watts} W (${pct}%)`;
+    const installed = document.getElementById(`${id}Installed`);
+    if (stats) stats.textContent = `${amps.toFixed(1)} A / ${watts} W beräknat (${pct}%)`;
+    if (installed) installed.textContent = `Installerat: ${installedWatts} W (100 %)`;
     if (bar) {
       bar.style.width = `${pct}%`;
       bar.style.background = !state.floorplan.loadWarningsEnabled
@@ -813,15 +1055,36 @@ function closeFloorplanInspector() {
 }
 
 function autoBalancePhases() {
-  const singleGroups = state.modules
-    .filter(m => ['L1', 'L2', 'L3'].includes(m.phase))
-    .sort((a, b) => (b.power || 0) - (a.power || 0));
+  const loadSummary = calculateElectricalLoadStatus();
+  const totals = { ...loadSummary.phaseAmps };
+  const singleGroups = getElectricalGroups()
+    .filter(module => ['L1', 'L2', 'L3'].includes(module.phase))
+    .map(module => {
+      const movableItems = state.floorplan.items.filter(item =>
+        item.kind === 'sym'
+        && getFloorplanItemLayerId(item) === 'power'
+        && String(item.group) === String(module.nr)
+        && item.phase === module.phase
+      );
+      const watts = Math.max(0, Number(module.power) || 0)
+        + movableItems.reduce((sum, item) => sum + getFloorplanLoadWatts(item), 0);
+      const factor = getGroupCoincidenceFactor(module);
+      return {
+        module,
+        movableItems,
+        currentAmps: watts * factor / 230,
+        balancingAmps: (watts > 0 ? watts : 500) * factor / 230
+      };
+    })
+    .sort((a, b) => b.balancingAmps - a.balancingAmps);
 
-  const totals = { L1: 0, L2: 0, L3: 0 };
-  singleGroups.forEach(m => {
+  singleGroups.forEach(group => {
+    const currentPhase = group.module.phase;
+    totals[currentPhase] = Math.max(0, totals[currentPhase] - group.currentAmps);
     const minPhase = Object.keys(totals).reduce((a, b) => totals[a] <= totals[b] ? a : b);
-    m.phase = minPhase;
-    totals[minPhase] += (m.power || 500);
+    group.module.phase = minPhase;
+    group.movableItems.forEach(item => { item.phase = minPhase; });
+    totals[minPhase] += group.balancingAmps;
   });
 
   renderAll();
@@ -1025,7 +1288,7 @@ function renderCableCalc(container) {
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:12px;">
         <h2 style="margin:0;font-size:18px;">KABELBERÄKNING & UTLÖSNINGSVILLKOR (SS 436 40 00)</h2>
-        <span style="font-size:12px;font-weight:700;">Zför = ${state.meta.zPre} mΩ | Max ΔU = 4,0% | Utlösning ≤ 0,4 s</span>
+        <span style="font-size:12px;font-weight:700;">Zför = ${Number(state.meta.zPre).toFixed(1)} mΩ | Max ΔU = 4,0% | Utlösning ≤ 0,4 s</span>
       </div>
       <table class="doc-table">
         <thead>
@@ -1866,7 +2129,10 @@ function hitTestFloorplan(rawX, rawY) {
     const it = state.floorplan.items[i];
     if (!isFloorplanLayerVisible(getFloorplanItemLayerId(it))) continue;
     if (it.kind === 'sym') {
-      if (Math.hypot(rawX - it.x, rawY - it.y) <= 22 * tolerance) return { item: it, mode: 'point' };
+      const baseRadius = FLOORPLAN_SYMBOL_HIT_RADII[it.sym] || 22;
+      if (Math.hypot(rawX - it.x, rawY - it.y) <= baseRadius * FLOORPLAN_SYMBOL_SCALE * tolerance) {
+        return { item: it, mode: 'point' };
+      }
     } else if (it.kind === 'text') {
       if (rawX >= it.x - 10 * tolerance && rawX <= it.x + it.text.length * 8 + 10 * tolerance && rawY >= it.y - 16 * tolerance && rawY <= it.y + 8 * tolerance) {
         return { item: it, mode: 'point' };
@@ -2505,7 +2771,7 @@ function drawFloorplan() {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(item.x, item.y, 20, 0, Math.PI * 2);
+      ctx.arc(item.x, item.y, 20 * FLOORPLAN_SYMBOL_SCALE, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -2521,7 +2787,7 @@ function drawFloorplan() {
       ctx.strokeStyle = '#22c55e';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(fpState.previewSym.x, fpState.previewSym.y, 17, 0, Math.PI * 2);
+      ctx.arc(fpState.previewSym.x, fpState.previewSym.y, 17 * FLOORPLAN_SYMBOL_SCALE, 0, Math.PI * 2);
       ctx.stroke();
     }
     drawIecSymbol(ctx, fpState.previewSym);
@@ -2618,6 +2884,7 @@ function drawIecSymbol(ctx, item) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((rot * Math.PI) / 180);
+  ctx.scale(FLOORPLAN_SYMBOL_SCALE, FLOORPLAN_SYMBOL_SCALE);
 
   ctx.strokeStyle = '#0f172a';
   ctx.fillStyle = '#0f172a';
@@ -2935,11 +3202,14 @@ function drawIecSymbol(ctx, item) {
 // ==================== CRUD & ACTIONS ====================
 function addModule(type) {
   const nextNum = state.modules.filter(m => !['MAIN', 'RCD'].includes(m.type)).length + 1;
+  let nextRcdNum = nextNum;
+  while (state.modules.some(module => module.type === 'RCD' && String(module.nr) === `F${nextRcdNum}`)) nextRcdNum++;
   const is3 = type === 'MCB3' || type === 'MAIN' || type === 'RCD';
   state.modules.push({
     id: 'm' + Date.now(),
     type,
-    nr: type === 'RCD' ? 'F' + nextNum : String(nextNum),
+    parentId: null,
+    nr: type === 'RCD' ? 'F' + nextRcdNum : String(nextNum),
     rating: type === 'RCD' || type === 'MAIN' ? 40 : 10,
     char: type === 'RCD' ? '30mA' : (type === 'MAIN' ? '-' : 'B'),
     phase: is3 ? '3-fas' : 'L1',
@@ -2981,17 +3251,46 @@ function updateCablePreset(idx, label) {
 }
 
 function removeModule(idx) {
+  const module = state.modules[idx];
+  if (!module) return;
+  if (module.type === 'RCD') {
+    state.modules.forEach(child => {
+      if (String(child.parentId || '') === String(module.id)) child.parentId = null;
+    });
+  }
   state.modules.splice(idx, 1);
   renderAll();
 }
 
 function moveModule(idx, dir) {
-  const target = idx + dir;
-  if (target < 0 || target >= state.modules.length) return;
-  const temp = state.modules[idx];
-  state.modules[idx] = state.modules[target];
-  state.modules[target] = temp;
+  const module = state.modules[idx];
+  if (!module) return;
+  const parentId = String(module.parentId || '');
+  const siblings = state.modules.filter(candidate => String(candidate.parentId || '') === parentId);
+  const siblingIndex = siblings.indexOf(module);
+  const target = siblingIndex + dir;
+  if (target < 0 || target >= siblings.length) return;
+  const currentIndex = state.modules.indexOf(module);
+  const targetIndex = state.modules.indexOf(siblings[target]);
+  [state.modules[currentIndex], state.modules[targetIndex]] = [state.modules[targetIndex], state.modules[currentIndex]];
   renderAll();
+}
+
+function setModuleParent(idx, parentId) {
+  const module = state.modules[idx];
+  if (!module || !RCD_CHILD_TYPES.has(module.type)) return;
+  const parent = getRcdModules().find(candidate => String(candidate.id) === String(parentId || ''));
+  if (parentId && !canAssignModuleToRcd(module, parent)) return;
+  module.parentId = parent ? String(parent.id) : null;
+  if (parent) parent.collapsed = false;
+  renderAll();
+}
+
+function toggleRcdCollapse(idx) {
+  const module = state.modules[idx];
+  if (!module || module.type !== 'RCD') return;
+  module.collapsed = !module.collapsed;
+  renderSidebar();
 }
 
 function renumberGroups() {
@@ -3013,22 +3312,97 @@ function renumberGroups() {
   renderAll();
 }
 
-function updateMeta() {
+const MIN_Z_PRE_MOHM = 10;
+const MAX_Z_PRE_MOHM = 3000;
+const MIN_IK3_KA = 400 / (Math.sqrt(3) * MAX_Z_PRE_MOHM);
+const MAX_IK3_KA = 400 / (Math.sqrt(3) * MIN_Z_PRE_MOHM);
+
+function calculateIk3FromZPre(zPre) {
+  return 400 / (Math.sqrt(3) * Number(zPre));
+}
+
+function calculateZPreFromIk3(ik3) {
+  return 400 / (Math.sqrt(3) * Number(ik3));
+}
+
+function isValidZPre(value) {
+  return Number.isFinite(value) && value >= MIN_Z_PRE_MOHM && value <= MAX_Z_PRE_MOHM;
+}
+
+function isValidIk3(value) {
+  return Number.isFinite(value) && value >= MIN_IK3_KA && value <= MAX_IK3_KA;
+}
+
+function normalizeIk3Settings() {
+  if (!state.meta || typeof state.meta !== 'object') state.meta = {};
+  const savedZPre = Number(state.meta.zPre);
+  state.meta.zPre = isValidZPre(savedZPre) ? savedZPre : 280;
+  state.meta.ik3AutoSync = typeof state.meta.ik3AutoSync === 'boolean' ? state.meta.ik3AutoSync : true;
+  const savedIk3 = Number(state.meta.ik3);
+  state.meta.ik3 = state.meta.ik3AutoSync || !isValidIk3(savedIk3)
+    ? calculateIk3FromZPre(state.meta.zPre)
+    : savedIk3;
+}
+
+function syncIk3Form() {
+  const zPreInput = document.getElementById('zPre');
+  const ik3Input = document.getElementById('ik3Display');
+  const autoSyncInput = document.getElementById('ik3AutoSync');
+  const hint = document.getElementById('ik3SyncHint');
+  if (zPreInput) zPreInput.value = Number(state.meta.zPre).toFixed(1);
+  if (ik3Input) ik3Input.value = Number(state.meta.ik3).toFixed(3);
+  if (autoSyncInput) autoSyncInput.checked = state.meta.ik3AutoSync;
+  if (hint) {
+    hint.textContent = state.meta.ik3AutoSync
+      ? 'Ändring av endera värdet räknar om det andra.'
+      : 'Manuellt läge: värdena kan ändras oberoende. Kabelberäkningen använder Zför.';
+  }
+}
+
+function setIk3AutoSync(enabled) {
+  state.meta.ik3AutoSync = enabled === true;
+  if (state.meta.ik3AutoSync) state.meta.ik3 = calculateIk3FromZPre(state.meta.zPre);
+  syncIk3Form();
+  updateMetaReadouts();
+}
+
+function updateMeta(source) {
   state.meta.projName = document.getElementById('projName').value || 'Nytt projekt';
   state.meta.boardName = document.getElementById('boardName').value || 'C1 — Elcentral';
   state.meta.companyName = document.getElementById('companyName').value;
   state.meta.authorName = document.getElementById('authorName').value;
   state.meta.mainFuse = Number(document.getElementById('mainFuse').value);
-  state.meta.zPre = Number(document.getElementById('zPre').value) || 280;
+  const zPreInput = document.getElementById('zPre');
+  const ik3Input = document.getElementById('ik3Display');
+  if (source === 'zPre') {
+    const zPre = Number(zPreInput.value);
+    if (isValidZPre(zPre)) {
+      state.meta.zPre = zPre;
+      if (state.meta.ik3AutoSync) {
+        state.meta.ik3 = calculateIk3FromZPre(zPre);
+        ik3Input.value = state.meta.ik3.toFixed(3);
+      }
+    }
+  } else if (source === 'ik3') {
+    const ik3 = Number(ik3Input.value);
+    if (isValidIk3(ik3)) {
+      state.meta.ik3 = ik3;
+      if (state.meta.ik3AutoSync) {
+        state.meta.zPre = calculateZPreFromIk3(ik3);
+        zPreInput.value = state.meta.zPre.toFixed(1);
+      }
+    }
+  }
 
-  const ik3 = (400 / (Math.sqrt(3) * (state.meta.zPre / 1000)) / 1000).toFixed(2);
-  document.getElementById('ik3Display').value = `${ik3} kA`;
+  updateMetaReadouts();
+}
 
+function updateMetaReadouts() {
   document.getElementById('tbProj').textContent = state.meta.projName;
   document.getElementById('tbBoard').textContent = state.meta.boardName;
   document.getElementById('tbCompany').textContent = state.meta.companyName || '-';
   document.getElementById('tbAuthor').textContent = `2026-12-08 / ${state.meta.authorName || '-'}`;
-  document.getElementById('tbSupply').textContent = `${state.meta.mainFuse} A / ${state.meta.zPre} mΩ`;
+  document.getElementById('tbSupply').textContent = `${state.meta.mainFuse} A / ${Number(state.meta.zPre).toFixed(1)} mΩ`;
 
   updateBalancePanel();
   renderView();
@@ -3090,6 +3464,10 @@ document.getElementById('fileInput').onchange = e => {
 
 function renderAll() {
   normalizeFloorplanLayers();
+  normalizeModuleHierarchy();
+  normalizeCoincidenceSettings();
+  normalizeIk3Settings();
+  syncIk3Form();
   syncCableLengthsFromFloorplan();
   renderSidebar();
   renderView();
