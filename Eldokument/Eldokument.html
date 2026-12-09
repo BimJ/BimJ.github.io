@@ -482,6 +482,41 @@
     gap: 5px;
     align-items: center;
   }
+  .plan-layer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .plan-layer-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 5px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+  }
+  .plan-layer-visibility {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #cbd5e1;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .plan-layer-visibility input {
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .data-cable-warnings {
+    padding: 6px 9px;
+    border: 1px solid #fca5a5;
+    border-radius: 5px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 11px;
+    font-weight: 700;
+  }
   .tool-group-label {
     font-size: 10px;
     text-transform: uppercase;
@@ -791,6 +826,15 @@ const CABLE_PRESETS = [
   { label: 'N1XV 5G10', area: 10.0, cores: 5 }
 ];
 
+const DATA_CABLE_PRESETS = [
+  { id: 'cat5', label: 'Cat 5', speed: '100 Mbit/s', bandwidth: '100 MHz', use: 'Föråldrad standard, används sällan idag', warningLimitM: 100 },
+  { id: 'cat5e', label: 'Cat 5e', speed: '1 Gbit/s', bandwidth: '100 MHz', use: 'Äldre hemnätverk, normalt surfande', warningLimitM: 100 },
+  { id: 'cat6', label: 'Cat 6', speed: '1 Gbit/s (10 Gbit/s upp till 55 m)', bandwidth: '250 MHz', use: 'Standard i moderna hem och kontor', warningLimitM: 55 },
+  { id: 'cat6a', label: 'Cat 6a', speed: '10 Gbit/s upp till 100 m', bandwidth: '500 MHz', use: 'Framtidssäkrade hemnätverk, kontor och spelriggar', warningLimitM: 100 },
+  { id: 'cat7', label: 'Cat 7', speed: '10 Gbit/s upp till 100 m', bandwidth: '600 MHz', use: 'Datacenter och miljöer med mycket störningar', warningLimitM: 100 },
+  { id: 'cat8', label: 'Cat 8', speed: '25–40 Gbit/s upp till 30 m', bandwidth: '2000 MHz', use: 'Serverhallar och korta avstånd mellan switchar', warningLimitM: 30 }
+];
+
 const GRID_PX = 20;
 const HALF_GRID_PX = 10;
 
@@ -798,11 +842,65 @@ const HALF_GRID_PX = 10;
 const WALL_MOUNTED_SYMS = new Set([
   'board', 'socket1', 'socket2', 'socket_protected', 'perilex',
   'switch1', 'switch_crown', 'switch_stair', 'switch_double_stair',
-  'switch_cross', 'dimmer', 'data'
+  'switch_cross', 'dimmer', 'data', 'fiber', 'patchpanel'
 ]);
-const WALL_ALIGNED_SYMS = new Set(['board', 'data']);
+const WALL_ALIGNED_SYMS = new Set(['board', 'data', 'patchpanel']);
 // Socket glyphs use the opposite local axis from the other wall-mounted symbols.
-const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'socket_protected', 'perilex']);
+const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'socket_protected', 'perilex', 'fiber']);
+
+const FLOORPLAN_LAYER_DEFINITIONS = [
+  {
+    id: 'building',
+    label: 'Bygg',
+    tools: [
+      { id: 'wall', label: 'Vägg/stomme' },
+      { id: 'sym:door', label: '🚪 Dörr' },
+      { id: 'sym:window', label: '🪟 Fönster' },
+      { id: 'freehand', label: '✎ Frihand' },
+      { id: 'text', label: 'T Text' }
+    ]
+  },
+  {
+    id: 'power',
+    label: 'Elkraft',
+    tools: [
+      { id: 'wire', label: '〰 Kraftkabel (Grupp)' },
+      { id: 'sym:board', label: 'Elcentral' },
+      { id: 'sym:socket1', label: 'Jordat uttag' },
+      { id: 'sym:socket2', label: 'Jordat multipelt uttag (två)' },
+      { id: 'sym:socket_protected', label: 'Jordat och petskyddat uttag' },
+      { id: 'sym:perilex', label: '3-fas/Perilex' },
+      { id: 'sym:switch1', label: 'Enpolig strömställare' },
+      { id: 'sym:switch_crown', label: 'Kronströmställare' },
+      { id: 'sym:switch_stair', label: 'Trappomkopplare' },
+      { id: 'sym:switch_double_stair', label: 'Dubbel trappomkopplare' },
+      { id: 'sym:switch_cross', label: 'Korsomkopplare' },
+      { id: 'sym:dimmer', label: 'Dimmer' },
+      { id: 'sym:light', label: 'Lamputtag' },
+      { id: 'sym:heat', label: 'Golvvärme' },
+      { id: 'sym:smoke', label: 'Brandvarnare' }
+    ]
+  },
+  {
+    id: 'tele-data',
+    label: 'Tele & Data',
+    tools: [
+      { id: 'data-wire', label: '〰 Datakabel' },
+      { id: 'sym:data', label: 'Nätverksuttag' },
+      { id: 'sym:fiber', label: 'Fiberuttag' },
+      { id: 'sym:patchpanel', label: 'Patchpanel' }
+    ]
+  }
+];
+
+function createFloorplanLayers() {
+  return FLOORPLAN_LAYER_DEFINITIONS.map(layer => ({
+    id: layer.id,
+    label: layer.label,
+    visible: true,
+    tools: layer.tools.map(tool => ({ ...tool }))
+  }));
+}
 
 let state = {
   activeView: 'singleline',
@@ -819,7 +917,11 @@ let state = {
   ],
   floorplan: {
     tool: 'hand',
+    activeLayerId: 'building',
+    layers: createFloorplanLayers(),
     activeGroup: '1',
+    dataCableName: 'Datakabel 1',
+    dataCableType: 'cat6',
     metersPerGrid: 0.5,
     view: { zoom: 1, offsetX: 0, offsetY: 0 },
     wallSnap: true,
@@ -828,13 +930,93 @@ let state = {
   }
 };
 
+function getFloorplanLayer(layerId) {
+  return state.floorplan.layers.find(layer => layer.id === layerId) || null;
+}
+
+function getDataCablePreset(typeId) {
+  return DATA_CABLE_PRESETS.find(preset => preset.id === typeId) || DATA_CABLE_PRESETS.find(preset => preset.id === 'cat6');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+function getFloorplanItemLayerId(item) {
+  if (getFloorplanLayer(item.layerId)) return item.layerId;
+  if (item.kind === 'wire') return 'power';
+  if (item.kind === 'sym') {
+    if (item.sym === 'door' || item.sym === 'window') return 'building';
+    if (item.sym === 'data' || item.sym === 'fiber' || item.sym === 'patchpanel') return 'tele-data';
+    return 'power';
+  }
+  return 'building';
+}
+
+function isFloorplanLayerVisible(layerId) {
+  const layer = getFloorplanLayer(layerId);
+  return !layer || layer.visible !== false;
+}
+
+function normalizeFloorplanLayers() {
+  if (!state.floorplan || typeof state.floorplan !== 'object') state.floorplan = {};
+  const savedLayers = Array.isArray(state.floorplan.layers) ? state.floorplan.layers : [];
+  state.floorplan.layers = FLOORPLAN_LAYER_DEFINITIONS.map(definition => {
+    const savedLayer = savedLayers.find(layer => layer.id === definition.id);
+    return {
+      id: definition.id,
+      label: definition.label,
+      visible: !savedLayer || savedLayer.visible !== false,
+      tools: definition.tools.map(tool => ({ ...tool }))
+    };
+  });
+  if (!getFloorplanLayer(state.floorplan.activeLayerId)) state.floorplan.activeLayerId = 'building';
+  if (!Array.isArray(state.floorplan.items)) state.floorplan.items = [];
+  state.floorplan.dataCableName = typeof state.floorplan.dataCableName === 'string'
+    ? state.floorplan.dataCableName.slice(0, 60)
+    : 'Datakabel 1';
+  state.floorplan.dataCableType = getDataCablePreset(state.floorplan.dataCableType).id;
+  state.floorplan.items.forEach(item => {
+    item.layerId = getFloorplanItemLayerId(item);
+    if (item.kind === 'wire' && item.layerId === 'tele-data') {
+      item.dataCableName = typeof item.dataCableName === 'string' && item.dataCableName.trim()
+        ? item.dataCableName.slice(0, 60)
+        : 'Datakabel';
+      item.dataCableType = getDataCablePreset(item.dataCableType).id;
+    }
+  });
+  if (!['hand', 'pan'].includes(state.floorplan.tool)) {
+    const toolLayerId = getFloorplanToolLayerId(state.floorplan.tool);
+    const toolLayer = getFloorplanLayer(toolLayerId);
+    if (toolLayer && toolLayer.visible) state.floorplan.activeLayerId = toolLayerId;
+    else state.floorplan.tool = 'hand';
+  }
+}
+
+function getFloorplanToolLayerId(toolId) {
+  const layer = state.floorplan.layers.find(candidate =>
+    candidate.tools.some(tool => tool.id === toolId)
+  );
+  return layer ? layer.id : null;
+}
+
+function isWireTool(toolId) {
+  return toolId === 'wire' || toolId === 'data-wire';
+}
+
 // ==================== SYNC FLOORPLAN WIRES -> GROUP CABLE LENGTHS ====================
 function syncCableLengthsFromFloorplan() {
   const mpg = state.floorplan.metersPerGrid || 0.5;
   const groupLengths = {};
 
   state.floorplan.items.forEach(item => {
-    if (item.kind === 'wire' && item.group) {
+    if (item.kind === 'wire' && getFloorplanItemLayerId(item) === 'power' && item.group) {
       const lenPx = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
       const meters = (lenPx / GRID_PX) * mpg;
       groupLengths[item.group] = (groupLengths[item.group] || 0) + meters;
@@ -1169,6 +1351,7 @@ function renderSchedule(container) {
 // 3. CABLE CALCULATION & MATERIAL SHOPPING LIST (SS 436 40 00)
 function renderCableCalc(container) {
   const cableTotals = {};
+  const dataCableNamesByType = {};
 
   let rows = state.modules.map(m => {
     if (m.cable && m.cable !== '-' && m.length > 0) {
@@ -1199,12 +1382,37 @@ function renderCableCalc(container) {
     `;
   }).join('');
 
+  const dataCableRoutes = getDataCableRoutes();
+  dataCableRoutes.forEach(route => {
+    const cableType = route.preset.label;
+    cableTotals[cableType] = (cableTotals[cableType] || 0) + route.lengthMeters;
+    if (!dataCableNamesByType[cableType]) dataCableNamesByType[cableType] = [];
+    if (!dataCableNamesByType[cableType].includes(route.name)) {
+      dataCableNamesByType[cableType].push(route.name);
+    }
+  });
+  const dataCableWarnings = getDataCableWarnings();
+  const warningsByType = {};
+  dataCableWarnings.forEach(warning => {
+    if (!warningsByType[warning.preset.label]) warningsByType[warning.preset.label] = [];
+    warningsByType[warning.preset.label].push(warning.warningText);
+  });
+
   const bomRows = Object.entries(cableTotals).map(([cableName, netMeters]) => {
     const orderMeters = Math.ceil(netMeters * 1.15);
+    const cableNames = dataCableNamesByType[cableName] || [];
+    const cableWarnings = warningsByType[cableName] || [];
+    const netLength = cableNames.length
+      ? formatDataCableMeters(netMeters)
+      : `${netMeters} m`;
     return `
       <tr>
-        <td><strong>${cableName}</strong></td>
-        <td>${netMeters} m</td>
+        <td>
+          <strong>${escapeHtml(cableName)}</strong>
+          ${cableNames.length ? `<br><span style="font-size:11px;color:#475569;">${cableNames.map(escapeHtml).join(', ')}</span>` : ''}
+          ${cableWarnings.map(warning => `<br><span style="font-size:11px;color:#b91c1c;font-weight:700;">${escapeHtml(warning)}</span>`).join('')}
+        </td>
+        <td>${netLength}</td>
         <td><strong>${orderMeters} m</strong> <span style="color:#64748b;font-size:11px;">(inkl. 15% kapspill)</span></td>
       </tr>
     `;
@@ -1264,6 +1472,7 @@ let fpState = {
   wireDragMoved: false,
   wireDragStart: null,
   wireDragGroup: null,
+  wireDragLayerId: null,
   wireDragStartScreenX: 0,
   wireDragStartScreenY: 0,
   ignoreNextWireClick: false,
@@ -1341,6 +1550,65 @@ function formatWallMeters(pxLength) {
   return m.toFixed(1).replace('.', ',') + ' m';
 }
 
+function formatDataCableMeters(meters) {
+  return `${meters.toFixed(1).replace('.', ',')} m`;
+}
+
+function createWireRoute(group, layerId, points) {
+  const route = { group, layerId, points };
+  if (layerId === 'tele-data') {
+    const name = String(state.floorplan.dataCableName || '').trim().slice(0, 60);
+    route.dataCableName = name || 'Datakabel 1';
+    route.dataCableType = getDataCablePreset(state.floorplan.dataCableType).id;
+  }
+  return route;
+}
+
+function getDataCableRoutes() {
+  const routes = new Map();
+  const metersPerGrid = state.floorplan.metersPerGrid || 0.5;
+
+  state.floorplan.items.forEach(item => {
+    if (item.kind !== 'wire' || getFloorplanItemLayerId(item) !== 'tele-data') return;
+    const routeKey = item.routeId || item;
+    let route = routes.get(routeKey);
+    if (!route) {
+      route = {
+        name: item.dataCableName || 'Datakabel',
+        preset: getDataCablePreset(item.dataCableType),
+        lengthPx: 0,
+        items: []
+      };
+      routes.set(routeKey, route);
+    }
+    route.lengthPx += Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+    route.items.push(item);
+  });
+
+  return Array.from(routes.values()).map(route => ({
+    ...route,
+    lengthMeters: (route.lengthPx / GRID_PX) * metersPerGrid
+  }));
+}
+
+function getDataCableWarningText(route) {
+  const length = formatDataCableMeters(route.lengthMeters);
+  const name = route.name;
+  if (route.preset.id === 'cat6') {
+    const supportedLength = route.lengthMeters <= 100
+      ? 'Cat 6 stöder 10 Gbit/s upp till 55 m (1 Gbit/s upp till 100 m).'
+      : 'Cat 6 överskrider även 100 m, vilket är riktvärdet för 1 Gbit/s.';
+    return `Varning: ${name} (${route.preset.label}) är ${length}. ${supportedLength}`;
+  }
+  return `Varning: ${name} (${route.preset.label}) är ${length}, över angiven maxlängd ${route.preset.warningLimitM} m.`;
+}
+
+function getDataCableWarnings() {
+  return getDataCableRoutes()
+    .filter(route => route.lengthMeters > route.preset.warningLimitM)
+    .map(route => ({ ...route, warningText: getDataCableWarningText(route) }));
+}
+
 function getAlignedSymbolPlacement(sym, rawX, rawY) {
   const snapFull = v => Math.round(v / GRID_PX) * GRID_PX;
   const snapHalf = v => Math.round(v / HALF_GRID_PX) * HALF_GRID_PX;
@@ -1353,7 +1621,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
     let projY = snapFull(rawY);
 
     state.floorplan.items.forEach(it => {
-      if (it.kind !== 'wall') return;
+      if (it.kind !== 'wall' || !isFloorplanLayerVisible(getFloorplanItemLayerId(it))) return;
       const d = distToSegment(rawX, rawY, it.x1, it.y1, it.x2, it.y2);
       if (d < bestDist) {
         bestDist = d;
@@ -1380,7 +1648,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
     let closestPt = null;
 
     state.floorplan.items.forEach(it => {
-      if (it.kind !== 'wall') return;
+      if (it.kind !== 'wall' || !isFloorplanLayerVisible(getFloorplanItemLayerId(it))) return;
       const l2 = (it.x2 - it.x1) ** 2 + (it.y2 - it.y1) ** 2;
       if (l2 === 0) return;
       let t = ((rawX - it.x1) * (it.x2 - it.x1) + (rawY - it.y1) * (it.y2 - it.y1)) / l2;
@@ -1430,34 +1698,11 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
 
 function renderFloorplan(container) {
   getFloorplanView();
-  const buildTools = [
-    { id: 'hand', label: '🖐 Flytta' },
-    { id: 'pan', label: '✋ Panorera' },
-    { id: 'wall', label: 'Vägg' },
-    { id: 'sym:door', label: '🚪 Dörr' },
-    { id: 'sym:window', label: '🪟 Fönster' },
-    { id: 'wire', label: '〰 Ledning (Grupp)' },
-    { id: 'freehand', label: '✎ Frihand' },
-    { id: 'text', label: 'T Text' }
-  ];
-
-  const elTools = [
-    { id: 'sym:board', label: 'Elcentral' },
-    { id: 'sym:socket1', label: 'Jordat uttag' },
-    { id: 'sym:socket2', label: 'Jordat multipelt uttag (två)' },
-    { id: 'sym:socket_protected', label: 'Jordat och petskyddat uttag' },
-    { id: 'sym:perilex', label: '3-fas/Perilex' },
-    { id: 'sym:switch1', label: 'Enpolig strömställare' },
-    { id: 'sym:switch_crown', label: 'Kronströmställare' },
-    { id: 'sym:switch_stair', label: 'Trappomkopplare' },
-    { id: 'sym:switch_double_stair', label: 'Dubbel trappomkopplare' },
-    { id: 'sym:switch_cross', label: 'Korsomkopplare' },
-    { id: 'sym:dimmer', label: 'Dimmer' },
-    { id: 'sym:light', label: 'Lamputtag' },
-    { id: 'sym:heat', label: 'Golvvärme' },
-    { id: 'sym:data', label: 'Data/RJ45' },
-    { id: 'sym:smoke', label: 'Brandvarnare' }
-  ];
+  const layers = state.floorplan.layers;
+  const activeLayer = getFloorplanLayer(state.floorplan.activeLayerId);
+  const activeTools = activeLayer && activeLayer.visible ? activeLayer.tools : [];
+  const toolbarTools = activeTools.filter(tool => !tool.id.startsWith('sym:'));
+  const symbolTools = activeTools.filter(tool => tool.id.startsWith('sym:'));
 
   const groupOpts = state.modules
     .filter(m => m.type !== 'RCD')
@@ -1467,7 +1712,7 @@ function renderFloorplan(container) {
   const mpg = state.floorplan.metersPerGrid || 0.5;
   const scaleText = mpg === 0.25 ? 'Skala 1:25 (1 ruta = 0,25 m)' : mpg === 1.0 ? 'Skala 1:100 (1 ruta = 1,0 m)' : 'Skala 1:50 (1 ruta = 0,5 m)';
   const wallSnapOn = state.floorplan.wallSnap !== false;
-  const interactionHint = state.floorplan.tool === 'wire'
+  const interactionHint = isWireTool(state.floorplan.tool)
     ? 'Dra mellan hörn eller klicka för punkter • dubbelklicka eller klicka på senaste punkten för att avsluta • Esc avbryter'
     : 'Dra med Panorera för att flytta ritningen • Rulla för zoom';
 
@@ -1475,18 +1720,50 @@ function renderFloorplan(container) {
     <div class="floorplan-editor">
       <div class="plan-toolbar no-print">
         <div class="plan-toolbar-row">
-          <span class="tool-group-label">Bygg & Verktyg:</span>
-          ${buildTools.map(t => `<button class="tool-btn ${state.floorplan.tool===t.id?'active':''}" onclick="setPlanTool('${t.id}')">${t.label}</button>`).join('')}
+          <span class="tool-group-label">Navigering:</span>
+          <button class="tool-btn ${state.floorplan.tool==='hand'?'active':''}" onclick="setPlanTool('hand')">🖐 Flytta</button>
+          <button class="tool-btn ${state.floorplan.tool==='pan'?'active':''}" onclick="setPlanTool('pan')">✋ Panorera</button>
           <button class="tool-btn" onclick="rotateSelected()" title="Rotera markerad dörr, fönster eller symbol 90° (Tangent R)">↻ Rotera 90°</button>
           <button class="tool-btn" onclick="mirrorSelectedDoor()" title="Spegla markerad dörr åt andra hållet (Tangent M)">↔ Spegla dörr</button>
           <button class="tool-btn" onclick="deleteSelected()" title="Ta bort markerat objekt (Delete)">🗑 Ta bort</button>
           <button class="tool-btn" onclick="undoPlan()">↶ Ångra</button>
         </div>
         <div class="plan-toolbar-row" style="border-top:1px solid #334155;padding-top:5px;">
-          <span class="tool-group-label">Aktiv grupp:</span>
-          <select onchange="state.floorplan.activeGroup=this.value" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
-            ${groupOpts || '<option value="1">Gr. 1</option>'}
-          </select>
+          <span class="tool-group-label">Ritningslager:</span>
+          <div class="plan-layer-controls">
+            ${layers.map(layer => `
+              <div class="plan-layer-control">
+                <button type="button" class="tool-btn ${state.floorplan.activeLayerId===layer.id?'active':''}" aria-pressed="${state.floorplan.activeLayerId===layer.id}" onclick="setActivePlanLayer('${layer.id}')">${layer.label}</button>
+                <label class="plan-layer-visibility" title="Visa eller dölj lagret ${layer.label}">
+                  <input type="checkbox" ${layer.visible?'checked':''} onchange="setFloorplanLayerVisibility('${layer.id}', this.checked)">
+                  Visa
+                </label>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="plan-toolbar-row" style="border-top:1px solid #334155;padding-top:5px;">
+          <span class="tool-group-label">${activeLayer ? activeLayer.label : 'Lager'}:</span>
+          ${toolbarTools.map(tool => `<button class="tool-btn ${state.floorplan.tool===tool.id?'active':''}" onclick="setPlanTool('${tool.id}')">${tool.label}</button>`).join('')}
+          ${activeLayer && activeLayer.id === 'tele-data' ? `
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;">
+              Kabelnamn
+              <input aria-label="Namn på datakabel" value="${escapeHtml(state.floorplan.dataCableName)}" maxlength="60" oninput="updateDataCableName(this.value)" style="width:145px;background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
+            </label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;">
+              Modell
+              <select aria-label="Datakabelmodell" title="${getDataCablePreset(state.floorplan.dataCableType).use}" onchange="updateDataCableType(this.value)" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
+                ${DATA_CABLE_PRESETS.map(preset => `<option value="${preset.id}" title="${preset.use}" ${state.floorplan.dataCableType===preset.id?'selected':''}>${preset.label} — ${preset.speed} · ${preset.bandwidth}</option>`).join('')}
+              </select>
+            </label>
+          ` : ''}
+          ${activeLayer && !activeLayer.visible ? '<span class="tool-group-label">Lagret är dolt. Markera Visa för att rita i det.</span>' : ''}
+          ${activeLayer && activeLayer.visible && activeLayer.id === 'power' ? `
+            <span class="tool-group-label">Aktiv grupp:</span>
+            <select onchange="state.floorplan.activeGroup=this.value" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
+              ${groupOpts || '<option value="1">Gr. 1</option>'}
+            </select>
+          ` : ''}
           <button class="tool-btn ${wallSnapOn ? 'active' : ''}" onclick="toggleWallSnap()" title="Snäpper automatiskt vägguttag, brytare och elcentral dikt an mot väggens insida">
             🧲 Väggmagnet: ${wallSnapOn ? 'PÅ' : 'AV'}
           </button>
@@ -1519,16 +1796,18 @@ function renderFloorplan(container) {
         </div>
       </div>
 
+      <div id="dataCableWarnings" class="data-cable-warnings" role="alert" aria-live="polite" style="display:none;"></div>
       <div class="floorplan-layout">
         <div class="floorplan-canvas-area">
           <div class="plan-canvas-wrap" id="planWrap">
             <canvas id="planCanvas" width="980" height="450"></canvas>
           </div>
         </div>
-        <aside class="symbol-palette no-print" aria-label="Elsymboler">
-          <p class="symbol-palette-title">Elsymboler (IEC)</p>
+        <aside class="symbol-palette no-print" aria-label="${activeLayer ? activeLayer.label + ' verktyg' : 'Planritningsverktyg'}">
+          <p class="symbol-palette-title">${activeLayer ? activeLayer.label + ' – Verktyg' : 'Planritningsverktyg'}</p>
           <div class="symbol-grid">
-            ${elTools.map(t => `<button type="button" class="tool-btn symbol-tool-btn ${state.floorplan.tool===t.id?'active':''}" title="${t.label}" onclick="setPlanTool('${t.id}')">${t.shortLabel || t.label}</button>`).join('')}
+            ${symbolTools.map(tool => `<button type="button" class="tool-btn symbol-tool-btn ${state.floorplan.tool===tool.id?'active':''}" title="${tool.label}" onclick="setPlanTool('${tool.id}')">${tool.label}</button>`).join('')}
+            ${activeLayer && !activeLayer.visible ? '<span class="tool-group-label">Lagret är dolt.</span>' : ''}
           </div>
         </aside>
       </div>
@@ -1568,12 +1847,81 @@ function toggleWallSnap() {
   renderView();
 }
 
+function setActivePlanLayer(layerId) {
+  const layer = getFloorplanLayer(layerId);
+  if (!layer) return;
+  if (fpState.wireRoute || fpState.wireDragging) cancelWireRoute();
+  state.floorplan.activeLayerId = layer.id;
+  state.floorplan.tool = 'hand';
+  fpState.selectedItem = null;
+  fpState.hoveredItem = null;
+  fpState.previewSym = null;
+  fpState.dragging = false;
+  fpState.currentFreehand = null;
+  renderView();
+}
+
+function setFloorplanLayerVisibility(layerId, visible) {
+  const layer = getFloorplanLayer(layerId);
+  if (!layer) return;
+  layer.visible = visible;
+
+  const selectedItem = fpState.selectedItem;
+  const hoveredItem = fpState.hoveredItem;
+  const freehandLayerId = fpState.currentFreehand
+    ? getFloorplanItemLayerId(fpState.currentFreehand)
+    : null;
+  if ((selectedItem && getFloorplanItemLayerId(selectedItem) === layerId) ||
+      (hoveredItem && getFloorplanItemLayerId(hoveredItem) === layerId) ||
+      (freehandLayerId === layerId)) {
+    fpState.selectedItem = null;
+    fpState.hoveredItem = null;
+    fpState.dragging = false;
+    fpState.currentFreehand = null;
+    fpState.origWireRoute = null;
+  }
+  if (!visible && fpState.previewSym &&
+      getFloorplanItemLayerId(fpState.previewSym) === layerId) {
+    fpState.previewSym = null;
+  }
+
+  if (!visible &&
+      ((fpState.wireRoute && fpState.wireRoute.layerId === layerId) ||
+       (fpState.wireDragging && fpState.wireDragLayerId === layerId))) {
+    cancelWireRoute();
+  }
+
+  if (state.floorplan.activeLayerId === layerId && !visible) {
+    fpState.dragging = false;
+    fpState.currentFreehand = null;
+    const nextLayer = state.floorplan.layers.find(candidate => candidate.visible);
+    if (nextLayer) {
+      state.floorplan.activeLayerId = nextLayer.id;
+      state.floorplan.tool = 'hand';
+    } else {
+      state.floorplan.tool = 'hand';
+    }
+  }
+  renderView();
+}
+
 function setPlanTool(t) {
-  if (t !== 'wire' && (fpState.wireRoute || fpState.wireDragging)) cancelWireRoute();
+  const layer = getFloorplanLayer(state.floorplan.activeLayerId);
+  if (!['hand', 'pan'].includes(t) &&
+      (!layer || !layer.visible || !layer.tools.some(tool => tool.id === t))) return;
+  if (!isWireTool(t) && (fpState.wireRoute || fpState.wireDragging)) cancelWireRoute();
   state.floorplan.tool = t;
   fpState.hoveredItem = null;
   fpState.previewSym = null;
   renderView();
+}
+
+function updateDataCableName(name) {
+  state.floorplan.dataCableName = String(name).slice(0, 60);
+}
+
+function updateDataCableType(typeId) {
+  state.floorplan.dataCableType = getDataCablePreset(typeId).id;
 }
 
 function setPlanScale(val) {
@@ -1675,7 +2023,7 @@ function removeFloorplanBackground() {
 
 function rotateSelected() {
   const target = fpState.selectedItem || fpState.hoveredItem;
-  if (target && target.kind === 'sym') {
+  if (target && target.kind === 'sym' && isFloorplanLayerVisible(getFloorplanItemLayerId(target))) {
     target.rot = ((target.rot || 0) + 90) % 360;
     drawFloorplan();
   }
@@ -1683,7 +2031,8 @@ function rotateSelected() {
 
 function mirrorSelectedDoor() {
   const target = fpState.selectedItem || fpState.hoveredItem;
-  if (target && target.kind === 'sym' && target.sym === 'door') {
+  if (target && target.kind === 'sym' && target.sym === 'door' &&
+      isFloorplanLayerVisible(getFloorplanItemLayerId(target))) {
     target.mirrored = !target.mirrored;
     drawFloorplan();
   }
@@ -1692,6 +2041,11 @@ function mirrorSelectedDoor() {
 function deleteSelected() {
   const target = fpState.selectedItem || fpState.hoveredItem;
   if (target) {
+    if (!isFloorplanLayerVisible(getFloorplanItemLayerId(target))) {
+      fpState.selectedItem = null;
+      fpState.hoveredItem = null;
+      return;
+    }
     state.floorplan.items = state.floorplan.items.filter(i => {
       if (target.kind === 'wire' && target.routeId) return i.routeId !== target.routeId;
       return i !== target;
@@ -1732,6 +2086,7 @@ function cancelWireRoute() {
   fpState.wireDragMoved = false;
   fpState.wireDragStart = null;
   fpState.wireDragGroup = null;
+  fpState.wireDragLayerId = null;
   fpState.ignoreNextWireClick = false;
   drawFloorplan();
 }
@@ -1752,9 +2107,15 @@ function finishWireRoute() {
       y1: start.y,
       x2: end.x,
       y2: end.y,
+      layerId: route.layerId,
       group: route.group,
       routeId
     });
+    const addedItem = state.floorplan.items[state.floorplan.items.length - 1];
+    if (route.layerId === 'tele-data') {
+      addedItem.dataCableName = route.dataCableName;
+      addedItem.dataCableType = route.dataCableType;
+    }
     addedWire = true;
   }
 
@@ -1801,8 +2162,7 @@ function completeWireDrag(canvas, event) {
     fpState.wireDragMoved = true;
     if (!fpState.wireRoute) {
       fpState.wireRoute = {
-        group: fpState.wireDragGroup,
-        points: [fpState.wireDragStart]
+        ...createWireRoute(fpState.wireDragGroup, fpState.wireDragLayerId, [fpState.wireDragStart])
       };
     }
   }
@@ -1813,6 +2173,8 @@ function completeWireDrag(canvas, event) {
   fpState.wireDragging = false;
   fpState.wireDragMoved = false;
   fpState.wireDragStart = null;
+  fpState.wireDragGroup = null;
+  fpState.wireDragLayerId = null;
 }
 
 function clearPlan() {
@@ -1847,6 +2209,7 @@ function hitTestFloorplan(rawX, rawY) {
   const tolerance = 1 / getFloorplanView().zoom;
   for (let i = state.floorplan.items.length - 1; i >= 0; i--) {
     const it = state.floorplan.items[i];
+    if (!isFloorplanLayerVisible(getFloorplanItemLayerId(it))) continue;
     if (it.kind === 'sym') {
       if (Math.hypot(rawX - it.x, rawY - it.y) <= 22 * tolerance) return { item: it, mode: 'point' };
     } else if (it.kind === 'text') {
@@ -1857,6 +2220,7 @@ function hitTestFloorplan(rawX, rawY) {
   }
   for (let i = state.floorplan.items.length - 1; i >= 0; i--) {
     const it = state.floorplan.items[i];
+    if (!isFloorplanLayerVisible(getFloorplanItemLayerId(it))) continue;
     if (it.kind === 'wall' || it.kind === 'wire') {
       if (Math.hypot(rawX - it.x1, rawY - it.y1) <= 12 * tolerance) return { item: it, mode: 'p1' };
       if (Math.hypot(rawX - it.x2, rawY - it.y2) <= 12 * tolerance) return { item: it, mode: 'p2' };
@@ -1960,12 +2324,13 @@ function initFloorplanCanvas() {
       return;
     }
 
-    if (tool === 'wire') {
+    if (isWireTool(tool)) {
       if (fpState.ignoreNextWireClick) fpState.ignoreNextWireClick = false;
       fpState.wireDragging = true;
       fpState.wireDragMoved = false;
       fpState.wireDragStart = { x: snapHalf(rawX), y: snapHalf(rawY) };
-      fpState.wireDragGroup = state.floorplan.activeGroup;
+      fpState.wireDragGroup = tool === 'wire' ? state.floorplan.activeGroup : null;
+      fpState.wireDragLayerId = state.floorplan.activeLayerId;
       fpState.wireDragStartScreenX = e.clientX;
       fpState.wireDragStartScreenY = e.clientY;
       return;
@@ -1973,7 +2338,6 @@ function initFloorplanCanvas() {
 
     if (tool.startsWith('sym:')) {
       const sym = tool.split(':')[1];
-      const isArchitectural = sym === 'door' || sym === 'window';
       const aligned = getAlignedSymbolPlacement(sym, rawX, rawY);
       const newItem = {
         kind: 'sym',
@@ -1982,7 +2346,8 @@ function initFloorplanCanvas() {
         y: aligned.y,
         rot: aligned.rot,
         mirrored: false,
-        group: isArchitectural ? '' : state.floorplan.activeGroup
+        group: getFloorplanToolLayerId(tool) === 'power' ? state.floorplan.activeGroup : '',
+        layerId: getFloorplanToolLayerId(tool)
       };
       state.floorplan.items.push(newItem);
       fpState.selectedItem = newItem;
@@ -1990,12 +2355,22 @@ function initFloorplanCanvas() {
     } else if (tool === 'text') {
       const txt = prompt('Ange rumsnamn eller textetikett:', 'RUM');
       if (txt) {
-        state.floorplan.items.push({ kind: 'text', x: snapHalf(rawX), y: snapHalf(rawY), text: txt });
+        state.floorplan.items.push({
+          kind: 'text',
+          x: snapHalf(rawX),
+          y: snapHalf(rawY),
+          text: txt,
+          layerId: state.floorplan.activeLayerId
+        });
         drawFloorplan();
       }
     } else if (tool === 'freehand') {
       fpState.dragging = true;
-      fpState.currentFreehand = { kind: 'freehand', points: [{ x: rawX, y: rawY }] };
+      fpState.currentFreehand = {
+        kind: 'freehand',
+        points: [{ x: rawX, y: rawY }],
+        layerId: state.floorplan.activeLayerId
+      };
       state.floorplan.items.push(fpState.currentFreehand);
     } else {
       fpState.dragging = true;
@@ -2005,7 +2380,7 @@ function initFloorplanCanvas() {
   };
 
   canvas.onclick = e => {
-    if (state.floorplan.tool !== 'wire' || e.button !== 0) return;
+    if (!isWireTool(state.floorplan.tool) || e.button !== 0) return;
     if (fpState.ignoreNextWireClick) {
       fpState.ignoreNextWireClick = false;
       return;
@@ -2015,8 +2390,11 @@ function initFloorplanCanvas() {
     if (!fpState.wireRoute) {
       if (e.detail > 1) return;
       fpState.wireRoute = {
-        group: state.floorplan.activeGroup,
-        points: [snappedPoint]
+        ...createWireRoute(
+          state.floorplan.tool === 'wire' ? state.floorplan.activeGroup : null,
+          state.floorplan.activeLayerId,
+          [snappedPoint]
+        )
       };
       fpState.wirePreviewPoint = snappedPoint;
       drawFloorplan();
@@ -2040,14 +2418,13 @@ function initFloorplanCanvas() {
     const sy = snapFull(rawY);
     const tool = state.floorplan.tool;
 
-    if (tool === 'wire') {
+    if (isWireTool(tool)) {
       if (fpState.wireDragging && !fpState.wireDragMoved &&
           Math.hypot(e.clientX - fpState.wireDragStartScreenX, e.clientY - fpState.wireDragStartScreenY) >= 3) {
         fpState.wireDragMoved = true;
         if (!fpState.wireRoute) {
           fpState.wireRoute = {
-            group: fpState.wireDragGroup,
-            points: [fpState.wireDragStart]
+            ...createWireRoute(fpState.wireDragGroup, fpState.wireDragLayerId, [fpState.wireDragStart])
           };
         }
       }
@@ -2068,7 +2445,8 @@ function initFloorplanCanvas() {
         y: aligned.y,
         rot: aligned.rot,
         mirrored: false,
-        group: (sym === 'door' || sym === 'window') ? '' : state.floorplan.activeGroup,
+        group: getFloorplanToolLayerId(tool) === 'power' ? state.floorplan.activeGroup : '',
+        layerId: getFloorplanToolLayerId(tool),
         snappedToWall: aligned.snappedToWall
       };
       drawFloorplan();
@@ -2145,16 +2523,17 @@ function initFloorplanCanvas() {
       fpState.currentFreehand.points.push({ x: rawX, y: rawY });
       drawFloorplan();
     } else {
-      const endX = tool === 'wire' ? snapHalf(rawX) : sx;
-      const endY = tool === 'wire' ? snapHalf(rawY) : sy;
+      const isWire = isWireTool(tool);
+      const endX = isWire ? snapHalf(rawX) : sx;
+      const endY = isWire ? snapHalf(rawY) : sy;
       drawFloorplan();
       const ctx = canvas.getContext('2d');
       const view = getFloorplanView();
       const pixelRatio = window.devicePixelRatio || 1;
       ctx.setTransform(pixelRatio * view.zoom, 0, 0, pixelRatio * view.zoom, pixelRatio * view.offsetX, pixelRatio * view.offsetY);
-      ctx.strokeStyle = '#0284c7';
+      ctx.strokeStyle = tool === 'data-wire' ? '#0f766e' : '#0284c7';
       ctx.lineWidth = tool === 'wall' ? 5 : 2;
-      if (tool === 'wire') ctx.setLineDash([5, 4]);
+      if (isWire) ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(fpState.startX, fpState.startY);
       ctx.lineTo(endX, endY);
@@ -2163,10 +2542,12 @@ function initFloorplanCanvas() {
 
       const lenPx = Math.hypot(endX - fpState.startX, endY - fpState.startY);
       if (lenPx > 0) {
-        const label = tool === 'wire'
-          ? `Gr.${state.floorplan.activeGroup}: ${formatWallMeters(lenPx)}`
+        const label = isWire
+          ? (tool === 'wire'
+            ? `Gr.${state.floorplan.activeGroup}: ${formatWallMeters(lenPx)}`
+            : `Data: ${formatWallMeters(lenPx)}`)
           : formatWallMeters(lenPx);
-        drawWallDimensionLabel(ctx, fpState.startX, fpState.startY, endX, endY, label, '#0284c7');
+        drawWallDimensionLabel(ctx, fpState.startX, fpState.startY, endX, endY, label, tool === 'data-wire' ? '#0f766e' : '#0284c7');
       }
     }
   };
@@ -2207,7 +2588,8 @@ function initFloorplanCanvas() {
           y1: fpState.startY,
           x2: endX,
           y2: endY,
-          group: state.floorplan.activeGroup
+          group: state.floorplan.activeGroup,
+          layerId: state.floorplan.activeLayerId
         });
       }
     }
@@ -2267,6 +2649,14 @@ function drawWallDimensionLabel(ctx, x1, y1, x2, y2, labelText, color = '#0f172a
 function drawFloorplan() {
   const canvas = document.getElementById('planCanvas');
   if (!canvas) return;
+  const dataCableWarnings = getDataCableWarnings();
+  const warningBox = document.getElementById('dataCableWarnings');
+  if (warningBox) {
+    const warningText = dataCableWarnings.map(warning => warning.warningText).join(' ');
+    if (warningBox.textContent !== warningText) warningBox.textContent = warningText;
+    warningBox.style.display = dataCableWarnings.length ? 'block' : 'none';
+  }
+  const warnedDataCableItems = new Set(dataCableWarnings.flatMap(warning => warning.items));
   const ctx = canvas.getContext('2d');
   const rect = canvas.getBoundingClientRect();
   const pixelRatio = window.devicePixelRatio || 1;
@@ -2326,6 +2716,7 @@ function drawFloorplan() {
   }
 
   state.floorplan.items.forEach(item => {
+    if (!isFloorplanLayerVisible(getFloorplanItemLayerId(item))) return;
     const isHighlighted = (item === fpState.hoveredItem || item === fpState.selectedItem);
 
     if (item.kind === 'wall') {
@@ -2347,7 +2738,9 @@ function drawFloorplan() {
         drawWallDimensionLabel(ctx, item.x1, item.y1, item.x2, item.y2, formatWallMeters(lenPx), isHighlighted ? '#0284c7' : '#334155');
       }
     } else if (item.kind === 'wire') {
-      ctx.strokeStyle = isHighlighted ? '#f59e0b' : '#0284c7';
+      const isDataCable = getFloorplanItemLayerId(item) === 'tele-data';
+      const dataCableWarning = isDataCable && warnedDataCableItems.has(item);
+      ctx.strokeStyle = isHighlighted ? '#f59e0b' : (dataCableWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7'));
       ctx.lineWidth = isHighlighted ? 2.6 : 1.8;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -2357,9 +2750,12 @@ function drawFloorplan() {
       ctx.setLineDash([]);
 
       const lenPx = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
-      ctx.fillStyle = '#0284c7';
+      ctx.fillStyle = dataCableWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7');
       ctx.font = 'bold 10px Arial';
-      ctx.fillText(`Gr.${item.group} (${formatWallMeters(lenPx)})`, (item.x1 + item.x2) / 2 + 4, (item.y1 + item.y2) / 2 - 4);
+      const label = isDataCable
+        ? `${item.dataCableName || 'Datakabel'} · ${getDataCablePreset(item.dataCableType).label} (${formatWallMeters(lenPx)})${dataCableWarning ? ' !' : ''}`
+        : `Gr.${item.group} (${formatWallMeters(lenPx)})`;
+      ctx.fillText(label, (item.x1 + item.x2) / 2 + 4, (item.y1 + item.y2) / 2 - 4);
     } else if (item.kind === 'freehand') {
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 2;
@@ -2378,12 +2774,13 @@ function drawFloorplan() {
     }
   });
 
-  if (fpState.wireRoute && fpState.wireRoute.points.length) {
+  if (fpState.wireRoute && isFloorplanLayerVisible(fpState.wireRoute.layerId) && fpState.wireRoute.points.length) {
     const route = fpState.wireRoute;
     const points = route.points;
     const preview = fpState.wirePreviewPoint;
     let totalLength = 0;
-    ctx.strokeStyle = '#0284c7';
+    const isDataRoute = fpState.wireRoute.layerId === 'tele-data';
+    ctx.strokeStyle = isDataRoute ? '#0f766e' : '#0284c7';
     ctx.lineWidth = 1.8;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -2406,20 +2803,26 @@ function drawFloorplan() {
     ctx.setLineDash([]);
 
     points.forEach(point => {
-      ctx.fillStyle = '#0284c7';
+      ctx.fillStyle = isDataRoute ? '#0f766e' : '#0284c7';
       ctx.beginPath();
       ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
       ctx.fill();
     });
     if (totalLength > 0) {
-      ctx.fillStyle = '#0284c7';
+      const routeMeters = (totalLength / GRID_PX) * (state.floorplan.metersPerGrid || 0.5);
+      const routePreset = getDataCablePreset(route.dataCableType);
+      const routeWarning = isDataRoute && routeMeters > routePreset.warningLimitM;
+      ctx.fillStyle = routeWarning ? '#b91c1c' : (isDataRoute ? '#0f766e' : '#0284c7');
       ctx.font = 'bold 10px Arial';
-      ctx.fillText(`Gr.${route.group} (${formatWallMeters(totalLength)})`, labelPoint.x + 5, labelPoint.y - 7);
+      const label = isDataRoute
+        ? `${route.dataCableName || 'Datakabel'} · ${routePreset.label} (${formatWallMeters(totalLength)})${routeWarning ? ' !' : ''}`
+        : `Gr.${route.group} (${formatWallMeters(totalLength)})`;
+      ctx.fillText(label, labelPoint.x + 5, labelPoint.y - 7);
     }
   }
 
   state.floorplan.items.forEach(item => {
-    if (item.kind !== 'sym') return;
+    if (item.kind !== 'sym' || !isFloorplanLayerVisible(getFloorplanItemLayerId(item))) return;
     const isHighlighted = (item === fpState.hoveredItem || item === fpState.selectedItem);
     if (isHighlighted) {
       ctx.save();
@@ -2435,7 +2838,8 @@ function drawFloorplan() {
     drawIecSymbol(ctx, item);
   });
 
-  if (fpState.previewSym) {
+  if (fpState.previewSym &&
+      isFloorplanLayerVisible(getFloorplanItemLayerId(fpState.previewSym))) {
     ctx.save();
     ctx.globalAlpha = 0.65;
     if (fpState.previewSym.snappedToWall) {
@@ -2627,6 +3031,18 @@ function drawIecSymbol(ctx, item) {
     ctx.font = 'bold 8px Arial';
     ctx.textAlign = 'center';
     ctx.fillText('RJ45', 0, 4);
+  } else if (sym === 'fiber') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = 'bold 8px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('FO', 0, 3);
+  } else if (sym === 'patchpanel') {
+    ctx.strokeRect(-16, -8, 32, 16);
+    ctx.beginPath();
+    [-11, -7, -3, 1, 5, 9, 13].forEach(x => ctx.arc(x, 0, 1, 0, Math.PI * 2));
+    ctx.stroke();
   } else if (sym === 'smoke') {
     ctx.beginPath();
     ctx.arc(0, 0, 9, 0, Math.PI * 2);
@@ -2771,6 +3187,7 @@ document.getElementById('fileInput').onchange = e => {
   reader.onload = ev => {
     try {
       state = JSON.parse(ev.target.result);
+      normalizeFloorplanLayers();
       renderAll();
     } catch (err) {
       alert('Kunde inte läsa JSON-filen.');
@@ -2780,6 +3197,7 @@ document.getElementById('fileInput').onchange = e => {
 };
 
 function renderAll() {
+  normalizeFloorplanLayers();
   syncCableLengthsFromFloorplan();
   renderSidebar();
   renderView();
