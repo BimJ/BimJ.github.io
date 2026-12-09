@@ -75,12 +75,13 @@
           <div class="bar-track"><div class="bar-fill" id="l3Bar" style="width:0%"></div></div>
         </div>
         <div id="balanceAlert" style="font-size:12px;margin-top:8px;padding:8px;border-radius:6px;background:#0f172a;"></div>
+        <div id="balanceLoadWarnings" class="load-check-list" role="status" aria-live="polite"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:10px;justify-content:center;" onclick="autoBalancePhases()">
           Auto-balansera 1-fasgrupper
         </button>
       </div>
       <p style="font-size:11px;color:var(--muted);line-height:1.4;">
-        Beräkningen summerar angiven effekt (W) per fas jämfört med vald huvudsäkring.
+        Fasbelastningen summerar gruppens angivna effekt och laster från elobjekt på planritningen. Schablonvärden och kapacitetskontroller är vägledande.
       </p>
     </div>
 

@@ -523,6 +523,93 @@
     font-size: 11px;
     font-weight: 700;
   }
+  .load-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .load-check-list > div,
+  .load-check-list > span {
+    padding: 5px 8px;
+    border-radius: 5px;
+  }
+  .load-check-ok { background: #dcfce7; color: #166534; }
+  .load-check-warning { background: #fef3c7; color: #92400e; }
+  .load-check-error { background: #fee2e2; color: #991b1b; }
+  .load-check-muted { background: #e2e8f0; color: #475569; }
+  .load-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .load-inspector-popover {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    width: 280px;
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    background: #0f172a;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+  }
+  .load-inspector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .load-inspector-heading {
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .load-inspector-close {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .load-inspector-close:hover { color: #fff; }
+  .load-inspector-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+  .load-inspector-field select,
+  .load-inspector-field input {
+    width: 100%;
+    min-width: 0;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    color: #fff;
+    padding: 5px;
+  }
+  .load-inspector-input-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 4px;
+  }
+  .load-inspector-field small,
+  .load-inspector-note {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
   .tool-group-label {
     font-size: 10px;
     text-transform: uppercase;
@@ -557,6 +644,7 @@
     min-height: 0;
   }
   .floorplan-layout {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 196px;
     grid-template-areas: "canvas symbols";

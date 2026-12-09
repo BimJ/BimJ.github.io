@@ -21,6 +21,27 @@ const DATA_CABLE_PRESETS = [
   { id: 'cat8', label: 'Cat 8', speed: '25–40 Gbit/s upp till 30 m', bandwidth: '2000 MHz', use: 'Serverhallar och korta avstånd mellan switchar', warningLimitM: 30 }
 ];
 
+const FLOORPLAN_LOAD_DEFAULTS = {
+  socket1: { value: 1000 },
+  socket2: { value: 1500 },
+  socket_protected: { value: 1000 },
+  perilex: { value: 11000, phase: '3-fas' },
+  outdoor_socket: { value: 1000 },
+  stove: { value: 11000, phase: '3-fas' },
+  light: { value: 50 },
+  ceiling_light: { value: 30 },
+  spotlight: { value: 10 },
+  wall_light: { value: 15 },
+  emergency_light: { value: 10 },
+  heat: { value: 1000 },
+  thermostat: { value: 2 },
+  motion_sensor: { value: 2 },
+  twilight_relay: { value: 2 },
+  smoke: { value: 1 }
+};
+
+const ELECTRICAL_GROUP_TYPES = new Set(['MCB1', 'MCB3', 'RCBO']);
+const FLOORPLAN_PHASES = ['L1', 'L2', 'L3', '3-fas'];
 const GRID_PX = 20;
 const HALF_GRID_PX = 10;
 
@@ -148,6 +169,8 @@ let state = {
     dataCableType: 'cat6',
     dataCablePoe: false,
     networkDevicePoe: false,
+    loadWarningsEnabled: true,
+    loadWarningThreshold: 80,
     metersPerGrid: 0.5,
     view: { zoom: 1, offsetX: 0, offsetY: 0 },
     wallSnap: true,
@@ -162,6 +185,46 @@ function getFloorplanLayer(layerId) {
 
 function getDataCablePreset(typeId) {
   return DATA_CABLE_PRESETS.find(preset => preset.id === typeId) || DATA_CABLE_PRESETS.find(preset => preset.id === 'cat6');
+}
+
+function getElectricalGroups() {
+  return (Array.isArray(state.modules) ? state.modules : [])
+    .filter(module => ELECTRICAL_GROUP_TYPES.has(module.type));
+}
+
+function getElectricalGroup(groupId) {
+  return getElectricalGroups().find(module => String(module.nr) === String(groupId)) || null;
+}
+
+function getActiveElectricalGroup() {
+  return getElectricalGroup(state.floorplan.activeGroup);
+}
+
+function getFloorplanLoadVoltage(phase) {
+  return phase === '3-fas' ? Math.sqrt(3) * 400 : 230;
+}
+
+function getFloorplanLoadWatts(item) {
+  const value = Math.max(0, Number(item.loadValue) || 0);
+  return item.loadUnit === 'A' ? value * getFloorplanLoadVoltage(item.phase) : value;
+}
+
+function getFloorplanLoadAmps(item) {
+  const value = Math.max(0, Number(item.loadValue) || 0);
+  return item.loadUnit === 'A' ? value : value / getFloorplanLoadVoltage(item.phase);
+}
+
+function normalizeFloorplanLoad(item) {
+  if (item.kind !== 'sym' || getFloorplanItemLayerId(item) !== 'power') return;
+
+  const defaults = FLOORPLAN_LOAD_DEFAULTS[item.sym] || { value: 0 };
+  const group = getElectricalGroup(item.group);
+  if (!FLOORPLAN_PHASES.includes(item.phase)) {
+    item.phase = defaults.phase || (group && group.phase !== '3-fas' ? group.phase : 'L1');
+  }
+  if (item.loadUnit !== 'A' && item.loadUnit !== 'W') item.loadUnit = 'W';
+  if (!Number.isFinite(Number(item.loadValue))) item.loadValue = defaults.value;
+  item.loadValue = Math.max(0, Number(item.loadValue) || 0);
 }
 
 function escapeHtml(value) {
@@ -210,8 +273,16 @@ function normalizeFloorplanLayers() {
   state.floorplan.dataCableType = getDataCablePreset(state.floorplan.dataCableType).id;
   state.floorplan.dataCablePoe = state.floorplan.dataCablePoe === true;
   state.floorplan.networkDevicePoe = state.floorplan.networkDevicePoe === true;
+  state.floorplan.loadWarningsEnabled = state.floorplan.loadWarningsEnabled !== false;
+  const warningThreshold = Number(state.floorplan.loadWarningThreshold);
+  state.floorplan.loadWarningThreshold = [70, 80, 90].includes(warningThreshold) ? warningThreshold : 80;
+  if (!getElectricalGroup(state.floorplan.activeGroup)) {
+    const firstGroup = getElectricalGroups()[0];
+    state.floorplan.activeGroup = firstGroup ? String(firstGroup.nr) : '';
+  }
   state.floorplan.items.forEach(item => {
     item.layerId = getFloorplanItemLayerId(item);
+    normalizeFloorplanLoad(item);
     if (item.kind === 'wire' && item.layerId === 'tele-data') {
       item.dataCableName = typeof item.dataCableName === 'string' && item.dataCableName.trim()
         ? item.dataCableName.slice(0, 60)
@@ -401,45 +472,344 @@ function getTypeLabel(t) {
 }
 
 // ==================== PHASE BALANCING ====================
-function updateBalancePanel() {
-  const loads = { L1: 0, L2: 0, L3: 0 };
-  state.modules.forEach(m => {
-    if (m.type === 'MAIN' || m.type === 'RCD') return;
-    const p = Number(m.power) || 0;
-    if (m.phase === 'L1') loads.L1 += p;
-    else if (m.phase === 'L2') loads.L2 += p;
-    else if (m.phase === 'L3') loads.L3 += p;
-    else if (m.phase === '3-fas') {
-      loads.L1 += p / 3;
-      loads.L2 += p / 3;
-      loads.L3 += p / 3;
+function getFloorplanSymbolLabel(sym) {
+  const tool = FLOORPLAN_LAYER_DEFINITIONS
+    .flatMap(layer => layer.tools)
+    .find(candidate => candidate.id === `sym:${sym}`);
+  return tool ? tool.label.replace(/^[^A-Za-zÅÄÖåäö]+/, '') : sym;
+}
+
+function calculateElectricalLoadStatus() {
+  const phaseWatts = { L1: 0, L2: 0, L3: 0 };
+  const phaseAmps = { L1: 0, L2: 0, L3: 0 };
+  const groups = new Map(getElectricalGroups().map(module => [String(module.nr), {
+    module,
+    phaseAmps: { L1: 0, L2: 0, L3: 0 },
+    planItems: []
+  }]));
+  const unassignedItems = [];
+
+  const addLoad = (watts, amps, phase, groupId) => {
+    const phases = phase === '3-fas' ? ['L1', 'L2', 'L3'] : [phase];
+    phases.forEach(phaseId => {
+      if (!Object.prototype.hasOwnProperty.call(phaseWatts, phaseId)) return;
+      const phaseWattsPart = phase === '3-fas' ? watts / 3 : watts;
+      phaseWatts[phaseId] += phaseWattsPart;
+      phaseAmps[phaseId] += amps;
+      const group = groups.get(String(groupId));
+      if (group) group.phaseAmps[phaseId] += amps;
+    });
+  };
+
+  getElectricalGroups().forEach(module => {
+    const watts = Math.max(0, Number(module.power) || 0);
+    if (!watts) return;
+    const amps = watts / getFloorplanLoadVoltage(module.phase);
+    addLoad(watts, amps, module.phase, module.nr);
+  });
+
+  state.floorplan.items.forEach(item => {
+    if (item.kind !== 'sym' || getFloorplanItemLayerId(item) !== 'power') return;
+    const watts = getFloorplanLoadWatts(item);
+    if (!watts) return;
+    const amps = getFloorplanLoadAmps(item);
+    addLoad(watts, amps, item.phase, item.group);
+    const group = groups.get(String(item.group));
+    if (group) group.planItems.push(item);
+    else unassignedItems.push(item);
+  });
+
+  const threshold = state.floorplan.loadWarningThreshold / 100;
+  const warnings = [];
+
+  groups.forEach(group => {
+    const { module } = group;
+    const maxCurrent = Math.max(...Object.values(group.phaseAmps));
+    const metrics = calcCableMetrics(module);
+    const limits = [
+      { label: `säkring ${module.rating} A`, value: Number(module.rating) || 0 },
+      { label: `kabelkapacitet ${metrics ? metrics.iz : 0} A`, value: metrics ? metrics.iz : 0 }
+    ];
+    limits.forEach(limit => {
+      if (!limit.value || maxCurrent < limit.value * threshold) return;
+      const over = maxCurrent > limit.value;
+      warnings.push({
+        status: over ? 'error' : 'warning',
+        text: `Grupp ${module.nr}: ${maxCurrent.toFixed(1)} A av ${limit.label}${over ? ' – över gränsen' : ' – nära gränsen'}.`
+      });
+    });
+
+    group.planItems.forEach(item => {
+      if (module.phase !== '3-fas' && item.phase !== module.phase) {
+        warnings.push({
+          status: 'warning',
+          text: `${getFloorplanSymbolLabel(item.sym)} i grupp ${module.nr} är tilldelat ${item.phase}, men gruppen är ${module.phase}.`
+        });
+      }
+    });
+  });
+
+  if (unassignedItems.length) {
+    warnings.push({
+      status: 'warning',
+      text: `${unassignedItems.length} belastningsobjekt saknar grupp/säkring; de räknas med i fasbelastningen.`
+    });
+  }
+
+  const mainRating = Number(state.meta.mainFuse) || 20;
+  Object.keys(phaseAmps).forEach(phase => {
+    if (phaseAmps[phase] > mainRating) {
+      warnings.push({
+        status: 'error',
+        text: `Fas ${phase}: ${phaseAmps[phase].toFixed(1)} A över huvudsäkringens ${mainRating} A.`
+      });
+    } else if (phaseAmps[phase] >= mainRating * threshold) {
+      warnings.push({
+        status: 'warning',
+        text: `Fas ${phase}: ${phaseAmps[phase].toFixed(1)} A av huvudsäkringens ${mainRating} A – nära gränsen.`
+      });
     }
   });
 
-  const mainA = Number(state.meta.mainFuse) || 20;
-  const maxW = mainA * 230;
+  return { phaseWatts, phaseAmps, warnings };
+}
 
-  ['L1', 'L2', 'L3'].forEach(ph => {
-    const w = Math.round(loads[ph]);
-    const a = (w / 230).toFixed(1);
-    const pct = Math.min(100, Math.round((w / maxW) * 100));
-    const elId = ph.toLowerCase();
-    document.getElementById(`${elId}Stats`).textContent = `${a} A / ${w} W (${pct}%)`;
-    const bar = document.getElementById(`${elId}Bar`);
-    bar.style.width = `${pct}%`;
-    bar.style.background = pct > 95 ? 'var(--err)' : pct > 75 ? 'var(--warn)' : 'var(--ok)';
+function renderLoadWarnings(container, summary) {
+  if (!container) return;
+  if (!state.floorplan.loadWarningsEnabled) {
+    container.innerHTML = '<span class="load-check-muted">Belastningsvarningar är avstängda.</span>';
+    return;
+  }
+  if (!summary.warnings.length) {
+    container.innerHTML = '<span class="load-check-ok">Inga varningar vid aktuell belastning.</span>';
+    return;
+  }
+  container.innerHTML = summary.warnings.map(warning =>
+    `<div class="load-check-${warning.status}">${escapeHtml(warning.text)}</div>`
+  ).join('');
+}
+
+function updateLoadWarningSettings(enabled, threshold = state.floorplan.loadWarningThreshold) {
+  state.floorplan.loadWarningsEnabled = enabled === true;
+  state.floorplan.loadWarningThreshold = [70, 80, 90].includes(Number(threshold)) ? Number(threshold) : 80;
+  updateBalancePanel();
+}
+
+function updateBalancePanel() {
+  const summary = calculateElectricalLoadStatus();
+  const mainA = Number(state.meta.mainFuse) || 20;
+  const threshold = state.floorplan.loadWarningThreshold;
+
+  ['L1', 'L2', 'L3'].forEach(phase => {
+    const watts = Math.round(summary.phaseWatts[phase]);
+    const amps = summary.phaseAmps[phase];
+    const pct = Math.min(100, Math.round((amps / mainA) * 100));
+    const id = phase.toLowerCase();
+    const stats = document.getElementById(`${id}Stats`);
+    const bar = document.getElementById(`${id}Bar`);
+    if (stats) stats.textContent = `${amps.toFixed(1)} A / ${watts} W (${pct}%)`;
+    if (bar) {
+      bar.style.width = `${pct}%`;
+      bar.style.background = !state.floorplan.loadWarningsEnabled
+        ? '#64748b'
+        : amps > mainA ? 'var(--err)' : amps >= mainA * threshold / 100 ? 'var(--warn)' : 'var(--ok)';
+    }
   });
 
-  const vals = [loads.L1, loads.L2, loads.L3];
-  const diff = Math.round(Math.max(...vals) - Math.min(...vals));
+  const phaseLoads = Object.values(summary.phaseWatts);
+  const diff = Math.round(Math.max(...phaseLoads) - Math.min(...phaseLoads));
   const alertBox = document.getElementById('balanceAlert');
-  if (Math.max(...vals) > maxW) {
-    alertBox.innerHTML = `<span style="color:#fca5a5;font-weight:700;">Varning:</span> Beräknad faslast överstiger huvudsäkring (${mainA} A).`;
-  } else if (diff > 1500) {
-    alertBox.innerHTML = `<span style="color:#fde68a;font-weight:700;">Snedbelastning:</span> Skillnad mellan högsta och lägsta fas är ${diff} W.`;
-  } else {
-    alertBox.innerHTML = `<span style="color:#86efac;font-weight:700;">Välbalanserad:</span> Jämn fasfördelning (diff ${diff} W).`;
+  if (alertBox) {
+    if (!state.floorplan.loadWarningsEnabled) {
+      alertBox.textContent = 'Belastningsvarningar är avstängda. Ritning och beräkningar fortsätter som vanligt.';
+    } else if (summary.warnings.some(warning => warning.status === 'error')) {
+      alertBox.innerHTML = '<span style="color:#fca5a5;font-weight:700;">Överbelastningsrisk:</span> Se varningslistan nedan för grupp, fas eller kabel.';
+    } else if (summary.warnings.length) {
+      alertBox.innerHTML = '<span style="color:#fde68a;font-weight:700;">Kontrollera belastningen:</span> Se varningslistan nedan för grupper nära gränsen eller fasavvikelser.';
+    } else if (diff > 1500) {
+      alertBox.innerHTML = `<span style="color:#fde68a;font-weight:700;">Snedbelastning:</span> Skillnad mellan högsta och lägsta fas är ${diff} W.`;
+    } else {
+      alertBox.innerHTML = '<span style="color:#86efac;font-weight:700;">Belastningskontroll:</span> Inga överbelastningsvarningar.';
+    }
   }
+  renderLoadWarnings(document.getElementById('balanceLoadWarnings'), summary);
+  renderLoadWarnings(document.getElementById('floorplanLoadWarnings'), summary);
+}
+
+function updateFloorplanItemProperty(property, value) {
+  const item = fpState.selectedItem;
+  if (!item || !state.floorplan.items.includes(item)) return;
+
+  if (property === 'group') {
+    const groupId = String(value || '');
+    if (item.kind === 'wire' && item.routeId) {
+      state.floorplan.items.forEach(candidate => {
+        if (candidate.kind === 'wire' && candidate.routeId === item.routeId) candidate.group = groupId;
+      });
+    } else {
+      item.group = groupId;
+    }
+  } else if (property === 'phase' && FLOORPLAN_PHASES.includes(value)) {
+    item.phase = value;
+  } else if (property === 'loadUnit' && (value === 'W' || value === 'A')) {
+    const watts = getFloorplanLoadWatts(item);
+    const amps = getFloorplanLoadAmps(item);
+    item.loadUnit = value;
+    item.loadValue = value === 'W' ? watts : amps;
+  } else if (property === 'loadValue') {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    item.loadValue = parsed;
+  } else {
+    return;
+  }
+
+  if (property === 'group' && item.kind === 'wire') {
+    syncCableLengthsFromFloorplan();
+    renderSidebar();
+  } else {
+    updateBalancePanel();
+  }
+  drawFloorplan();
+  updateFloorplanInspector();
+}
+
+function renderCircuitCableDetail(groupId) {
+  const group = getElectricalGroup(groupId);
+  if (!group) {
+    return '<p class="load-inspector-note">Tilldela en grupp i enlinjeschemat för att kontrollera säkring och kabel.</p>';
+  }
+  const metrics = calcCableMetrics(group);
+  const cableLabel = group.cable && group.cable !== '-' ? group.cable : `${group.area} mm²`;
+  return `<p class="load-inspector-note">Gruppens kabel: ${escapeHtml(cableLabel)}, ${escapeHtml(group.area)} mm² · säkring ${escapeHtml(group.rating)} A · kabelkapacitet ${metrics ? metrics.iz : '—'} A.</p>`;
+}
+
+function updateFloorplanInspector() {
+  const panel = document.getElementById('floorplanInspector');
+  if (!panel) return;
+  const item = fpState.selectedItem;
+  if (!item || !state.floorplan.items.includes(item) || !isFloorplanLayerVisible(getFloorplanItemLayerId(item))) {
+    panel.innerHTML = '';
+    panel.style.display = 'none';
+    return;
+  }
+
+  const isPowerWire = item.kind === 'wire' && getFloorplanItemLayerId(item) === 'power';
+  const isPowerSymbol = item.kind === 'sym' && getFloorplanItemLayerId(item) === 'power';
+  if (!isPowerWire && !isPowerSymbol) {
+    panel.innerHTML = '';
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  const groups = getElectricalGroups();
+  const currentGroup = String(item.group || '');
+  const groupOptions = [
+    `<option value="" ${currentGroup ? '' : 'selected'}>Ingen grupp</option>`,
+    ...groups.map(group =>
+      `<option value="${escapeHtml(group.nr)}" ${currentGroup === String(group.nr) ? 'selected' : ''}>Grupp ${escapeHtml(group.nr)} · ${escapeHtml(group.rating)} A</option>`
+    )
+  ].join('');
+  const groupField = `
+    <label class="load-inspector-field">
+      <span>Grupp / säkring</span>
+      <select aria-label="Belastningsgrupp" onchange="updateFloorplanItemProperty('group', this.value)">${groupOptions}</select>
+    </label>
+    ${renderCircuitCableDetail(currentGroup)}
+  `;
+
+  if (isPowerWire) {
+    panel.innerHTML = `
+      <div class="load-inspector-header">
+        <div class="load-inspector-heading">Kraftkabel</div>
+        <button type="button" class="load-inspector-close" aria-label="Stäng belastningsruta" onclick="closeFloorplanInspector()">×</button>
+      </div>
+      ${groupField}
+    `;
+    positionFloorplanInspector();
+    return;
+  }
+
+  const watts = getFloorplanLoadWatts(item);
+  const amps = getFloorplanLoadAmps(item);
+  const value = Number(item.loadValue) || 0;
+  panel.innerHTML = `
+    <div class="load-inspector-header">
+      <div class="load-inspector-heading">${escapeHtml(getFloorplanSymbolLabel(item.sym))}</div>
+      <button type="button" class="load-inspector-close" aria-label="Stäng belastningsruta" onclick="closeFloorplanInspector()">×</button>
+    </div>
+    ${groupField}
+    <label class="load-inspector-field">
+      <span>Fas</span>
+      <select aria-label="Belastningsfas" onchange="updateFloorplanItemProperty('phase', this.value)">
+        ${FLOORPLAN_PHASES.map(phase => `<option value="${phase}" ${item.phase === phase ? 'selected' : ''}>${phase}</option>`).join('')}
+      </select>
+    </label>
+    <div class="load-inspector-field">
+      <span>Schablon / belastning</span>
+      <div class="load-inspector-input-row">
+        <input aria-label="Belastning" type="number" min="0" step="1" value="${value}" onchange="updateFloorplanItemProperty('loadValue', this.value)">
+        <select aria-label="Belastningsenhet" onchange="updateFloorplanItemProperty('loadUnit', this.value)">
+          <option value="W" ${item.loadUnit === 'W' ? 'selected' : ''}>W</option>
+          <option value="A" ${item.loadUnit === 'A' ? 'selected' : ''}>A</option>
+        </select>
+      </div>
+      <small>Motsvarar ${Math.round(watts)} W / ${amps.toFixed(2)} A (cos φ = 1, 230/400 V).</small>
+    </div>
+    <p class="load-inspector-note">Schablonvärdet är en uppskattning. Ändra det efter apparatens märkdata. Värden från gruppschemat summeras med planritningens laster.</p>
+  `;
+  positionFloorplanInspector();
+}
+
+function positionFloorplanInspector() {
+  const panel = document.getElementById('floorplanInspector');
+  const canvas = document.getElementById('planCanvas');
+  const item = fpState.selectedItem;
+  const parent = panel && panel.parentElement;
+  if (!panel || !canvas || !parent || panel.style.display === 'none' || !item) return;
+
+  const canvasRect = canvas.getBoundingClientRect();
+  const parentRect = parent.getBoundingClientRect();
+  const view = getFloorplanView();
+  let worldX;
+  let worldY;
+  if (item.kind === 'sym') {
+    worldX = item.x;
+    worldY = item.y;
+  } else if (item.kind === 'wire') {
+    worldX = (item.x1 + item.x2) / 2;
+    worldY = (item.y1 + item.y2) / 2;
+  } else {
+    panel.style.display = 'none';
+    return;
+  }
+
+  const anchorX = canvasRect.left - parentRect.left + worldX * view.zoom + view.offsetX;
+  const anchorY = canvasRect.top - parentRect.top + worldY * view.zoom + view.offsetY;
+  const gap = 14;
+  const availableRight = parent.clientWidth - anchorX - gap - 8;
+  const availableLeft = anchorX - gap - 8;
+  const openRight = availableRight >= availableLeft;
+  const availableSide = Math.max(120, openRight ? availableRight : availableLeft);
+  panel.style.width = `${Math.min(280, availableSide)}px`;
+  const panelWidth = panel.offsetWidth;
+  const panelHeight = panel.offsetHeight;
+  const maxLeft = Math.max(8, parent.clientWidth - panelWidth - 8);
+  const maxTop = Math.max(8, parent.clientHeight - panelHeight - 8);
+  let left = openRight ? anchorX + gap : anchorX - panelWidth - gap;
+  let top = anchorY - panelHeight / 2;
+  left = Math.max(8, Math.min(left, maxLeft));
+  top = Math.max(8, Math.min(top, maxTop));
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+}
+
+function closeFloorplanInspector() {
+  fpState.selectedItem = null;
+  fpState.dragging = false;
+  drawFloorplan();
+  updateFloorplanInspector();
 }
 
 function autoBalancePhases() {
@@ -943,10 +1313,13 @@ function renderFloorplan(container) {
   const toolbarTools = activeTools.filter(tool => !tool.id.startsWith('sym:'));
   const symbolTools = activeTools.filter(tool => tool.id.startsWith('sym:'));
 
-  const groupOpts = state.modules
-    .filter(m => m.type !== 'RCD')
-    .map(m => `<option value="${m.nr}" ${state.floorplan.activeGroup===m.nr?'selected':''}>Gr. ${m.nr} (${m.desc.slice(0,18)})</option>`)
-    .join('');
+  const electricalGroups = getElectricalGroups();
+  const groupOpts = [
+    `<option value="" ${state.floorplan.activeGroup ? '' : 'selected'}>Ingen grupp</option>`,
+    ...electricalGroups.map(group =>
+      `<option value="${escapeHtml(group.nr)}" ${String(state.floorplan.activeGroup) === String(group.nr) ? 'selected' : ''}>Gr. ${escapeHtml(group.nr)} (${escapeHtml(String(group.desc || '').slice(0, 18))})</option>`
+    )
+  ].join('');
 
   const mpg = state.floorplan.metersPerGrid || 0.5;
   const scaleText = mpg === 0.25 ? 'Skala 1:25 (1 ruta = 0,25 m)' : mpg === 1.0 ? 'Skala 1:100 (1 ruta = 1,0 m)' : 'Skala 1:50 (1 ruta = 0,5 m)';
@@ -993,10 +1366,20 @@ function renderFloorplan(container) {
           ${activeLayer && !activeLayer.visible ? '<span class="tool-group-label">Lagret är dolt. Markera Visa för att rita i det.</span>' : ''}
           ${activeLayer && activeLayer.visible && activeLayer.id === 'power' ? `
             <span class="tool-group-label">Aktiv grupp:</span>
-            <select onchange="state.floorplan.activeGroup=this.value" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
-              ${groupOpts || '<option value="1">Gr. 1</option>'}
+            <select aria-label="Aktiv grupp för nya elobjekt och kraftkablar" onchange="state.floorplan.activeGroup=this.value" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
+              ${groupOpts}
             </select>
           ` : ''}
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;" title="Styr endast varningsvisningen, inte ritning eller beräkning.">
+            <input type="checkbox" ${state.floorplan.loadWarningsEnabled ? 'checked' : ''} onchange="updateLoadWarningSettings(this.checked)">
+            Belastningsvarningar
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;">
+            Varning vid
+            <select aria-label="Gräns för varning nära maxbelastning" onchange="updateLoadWarningSettings(state.floorplan.loadWarningsEnabled, Number(this.value))" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 6px;border-radius:4px;">
+              ${[70, 80, 90].map(percent => `<option value="${percent}" ${state.floorplan.loadWarningThreshold === percent ? 'selected' : ''}>${percent}%</option>`).join('')}
+            </select>
+          </label>
           <button class="tool-btn ${wallSnapOn ? 'active' : ''}" onclick="toggleWallSnap()" title="Snäpper automatiskt vägguttag, brytare och elcentral dikt an mot väggens insida">
             🧲 Väggmagnet: ${wallSnapOn ? 'PÅ' : 'AV'}
           </button>
@@ -1030,12 +1413,14 @@ function renderFloorplan(container) {
       </div>
 
       <div id="dataCableWarnings" class="data-cable-warnings" role="alert" aria-live="polite" style="display:none;"></div>
+      <div id="floorplanLoadWarnings" class="load-check-list" role="status" aria-live="polite"></div>
       <div class="floorplan-layout">
         <div class="floorplan-canvas-area">
           <div class="plan-canvas-wrap" id="planWrap">
             <canvas id="planCanvas" width="980" height="450"></canvas>
           </div>
         </div>
+        <div id="floorplanInspector" class="load-inspector load-inspector-popover no-print" role="region" aria-label="Belastningsinformation för markerat objekt"></div>
         <aside class="symbol-palette no-print" aria-label="${activeLayer ? activeLayer.label + ' verktyg' : 'Planritningsverktyg'}">
           <p class="symbol-palette-title">Ritningslager</p>
           <div class="plan-layer-controls" aria-label="Välj och visa ritningslager">
@@ -1064,6 +1449,8 @@ function renderFloorplan(container) {
   `;
 
   initFloorplanCanvas();
+  updateFloorplanInspector();
+  updateBalancePanel();
 }
 
 let planCanvasResizeObserver = null;
@@ -1312,6 +1699,7 @@ function deleteSelected() {
     syncCableLengthsFromFloorplan();
     renderSidebar();
     drawFloorplan();
+    updateFloorplanInspector();
   }
 }
 
@@ -1328,12 +1716,15 @@ function undoPlan() {
     return;
   }
   const lastItem = state.floorplan.items.pop();
+  fpState.selectedItem = null;
+  fpState.hoveredItem = null;
   if (lastItem && lastItem.kind === 'wire' && lastItem.routeId) {
     state.floorplan.items = state.floorplan.items.filter(item => item.routeId !== lastItem.routeId);
   }
   syncCableLengthsFromFloorplan();
   renderSidebar();
   drawFloorplan();
+  updateFloorplanInspector();
 }
 
 function cancelWireRoute() {
@@ -1354,6 +1745,7 @@ function finishWireRoute() {
 
   const routeId = `wire-${Date.now()}-${++wireRouteSequence}`;
   let addedWire = false;
+  let lastAddedWire = null;
   for (let i = 1; i < route.points.length; i++) {
     const start = route.points[i - 1];
     const end = route.points[i];
@@ -1374,18 +1766,20 @@ function finishWireRoute() {
       addedItem.dataCableType = route.dataCableType;
       addedItem.dataCablePoe = route.dataCablePoe === true;
     }
+    lastAddedWire = addedItem;
     addedWire = true;
   }
 
   fpState.wireRoute = null;
   fpState.wirePreviewPoint = null;
-  fpState.selectedItem = null;
+  fpState.selectedItem = lastAddedWire;
   fpState.hoveredItem = null;
   if (addedWire) {
     syncCableLengthsFromFloorplan();
     renderSidebar();
   }
   drawFloorplan();
+  updateFloorplanInspector();
 }
 
 function addWireRoutePoint(point, finish = false) {
@@ -1437,11 +1831,14 @@ function completeWireDrag(canvas, event) {
 
 function clearPlan() {
   state.floorplan.items = [];
+  fpState.selectedItem = null;
+  fpState.hoveredItem = null;
   fpState.wireRoute = null;
   fpState.wirePreviewPoint = null;
   syncCableLengthsFromFloorplan();
   renderSidebar();
   drawFloorplan();
+  updateFloorplanInspector();
 }
 
 function distToSegment(px, py, x1, y1, x2, y2) {
@@ -1575,9 +1972,11 @@ function initFloorplanCanvas() {
         }
         wrap.style.cursor = 'grabbing';
         drawFloorplan();
+        updateFloorplanInspector();
       } else {
         fpState.selectedItem = null;
         drawFloorplan();
+        updateFloorplanInspector();
       }
       return;
     }
@@ -1587,7 +1986,8 @@ function initFloorplanCanvas() {
       fpState.wireDragging = true;
       fpState.wireDragMoved = false;
       fpState.wireDragStart = { x: snapHalf(rawX), y: snapHalf(rawY) };
-      fpState.wireDragGroup = tool === 'wire' ? state.floorplan.activeGroup : null;
+      const activeGroup = getActiveElectricalGroup();
+      fpState.wireDragGroup = tool === 'wire' && activeGroup ? String(activeGroup.nr) : '';
       fpState.wireDragLayerId = state.floorplan.activeLayerId;
       fpState.wireDragStartScreenX = e.clientX;
       fpState.wireDragStartScreenY = e.clientY;
@@ -1597,6 +1997,9 @@ function initFloorplanCanvas() {
     if (tool.startsWith('sym:')) {
       const sym = tool.split(':')[1];
       const aligned = getAlignedSymbolPlacement(sym, rawX, rawY);
+      const layerId = getFloorplanToolLayerId(tool);
+      const activeGroup = layerId === 'power' ? getActiveElectricalGroup() : null;
+      const loadDefaults = FLOORPLAN_LOAD_DEFAULTS[sym] || { value: 0 };
       const newItem = {
         kind: 'sym',
         sym,
@@ -1604,15 +2007,22 @@ function initFloorplanCanvas() {
         y: aligned.y,
         rot: aligned.rot,
         mirrored: false,
-        group: getFloorplanToolLayerId(tool) === 'power' ? state.floorplan.activeGroup : '',
-        layerId: getFloorplanToolLayerId(tool)
+        group: activeGroup ? String(activeGroup.nr) : '',
+        layerId
       };
+      if (layerId === 'power') {
+        newItem.phase = loadDefaults.phase || (activeGroup && activeGroup.phase !== '3-fas' ? activeGroup.phase : 'L1');
+        newItem.loadUnit = 'W';
+        newItem.loadValue = loadDefaults.value;
+      }
       if (POE_CAPABLE_SYMS.has(sym)) {
         newItem.poe = state.floorplan.networkDevicePoe === true;
       }
       state.floorplan.items.push(newItem);
       fpState.selectedItem = newItem;
       drawFloorplan();
+      updateFloorplanInspector();
+      updateBalancePanel();
     } else if (tool === 'text') {
       const txt = prompt('Ange rumsnamn eller textetikett:', 'RUM');
       if (txt) {
@@ -1652,7 +2062,9 @@ function initFloorplanCanvas() {
       if (e.detail > 1) return;
       fpState.wireRoute = {
         ...createWireRoute(
-          state.floorplan.tool === 'wire' ? state.floorplan.activeGroup : null,
+          state.floorplan.tool === 'wire' && getActiveElectricalGroup()
+            ? String(getActiveElectricalGroup().nr)
+            : '',
           state.floorplan.activeLayerId,
           [snappedPoint]
         )
@@ -1706,7 +2118,9 @@ function initFloorplanCanvas() {
         y: aligned.y,
         rot: aligned.rot,
         mirrored: false,
-        group: getFloorplanToolLayerId(tool) === 'power' ? state.floorplan.activeGroup : '',
+        group: getFloorplanToolLayerId(tool) === 'power' && getActiveElectricalGroup()
+          ? String(getActiveElectricalGroup().nr)
+          : '',
         layerId: getFloorplanToolLayerId(tool),
         snappedToWall: aligned.snappedToWall
       };
@@ -1805,7 +2219,7 @@ function initFloorplanCanvas() {
       if (lenPx > 0) {
         const label = isWire
           ? (tool === 'wire'
-            ? `Gr.${state.floorplan.activeGroup}: ${formatWallMeters(lenPx)}`
+            ? `Gr.${(getActiveElectricalGroup() || {}).nr || '—'}: ${formatWallMeters(lenPx)}`
             : `Data: ${formatWallMeters(lenPx)}`)
           : formatWallMeters(lenPx);
         drawWallDimensionLabel(ctx, fpState.startX, fpState.startY, endX, endY, label, tool === 'data-wire' ? '#0f766e' : '#0284c7');
@@ -2137,6 +2551,7 @@ function drawFloorplan() {
   ctx.fillStyle = '#0f172a';
   ctx.font = 'bold 10px Arial';
   ctx.fillText(`${rulerMeters} m (1 ruta = ${String(mpg).replace('.', ',')} m)`, rx, ry - 1);
+  positionFloorplanInspector();
 }
 
 function drawSwitchSymbol(ctx, arms) {
@@ -2540,10 +2955,20 @@ function addModule(type) {
 }
 
 function updateMod(idx, key, val) {
-  state.modules[idx][key] = val;
-  if (key === 'length') state.modules[idx].autoLen = false;
+  const module = state.modules[idx];
+  if (!module) return;
+  const oldNr = String(module.nr);
+  if (key === 'nr') {
+    state.floorplan.items.forEach(item => {
+      if (String(item.group) === oldNr) item.group = String(val);
+    });
+    if (String(state.floorplan.activeGroup) === oldNr) state.floorplan.activeGroup = String(val);
+  }
+  module[key] = val;
+  if (key === 'length') module.autoLen = false;
   renderView();
   updateBalancePanel();
+  updateFloorplanInspector();
 }
 
 function updateCablePreset(idx, label) {
@@ -2551,6 +2976,8 @@ function updateCablePreset(idx, label) {
   const found = CABLE_PRESETS.find(c => c.label === label);
   if (found) state.modules[idx].area = found.area;
   renderView();
+  updateBalancePanel();
+  updateFloorplanInspector();
 }
 
 function removeModule(idx) {
@@ -2569,11 +2996,20 @@ function moveModule(idx, dir) {
 
 function renumberGroups() {
   let n = 1;
+  const groupNumbers = new Map();
   state.modules.forEach(m => {
     if (!['MAIN', 'RCD'].includes(m.type)) {
+      const oldNr = String(m.nr);
       m.nr = String(n++);
+      groupNumbers.set(oldNr, m.nr);
     }
   });
+  state.floorplan.items.forEach(item => {
+    const newNr = groupNumbers.get(String(item.group));
+    if (newNr !== undefined) item.group = newNr;
+  });
+  const activeGroup = groupNumbers.get(String(state.floorplan.activeGroup));
+  if (activeGroup !== undefined) state.floorplan.activeGroup = activeGroup;
   renderAll();
 }
 
