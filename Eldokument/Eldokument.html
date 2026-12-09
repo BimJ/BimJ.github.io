@@ -796,13 +796,13 @@ const HALF_GRID_PX = 10;
 
 // Symbols that magnetically snap flush against the inside face of walls
 const WALL_MOUNTED_SYMS = new Set([
-  'board', 'socket1', 'socket2', 'perilex',
+  'board', 'socket1', 'socket2', 'socket_protected', 'perilex',
   'switch1', 'switch_crown', 'switch_stair', 'switch_double_stair',
   'switch_cross', 'dimmer', 'data'
 ]);
 const WALL_ALIGNED_SYMS = new Set(['board', 'data']);
 // Socket glyphs use the opposite local axis from the other wall-mounted symbols.
-const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'perilex']);
+const WALL_SOCKET_SYMS = new Set(['socket1', 'socket2', 'socket_protected', 'perilex']);
 
 let state = {
   activeView: 'singleline',
@@ -1443,16 +1443,17 @@ function renderFloorplan(container) {
 
   const elTools = [
     { id: 'sym:board', label: 'Elcentral' },
-    { id: 'sym:socket1', label: '1-vägs jordat', shortLabel: '1-vägs uttag' },
-    { id: 'sym:socket2', label: '2-vägs jordat', shortLabel: '2-vägs uttag' },
+    { id: 'sym:socket1', label: 'Jordat uttag' },
+    { id: 'sym:socket2', label: 'Jordat multipelt uttag (två)' },
+    { id: 'sym:socket_protected', label: 'Jordat och petskyddat uttag' },
     { id: 'sym:perilex', label: '3-fas/Perilex' },
-    { id: 'sym:switch1', label: 'Brytare 1-pol' },
-    { id: 'sym:switch_crown', label: 'Kronströmställare', shortLabel: 'Kronbrytare' },
-    { id: 'sym:switch_stair', label: 'Trappomkopplare', shortLabel: 'Trappbrytare' },
-    { id: 'sym:switch_double_stair', label: 'Dubbel trappomkopplare', shortLabel: 'Dubbel trapp' },
-    { id: 'sym:switch_cross', label: 'Korsomkopplare', shortLabel: 'Korsbrytare' },
+    { id: 'sym:switch1', label: 'Enpolig strömställare' },
+    { id: 'sym:switch_crown', label: 'Kronströmställare' },
+    { id: 'sym:switch_stair', label: 'Trappomkopplare' },
+    { id: 'sym:switch_double_stair', label: 'Dubbel trappomkopplare' },
+    { id: 'sym:switch_cross', label: 'Korsomkopplare' },
     { id: 'sym:dimmer', label: 'Dimmer' },
-    { id: 'sym:light', label: 'Takarmatur' },
+    { id: 'sym:light', label: 'Lamputtag' },
     { id: 'sym:heat', label: 'Golvvärme' },
     { id: 'sym:data', label: 'Data/RJ45' },
     { id: 'sym:smoke', label: 'Brandvarnare' }
@@ -2473,7 +2474,7 @@ function drawFloorplan() {
   ctx.fillText(`${rulerMeters} m (1 ruta = ${String(mpg).replace('.', ',')} m)`, rx, ry - 1);
 }
 
-function drawSwitchSymbol(ctx, arms, doubledArm = null) {
+function drawSwitchSymbol(ctx, arms) {
   const armPoints = {
     nw: [[-3.5, -3.5], [-12, -12], [-16, -8]],
     ne: [[3.5, -3.5], [12, -12], [16, -8]],
@@ -2492,15 +2493,43 @@ function drawSwitchSymbol(ctx, arms, doubledArm = null) {
     ctx.lineTo(end[0], end[1]);
     ctx.stroke();
   });
+}
 
-  if (doubledArm) {
-    const [start, bend] = armPoints[doubledArm];
-    const offset = doubledArm === 'sw' || doubledArm === 'ne' ? 3 : -3;
-    ctx.beginPath();
-    ctx.moveTo(start[0] + offset, start[1]);
-    ctx.lineTo(bend[0] + offset, bend[1]);
-    ctx.stroke();
-  }
+function drawDoubleStairSwitchSymbol(ctx) {
+  const directions = [
+    [Math.SQRT1_2, -Math.SQRT1_2],
+    [-Math.SQRT1_2, Math.SQRT1_2]
+  ];
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  directions.forEach(([dx, dy]) => {
+    ctx.moveTo(dx * 5, dy * 5);
+    ctx.lineTo(dx * 16, dy * 16);
+    [12, 15].forEach(distance => {
+      const x = dx * distance;
+      const y = dy * distance;
+      const nx = -dy * 2.5;
+      const ny = dx * 2.5;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + nx * 2, y + ny * 2);
+    });
+  });
+  ctx.stroke();
+}
+
+function drawGroundedSocket(ctx, contacts = [0]) {
+  ctx.beginPath();
+  ctx.arc(0, 8, 8, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-8, 8); ctx.lineTo(-8, 12); ctx.lineTo(-12, 12);
+  ctx.moveTo(8, 8); ctx.lineTo(8, 12); ctx.lineTo(12, 12);
+  contacts.forEach(x => {
+    ctx.moveTo(x, 0); ctx.lineTo(x, -8);
+  });
+  ctx.moveTo(-12, 0); ctx.lineTo(12, 0);
+  ctx.stroke();
 }
 
 function drawIecSymbol(ctx, item) {
@@ -2547,44 +2576,18 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-10, 3); ctx.lineTo(10, 3);
     ctx.stroke();
   } else if (sym === 'socket1') {
-    ctx.beginPath();
-    ctx.moveTo(-8, 9);
-    ctx.lineTo(8, 9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 9, 8, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, 1); ctx.lineTo(0, -6);
-    ctx.moveTo(-5, -6); ctx.lineTo(5, -6);
-    ctx.stroke();
+    drawGroundedSocket(ctx);
   } else if (sym === 'socket2') {
+    drawGroundedSocket(ctx);
+    ctx.font = '9px Arial';
+    ctx.fillText('2', 3, -2);
+  } else if (sym === 'socket_protected') {
+    drawGroundedSocket(ctx);
     ctx.beginPath();
-    ctx.moveTo(-9, 9);
-    ctx.lineTo(9, 9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 9, 9, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-3.5, 0.5); ctx.lineTo(-3.5, -6);
-    ctx.moveTo(3.5, 0.5); ctx.lineTo(3.5, -6);
-    ctx.moveTo(-7, -6); ctx.lineTo(7, -6);
+    ctx.moveTo(-5, 5); ctx.lineTo(5, 5);
     ctx.stroke();
   } else if (sym === 'perilex') {
-    ctx.beginPath();
-    ctx.moveTo(-9, 9);
-    ctx.lineTo(9, 9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 9, 9, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-4, 1); ctx.lineTo(-4, -6);
-    ctx.moveTo(0, 0); ctx.lineTo(0, -6);
-    ctx.moveTo(4, 1); ctx.lineTo(4, -6);
-    ctx.moveTo(-7, -6); ctx.lineTo(7, -6);
-    ctx.stroke();
+    drawGroundedSocket(ctx, [-4, 0, 4]);
   } else if (sym === 'switch1') {
     drawSwitchSymbol(ctx, ['ne']);
   } else if (sym === 'switch_crown') {
@@ -2592,7 +2595,7 @@ function drawIecSymbol(ctx, item) {
   } else if (sym === 'switch_stair') {
     drawSwitchSymbol(ctx, ['ne', 'sw']);
   } else if (sym === 'switch_double_stair') {
-    drawSwitchSymbol(ctx, ['ne', 'sw'], 'sw');
+    drawDoubleStairSwitchSymbol(ctx);
   } else if (sym === 'switch_cross') {
     drawSwitchSymbol(ctx, ['nw', 'ne', 'sw', 'se']);
   } else if (sym === 'dimmer') {
@@ -2608,9 +2611,9 @@ function drawIecSymbol(ctx, item) {
     ctx.stroke();
   } else if (sym === 'light') {
     ctx.beginPath();
-    ctx.arc(0, 0, 10, 0, Math.PI * 2);
-    ctx.moveTo(-7, -7); ctx.lineTo(7, 7);
-    ctx.moveTo(7, -7); ctx.lineTo(-7, 7);
+    ctx.moveTo(-12, 0); ctx.lineTo(-7, 0);
+    ctx.moveTo(-6, -6); ctx.lineTo(6, 6);
+    ctx.moveTo(-6, 6); ctx.lineTo(6, -6);
     ctx.stroke();
   } else if (sym === 'heat') {
     ctx.strokeRect(-10, -10, 20, 20);
