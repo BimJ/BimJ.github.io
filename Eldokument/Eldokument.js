@@ -413,6 +413,7 @@ function normalizeFloorplanLayers() {
       item.poe = item.poe === true;
     }
   });
+  if (state.floorplan.tool === 'pan') state.floorplan.tool = 'hand';
   if (!['hand', 'pan'].includes(state.floorplan.tool)) {
     const toolLayerId = getFloorplanToolLayerId(state.floorplan.tool);
     const toolLayer = getFloorplanLayer(toolLayerId);
@@ -1383,6 +1384,7 @@ let fpState = {
   backgroundSrc: null
 };
 let wireRouteSequence = 0;
+let floorplanDocumentMoveHandler = null;
 
 function getFloorplanView() {
   if (!state.floorplan.view || typeof state.floorplan.view !== 'object') {
@@ -1612,15 +1614,14 @@ function renderFloorplan(container) {
   const wallSnapOn = state.floorplan.wallSnap !== false;
   const interactionHint = isWireTool(state.floorplan.tool)
     ? 'Dra mellan hörn eller klicka för punkter • dubbelklicka eller klicka på senaste punkten för att avsluta • Esc avbryter'
-    : 'Dra med Panorera för att flytta ritningen • Rulla för zoom';
+    : 'Med Flytta / panorera: dra ett objekt för att flytta det, eller dra på tom yta för att panorera • Rulla för zoom';
 
   container.innerHTML = `
     <div class="floorplan-editor">
       <div class="plan-toolbar no-print">
         <div class="plan-toolbar-row">
           <span class="tool-group-label">Navigering:</span>
-          <button class="tool-btn ${state.floorplan.tool==='hand'?'active':''}" onclick="setPlanTool('hand')">🖐 Flytta</button>
-          <button class="tool-btn ${state.floorplan.tool==='pan'?'active':''}" onclick="setPlanTool('pan')">✋ Panorera</button>
+          <button class="tool-btn ${['hand', 'pan'].includes(state.floorplan.tool) ? 'active' : ''}" onclick="setPlanTool('hand')">🖐 Flytta / panorera</button>
           <button class="tool-btn" onclick="rotateSelected()" title="Rotera markerad dörr, fönster eller symbol 90° (Tangent R)">↻ Rotera 90°</button>
           <button class="tool-btn" onclick="mirrorSelectedDoor()" title="Spegla markerad dörr åt andra hållet (Tangent M)">↔ Spegla dörr</button>
           <button class="tool-btn" onclick="deleteSelected()" title="Ta bort markerat objekt (Delete)">🗑 Ta bort</button>
@@ -1824,8 +1825,9 @@ function setFloorplanLayerVisibility(layerId, visible) {
 }
 
 function setPlanTool(t) {
+  if (t === 'pan') t = 'hand';
   const layer = getFloorplanLayer(state.floorplan.activeLayerId);
-  if (!['hand', 'pan'].includes(t) &&
+  if (t !== 'hand' &&
       (!layer || !layer.visible || !layer.tools.some(tool => tool.id === t))) return;
   const currentPalette = document.querySelector('.symbol-palette');
   const paletteScrollTop = currentPalette ? currentPalette.scrollTop : 0;
@@ -2204,6 +2206,16 @@ function initFloorplanCanvas() {
   const snapFull = v => Math.round(v / GRID_PX) * GRID_PX;
   const snapHalf = v => Math.round(v / HALF_GRID_PX) * HALF_GRID_PX;
   wrap.style.cursor = ['hand', 'pan'].includes(state.floorplan.tool) ? 'grab' : 'crosshair';
+  const startPan = event => {
+    event.preventDefault();
+    const view = getFloorplanView();
+    fpState.panning = true;
+    fpState.panStartX = event.clientX;
+    fpState.panStartY = event.clientY;
+    fpState.panOffsetX = view.offsetX;
+    fpState.panOffsetY = view.offsetY;
+    wrap.style.cursor = 'grabbing';
+  };
   canvas.onwheel = e => {
     e.preventDefault();
     const rect = canvas.getBoundingClientRect();
@@ -2219,14 +2231,7 @@ function initFloorplanCanvas() {
   canvas.onmousedown = e => {
     const tool = state.floorplan.tool;
     if (tool === 'pan' || e.button === 1) {
-      e.preventDefault();
-      const view = getFloorplanView();
-      fpState.panning = true;
-      fpState.panStartX = e.clientX;
-      fpState.panStartY = e.clientY;
-      fpState.panOffsetX = view.offsetX;
-      fpState.panOffsetY = view.offsetY;
-      wrap.style.cursor = 'grabbing';
+      startPan(e);
       return;
     }
     if (e.button !== 0) return;
@@ -2262,10 +2267,14 @@ function initFloorplanCanvas() {
         wrap.style.cursor = 'grabbing';
         drawFloorplan();
         updateFloorplanInspector();
+        const inspector = document.getElementById('floorplanInspector');
+        if (inspector) inspector.style.pointerEvents = 'none';
       } else {
         fpState.selectedItem = null;
+        fpState.hoveredItem = null;
         drawFloorplan();
         updateFloorplanInspector();
+        startPan(e);
       }
       return;
     }
@@ -2423,7 +2432,7 @@ function initFloorplanCanvas() {
       const hit = hitTestFloorplan(rawX, rawY);
       const prevHover = fpState.hoveredItem;
       fpState.hoveredItem = hit ? hit.item : null;
-      wrap.style.cursor = hit ? 'grab' : 'default';
+      wrap.style.cursor = 'grab';
       if (prevHover !== fpState.hoveredItem) drawFloorplan();
       return;
     }
@@ -2536,6 +2545,8 @@ function initFloorplanCanvas() {
       fpState.dragging = false;
       fpState.origWireRoute = null;
       wrap.style.cursor = 'grab';
+      const inspector = document.getElementById('floorplanInspector');
+      if (inspector) inspector.style.pointerEvents = '';
       syncCableLengthsFromFloorplan();
       renderSidebar();
       drawFloorplan();
@@ -2561,15 +2572,39 @@ function initFloorplanCanvas() {
     fpState.currentFreehand = null;
     drawFloorplan();
   };
+
+  if (floorplanDocumentMoveHandler) {
+    document.removeEventListener('mousemove', floorplanDocumentMoveHandler);
+  }
+  floorplanDocumentMoveHandler = event => {
+    if ((fpState.dragging || fpState.panning) && !canvas.contains(event.target)) {
+      canvas.onmousemove(event);
+    }
+  };
+  document.addEventListener('mousemove', floorplanDocumentMoveHandler);
 }
 
 document.addEventListener('mouseup', event => {
   const canvas = document.getElementById('planCanvas');
   if (fpState.wireDragging) completeWireDrag(canvas, event);
-  if (!fpState.panning) return;
-  fpState.panning = false;
-  const wrap = document.getElementById('planWrap');
-  if (wrap) wrap.style.cursor = ['hand', 'pan'].includes(state.floorplan.tool) ? 'grab' : 'crosshair';
+  if (fpState.panning) {
+    fpState.panning = false;
+    const wrap = document.getElementById('planWrap');
+    if (wrap) wrap.style.cursor = ['hand', 'pan'].includes(state.floorplan.tool) ? 'grab' : 'crosshair';
+    return;
+  }
+  if (fpState.dragging && state.floorplan.tool === 'hand') {
+    fpState.dragging = false;
+    fpState.origWireRoute = null;
+    const wrap = document.getElementById('planWrap');
+    if (wrap) wrap.style.cursor = 'grab';
+    const inspector = document.getElementById('floorplanInspector');
+    if (inspector) inspector.style.pointerEvents = '';
+    syncCableLengthsFromFloorplan();
+    renderSidebar();
+    drawFloorplan();
+    updateFloorplanInspector();
+  }
 });
 
 document.addEventListener('keydown', e => {
