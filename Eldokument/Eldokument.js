@@ -53,6 +53,8 @@ const LOAD_WARNING_LIST_EXPANDED = {
 };
 const documentView = { zoom: 1, offsetX: 0, offsetY: 0 };
 let documentPan = null;
+const documentPointers = new Map();
+let documentPinch = null;
 
 // Symbols that magnetically snap flush against the inside face of walls
 const WALL_MOUNTED_SYMS = new Set([
@@ -2279,6 +2281,143 @@ function initFloorplanCanvas() {
     drawFloorplan();
   };
 
+  const floorplanPointers = new Map();
+  let floorplanPinch = null;
+
+  const makePointerMouseEvent = event => ({
+    button: 0,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    detail: 1,
+    preventDefault: () => event.preventDefault(),
+    target: canvas
+  });
+
+  canvas.onpointerdown = event => {
+    if (event.pointerType === 'mouse') return;
+    event.preventDefault();
+    canvas.setPointerCapture?.(event.pointerId);
+    floorplanPointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (floorplanPointers.size === 2) {
+      const points = Array.from(floorplanPointers.values());
+      floorplanPinch = {
+        distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+        centerX: (points[0].x + points[1].x) / 2,
+        centerY: (points[0].y + points[1].y) / 2
+      };
+      fpState.panning = false;
+      fpState.dragging = false;
+      fpState.wireDragging = false;
+      fpState.wireDragMoved = false;
+      wrap.style.cursor = 'grab';
+    } else if (floorplanPointers.size === 1) {
+      const synthetic = makePointerMouseEvent(event);
+      if (canvas.onmousedown) canvas.onmousedown(synthetic);
+    }
+  };
+
+  canvas.onpointermove = event => {
+    if (!floorplanPointers.has(event.pointerId)) return;
+    event.preventDefault();
+    floorplanPointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY
+    });
+
+    if (floorplanPointers.size >= 2 && floorplanPinch) {
+      const points = Array.from(floorplanPointers.values()).slice(0, 2);
+      const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+      const centerX = (points[0].x + points[1].x) / 2;
+      const centerY = (points[0].y + points[1].y) / 2;
+      const rect = canvas.getBoundingClientRect();
+      const view = getFloorplanView();
+      const factor = floorplanPinch.distance > 0 ? distance / floorplanPinch.distance : 1;
+
+      if (factor !== 1) {
+        zoomFloorplan(factor, centerX - rect.left, centerY - rect.top);
+      }
+      view.offsetX += centerX - floorplanPinch.centerX;
+      view.offsetY += centerY - floorplanPinch.centerY;
+      drawFloorplan();
+
+      floorplanPinch.distance = distance;
+      floorplanPinch.centerX = centerX;
+      floorplanPinch.centerY = centerY;
+      return;
+    }
+
+    if (canvas.onmousemove) {
+      canvas.onmousemove(makePointerMouseEvent(event));
+    }
+  };
+
+  const endFloorplanPointer = event => {
+    if (!floorplanPointers.has(event.pointerId)) return;
+    const pointerX = floorplanPointers.get(event.pointerId).x;
+    const pointerY = floorplanPointers.get(event.pointerId).y;
+    floorplanPointers.delete(event.pointerId);
+    if (canvas.hasPointerCapture?.(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+
+    if (floorplanPinch) {
+      if (floorplanPointers.size < 2) floorplanPinch = null;
+      return;
+    }
+
+    const tool = state.floorplan.tool;
+    const synthetic = makePointerMouseEvent({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      preventDefault: () => event.preventDefault()
+    });
+
+    if (isWireTool(tool) && fpState.wireDragging) {
+      const screenDistance = Math.hypot(event.clientX - fpState.wireDragStartScreenX, event.clientY - fpState.wireDragStartScreenY);
+      if (screenDistance < 3) {
+        const point = getCanvasPoint(canvas, synthetic);
+        const snappedPoint = {
+          x: snapHalf(point.x),
+          y: snapHalf(point.y)
+        };
+        if (!fpState.wireRoute) {
+          fpState.wireRoute = {
+            ...createWireRoute(
+              tool === 'wire' && getActiveElectricalGroup()
+                ? String(getActiveElectricalGroup().nr)
+                : '',
+              state.floorplan.activeLayerId,
+              [snappedPoint]
+            )
+          };
+          fpState.wirePreviewPoint = snappedPoint;
+          drawFloorplan();
+        } else {
+          addWireRoutePoint(snappedPoint, true);
+        }
+        fpState.wireDragging = false;
+        fpState.wireDragMoved = false;
+        fpState.wireDragStart = null;
+      } else if (canvas.onmouseup) {
+        canvas.onmouseup(synthetic);
+      }
+    } else if (canvas.onmouseup) {
+      canvas.onmouseup(synthetic);
+    }
+
+    if (floorplanPointers.size === 0) {
+      floorplanPinch = null;
+      wrap.style.cursor = ['hand', 'pan'].includes(tool) ? 'grab' : 'crosshair';
+    }
+  };
+
+  canvas.onpointerup = endFloorplanPointer;
+  canvas.onpointercancel = endFloorplanPointer;
+
   canvas.onmousedown = e => {
     const tool = state.floorplan.tool;
     if (tool === 'pan' || e.button === 1) {
@@ -3538,15 +3677,32 @@ if (window.ResizeObserver) {
   window.addEventListener('resize', updateDocumentView);
 }
 
-documentStage.addEventListener('mousedown', event => {
-  if (state.activeView === 'floorplan' || (event.button !== 0 && event.button !== 1)) return;
-  documentPan = {
-    startX: event.clientX,
-    startY: event.clientY,
-    offsetX: documentView.offsetX,
-    offsetY: documentView.offsetY
-  };
-  documentStage.classList.add('is-panning');
+documentStage.addEventListener('pointerdown', event => {
+  if (state.activeView === 'floorplan') return;
+  if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1) return;
+
+  documentPointers.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY
+  });
+  documentStage.setPointerCapture?.(event.pointerId);
+
+  if (documentPointers.size === 1) {
+    documentPan = {
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: documentView.offsetX,
+      offsetY: documentView.offsetY
+    };
+    documentStage.classList.add('is-panning');
+  } else if (documentPointers.size === 2) {
+    const points = Array.from(documentPointers.values());
+    documentPinch = {
+      distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+      centerX: (points[0].x + points[1].x) / 2,
+      centerY: (points[0].y + points[1].y) / 2
+    };
+  }
   event.preventDefault();
 });
 
@@ -3561,17 +3717,66 @@ documentStage.addEventListener('wheel', event => {
   );
 }, { passive: false });
 
-document.addEventListener('mousemove', event => {
-  if (!documentPan || state.activeView === 'floorplan') return;
-  documentView.offsetX = documentPan.offsetX + event.clientX - documentPan.startX;
-  documentView.offsetY = documentPan.offsetY + event.clientY - documentPan.startY;
-  updateDocumentView();
-});
+documentStage.addEventListener('pointermove', event => {
+  if (!documentPointers.has(event.pointerId) || state.activeView === 'floorplan') return;
 
-document.addEventListener('mouseup', () => {
-  documentPan = null;
-  documentStage.classList.remove('is-panning');
-});
+  documentPointers.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY
+  });
+
+  if (documentPointers.size === 1 && documentPan) {
+    documentView.offsetX = documentPan.offsetX + event.clientX - documentPan.startX;
+    documentView.offsetY = documentPan.offsetY + event.clientY - documentPan.startY;
+    updateDocumentView();
+  } else if (documentPointers.size >= 2 && documentPinch) {
+    const points = Array.from(documentPointers.values()).slice(0, 2);
+    const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+    const centerX = (points[0].x + points[1].x) / 2;
+    const centerY = (points[0].y + points[1].y) / 2;
+    const rect = documentStage.getBoundingClientRect();
+    const anchorX = centerX - rect.left;
+    const anchorY = centerY - rect.top;
+
+    if (documentPinch.distance > 0) {
+      zoomDocumentView(distance / documentPinch.distance, anchorX, anchorY);
+    }
+    documentView.offsetX += centerX - documentPinch.centerX;
+    documentView.offsetY += centerY - documentPinch.centerY;
+    updateDocumentView();
+
+    documentPinch.distance = distance;
+    documentPinch.centerX = centerX;
+    documentPinch.centerY = centerY;
+  }
+  event.preventDefault();
+}, { passive: false });
+
+const endDocumentPointer = event => {
+  if (!documentPointers.has(event.pointerId)) return;
+  documentPointers.delete(event.pointerId);
+  if (documentStage.hasPointerCapture?.(event.pointerId)) {
+    documentStage.releasePointerCapture(event.pointerId);
+  }
+
+  if (documentPointers.size === 1) {
+    const remaining = Array.from(documentPointers.values())[0];
+    documentPinch = null;
+    documentPan = {
+      startX: remaining.x,
+      startY: remaining.y,
+      offsetX: documentView.offsetX,
+      offsetY: documentView.offsetY
+    };
+  } else if (documentPointers.size === 0) {
+    documentPan = null;
+    documentPinch = null;
+    documentStage.classList.remove('is-panning');
+  }
+};
+
+documentStage.addEventListener('pointerup', endDocumentPointer);
+documentStage.addEventListener('pointercancel', endDocumentPointer);
 
 document.getElementById('documentZoomOut').onclick = () => zoomDocumentView(0.8);
 document.getElementById('documentZoomIn').onclick = () => zoomDocumentView(1.25);
