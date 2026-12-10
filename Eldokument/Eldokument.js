@@ -165,6 +165,7 @@ let state = {
     boardName: 'C1 — Elcentral',
     companyName: '',
     authorName: '',
+    sysVolt: 230,
     mainFuse: 20,
     zPre: 280, // mOhm
     ik3: 0.82, // kA
@@ -3593,6 +3594,18 @@ function isValidIk3(value) {
 
 function normalizeIk3Settings() {
   if (!state.meta || typeof state.meta !== 'object') state.meta = {};
+  state.meta.projName = typeof state.meta.projName === 'string' && state.meta.projName.trim()
+    ? state.meta.projName
+    : 'Nytt projekt';
+  state.meta.boardName = typeof state.meta.boardName === 'string' && state.meta.boardName.trim()
+    ? state.meta.boardName
+    : 'C1 — Elcentral';
+  state.meta.companyName = typeof state.meta.companyName === 'string' ? state.meta.companyName : '';
+  state.meta.authorName = typeof state.meta.authorName === 'string' ? state.meta.authorName : '';
+  state.meta.sysVolt = Number(state.meta.sysVolt) === 230 ? 230 : 230;
+  state.meta.mainFuse = [16, 20, 25, 35, 50, 63].includes(Number(state.meta.mainFuse))
+    ? Number(state.meta.mainFuse)
+    : 20;
   const savedZPre = Number(state.meta.zPre);
   state.meta.zPre = isValidZPre(savedZPre) ? savedZPre : 280;
   state.meta.ik3AutoSync = typeof state.meta.ik3AutoSync === 'boolean' ? state.meta.ik3AutoSync : true;
@@ -3624,11 +3637,27 @@ function setIk3AutoSync(enabled) {
   updateMetaReadouts();
 }
 
+function syncProjectForm() {
+  const projName = document.getElementById('projName');
+  const boardName = document.getElementById('boardName');
+  const companyName = document.getElementById('companyName');
+  const authorName = document.getElementById('authorName');
+  const sysVolt = document.getElementById('sysVolt');
+  const mainFuse = document.getElementById('mainFuse');
+  if (projName) projName.value = state.meta.projName;
+  if (boardName) boardName.value = state.meta.boardName;
+  if (companyName) companyName.value = state.meta.companyName;
+  if (authorName) authorName.value = state.meta.authorName;
+  if (sysVolt) sysVolt.value = String(state.meta.sysVolt);
+  if (mainFuse) mainFuse.value = String(state.meta.mainFuse);
+}
+
 function updateMeta(source) {
   state.meta.projName = document.getElementById('projName').value || 'Nytt projekt';
   state.meta.boardName = document.getElementById('boardName').value || 'C1 — Elcentral';
   state.meta.companyName = document.getElementById('companyName').value;
   state.meta.authorName = document.getElementById('authorName').value;
+  state.meta.sysVolt = Number(document.getElementById('sysVolt').value) || 230;
   state.meta.mainFuse = Number(document.getElementById('mainFuse').value);
   const zPreInput = document.getElementById('zPre');
   const ik3Input = document.getElementById('ik3Display');
@@ -3811,10 +3840,11 @@ document.getElementById('sidebarToggle').onclick = event => {
 };
 
 document.getElementById('btnExportJson').onclick = () => {
+  updateMeta();
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${state.meta.boardName.replace(/[^a-z0-9]/gi, '_')}.json`;
+  a.download = `${state.meta.projName.replace(/[^a-z0-9]/gi, '_')}.json`;
   a.click();
 };
 
@@ -3841,6 +3871,8 @@ function renderAll() {
   normalizeCoincidenceSettings();
   normalizeIk3Settings();
   syncIk3Form();
+  syncProjectForm();
+  updateMetaReadouts();
   syncCableLengthsFromFloorplan();
   renderSidebar();
   renderView();
