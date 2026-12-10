@@ -1212,58 +1212,62 @@ function renderSingleLine(container) {
   const startX = 70;
   const totalW = getSingleLineWidth();
   const busY = 110;
+  const buildSvg = (modules, rowOffset = 0, printMode = false) => {
+    const rowWidth = printMode
+      ? Math.max(960, startX + modules.length * modWidth + 60)
+      : totalW;
+    let svg = `<svg width="${printMode ? '100%' : rowWidth}" height="470" viewBox="0 0 ${rowWidth} 470" xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:Arial,sans-serif;">`;
 
-  let svg = `<div><svg width="${totalW}" height="470" viewBox="0 0 ${totalW} 470" xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:Arial,sans-serif;">`;
+    svg += `
+      <text x="20" y="32" font-size="13" font-weight="bold" fill="#0f172a">INKOMMANDE MATNING: 400/230V 3N~ TN-S (${state.meta.mainFuse}A)</text>
+      <line x1="40" y1="50" x2="40" y2="${busY}" stroke="#0f172a" stroke-width="2.5"/>
+      <line x1="33" y1="72" x2="47" y2="82" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="33" y1="78" x2="47" y2="88" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="33" y1="84" x2="47" y2="94" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="40" y1="${busY}" x2="${rowWidth - 30}" y2="${busY}" stroke="#0f172a" stroke-width="3.5"/>
+    `;
 
-  svg += `
-    <text x="20" y="32" font-size="13" font-weight="bold" fill="#0f172a">INKOMMANDE MATNING: 400/230V 3N~ TN-S (${state.meta.mainFuse}A)</text>
-    <line x1="40" y1="50" x2="40" y2="${busY}" stroke="#0f172a" stroke-width="2.5"/>
-    <line x1="33" y1="72" x2="47" y2="82" stroke="#0f172a" stroke-width="1.5"/>
-    <line x1="33" y1="78" x2="47" y2="88" stroke="#0f172a" stroke-width="1.5"/>
-    <line x1="33" y1="84" x2="47" y2="94" stroke="#0f172a" stroke-width="1.5"/>
+    modules.forEach((m, i) => {
+      const x = startX + i * modWidth + 30;
+      svg += `<line x1="${x}" y1="${busY}" x2="${x}" y2="165" stroke="#0f172a" stroke-width="1.8"/>`;
+      svg += `<circle cx="${x}" cy="${busY}" r="3.5" fill="#0f172a"/>`;
+      svg += `<line x1="${x}" y1="165" x2="${x - 10}" y2="195" stroke="#0f172a" stroke-width="2"/>`;
+      if (m.type === 'MAIN') {
+        svg += `<circle cx="${x}" cy="165" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>`;
+      } else if (m.type === 'RCD' || m.type === 'RCBO') {
+        svg += `<rect x="${x - 14}" y="172" width="10" height="14" fill="none" stroke="#0f172a" stroke-width="1.2"/>`;
+        svg += `<text x="${x - 12}" y="182" font-size="8" font-weight="bold">ΔI</text>`;
+      } else {
+        svg += `<path d="M${x-6},175 L${x-2},175 L${x-2},183 L${x-6},183" fill="none" stroke="#0f172a" stroke-width="1.2"/>`;
+      }
+      svg += `<line x1="${x}" y1="195" x2="${x}" y2="285" stroke="#0f172a" stroke-width="1.8"/>`;
+      if (m.phase === '3-fas') {
+        svg += `<line x1="${x-6}" y1="225" x2="${x+6}" y2="233" stroke="#0f172a" stroke-width="1.3"/>`;
+        svg += `<line x1="${x-6}" y1="230" x2="${x+6}" y2="238" stroke="#0f172a" stroke-width="1.3"/>`;
+        svg += `<line x1="${x-6}" y1="235" x2="${x+6}" y2="243" stroke="#0f172a" stroke-width="1.3"/>`;
+      } else {
+        svg += `<line x1="${x-6}" y1="230" x2="${x+6}" y2="238" stroke="#0f172a" stroke-width="1.3"/>`;
+      }
+      svg += `<text x="${x + 8}" y="178" font-size="11" font-weight="bold" fill="#0f172a">${m.nr}</text>`;
+      svg += `<text x="${x + 8}" y="191" font-size="10" fill="#334155">${m.rating}A ${m.char !== '-' ? m.char : ''}</text>`;
+      svg += `<text x="${x + 8}" y="204" font-size="9" font-weight="bold" fill="#0284c7">${m.phase}</text>`;
+      svg += `<g transform="translate(${x - 4}, 295) rotate(90)"><text x="0" y="0" font-size="10" fill="#475569">${m.cable}</text></g>`;
+      svg += `<g transform="translate(${x + 10}, 295) rotate(90)"><text x="0" y="0" font-size="10" font-weight="bold" fill="#0f172a">${m.desc.slice(0, 26)}</text></g>`;
+    });
+    svg += `</svg>`;
+    return svg;
+  };
+
+  const printRows = [];
+  const printModulesPerRow = 8;
+  for (let i = 0; i < state.modules.length; i += printModulesPerRow) {
+    printRows.push(buildSvg(state.modules.slice(i, i + printModulesPerRow), i, true));
+  }
+
+  container.innerHTML = `
+    <div class="single-line-screen">${buildSvg(state.modules, 0, false)}</div>
+    <div class="single-line-print">${printRows.map(row => `<div class="single-line-print-row">${row}</div>`).join('')}</div>
   `;
-
-  svg += `<line x1="40" y1="${busY}" x2="${totalW - 30}" y2="${busY}" stroke="#0f172a" stroke-width="3.5"/>`;
-
-  state.modules.forEach((m, i) => {
-    const x = startX + i * modWidth + 30;
-    svg += `<line x1="${x}" y1="${busY}" x2="${x}" y2="165" stroke="#0f172a" stroke-width="1.8"/>`;
-    svg += `<circle cx="${x}" cy="${busY}" r="3.5" fill="#0f172a"/>`;
-
-    svg += `<line x1="${x}" y1="165" x2="${x - 10}" y2="195" stroke="#0f172a" stroke-width="2"/>`;
-    if (m.type === 'MAIN') {
-      svg += `<circle cx="${x}" cy="165" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>`;
-    } else if (m.type === 'RCD' || m.type === 'RCBO') {
-      svg += `<rect x="${x - 14}" y="172" width="10" height="14" fill="none" stroke="#0f172a" stroke-width="1.2"/>`;
-      svg += `<text x="${x - 12}" y="182" font-size="8" font-weight="bold">ΔI</text>`;
-    } else {
-      svg += `<path d="M${x-6},175 L${x-2},175 L${x-2},183 L${x-6},183" fill="none" stroke="#0f172a" stroke-width="1.2"/>`;
-    }
-
-    svg += `<line x1="${x}" y1="195" x2="${x}" y2="285" stroke="#0f172a" stroke-width="1.8"/>`;
-
-    if (m.phase === '3-fas') {
-      svg += `<line x1="${x-6}" y1="225" x2="${x+6}" y2="233" stroke="#0f172a" stroke-width="1.3"/>`;
-      svg += `<line x1="${x-6}" y1="230" x2="${x+6}" y2="238" stroke="#0f172a" stroke-width="1.3"/>`;
-      svg += `<line x1="${x-6}" y1="235" x2="${x+6}" y2="243" stroke="#0f172a" stroke-width="1.3"/>`;
-    } else {
-      svg += `<line x1="${x-6}" y1="230" x2="${x+6}" y2="238" stroke="#0f172a" stroke-width="1.3"/>`;
-    }
-
-    svg += `<text x="${x + 8}" y="178" font-size="11" font-weight="bold" fill="#0f172a">${m.nr}</text>`;
-    svg += `<text x="${x + 8}" y="191" font-size="10" fill="#334155">${m.rating}A ${m.char !== '-' ? m.char : ''}</text>`;
-    svg += `<text x="${x + 8}" y="204" font-size="9" font-weight="bold" fill="#0284c7">${m.phase}</text>`;
-
-    svg += `<g transform="translate(${x - 4}, 295) rotate(90)">
-      <text x="0" y="0" font-size="10" fill="#475569">${m.cable}</text>
-    </g>`;
-    svg += `<g transform="translate(${x + 10}, 295) rotate(90)">
-      <text x="0" y="0" font-size="10" font-weight="bold" fill="#0f172a">${m.desc.slice(0, 26)}</text>
-    </g>`;
-  });
-
-  svg += `</svg></div>`;
-  container.innerHTML = svg;
 }
 
 // 2. GROUP SCHEDULE (GRUPPFÖRTECKNING)

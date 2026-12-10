@@ -923,6 +923,9 @@
     font-weight: 600;
     flex: 0 0 auto;
   }
+  .single-line-print {
+    display: none;
+  }
   .print-load-warnings { display: none; }
 
   @media (max-width: 760px) {
@@ -932,6 +935,19 @@
   /* Print Styles */
   @media print {
     body { background: #fff; height: auto; overflow: visible; }
+    .single-line-screen { display: none !important; }
+    .single-line-print { display: block !important; width: 100%; }
+    .single-line-print-row {
+      width: 100%;
+      margin: 0 0 8px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .single-line-print-row svg {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 470px;
+    }
     header, aside.sidebar, .sidebar-toggle, .plan-toolbar, .no-print { display: none !important; }
     main.viewport { padding: 0; background: #fff; overflow: visible; }
     main.viewport.document-navigation-mode { overflow: visible; }
