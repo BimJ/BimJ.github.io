@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>El-Dokument — Elprojektering & Centraldokumentation</title>
 <link rel="stylesheet" href="Eldokument.css" />
+<style id="dynamicPrintPageStyle"></style>
 </head>
 <body>
 
@@ -154,6 +155,8 @@
       <div class="sheet" id="sheetContainer">
         <div id="viewContent"></div>
 
+        <div id="printLoadWarnings" class="print-load-warnings" aria-label="Belastningskontroll för utskrift"></div>
+
         <!-- Standard Title Block -->
         <div class="title-block">
           <div class="tb-cell"><span class="tb-label">Anläggning / Objekt</span><span class="tb-val" id="tbProj">Nytt projekt</span></div>
@@ -165,7 +168,6 @@
           <div class="tb-cell"><span class="tb-label">Standard</span><span class="tb-val">SS 436 40 00</span></div>
           <div class="tb-cell"><span class="tb-label">Dokumenttyp</span><span class="tb-val" id="tbDocType">Enlinjeschema</span></div>
         </div>
-        <div id="printLoadWarnings" class="print-load-warnings" aria-label="Belastningskontroll för utskrift"></div>
       </div>
     </div>
   </main>

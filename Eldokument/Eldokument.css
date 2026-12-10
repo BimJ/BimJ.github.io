@@ -944,20 +944,28 @@
       top: auto !important;
     }
     .sheet { box-shadow: none; max-width: 100%; padding: 0; }
-    main.viewport.floorplan-mode .sheet { height: auto; min-height: 720px; }
+    main.viewport.floorplan-mode .sheet { height: auto; min-height: 0; }
     main.viewport.floorplan-mode #viewContent { display: block; }
     main.viewport.floorplan-mode .floorplan-editor { display: block; }
     main.viewport.floorplan-mode .floorplan-layout {
-      height: 450px;
-      min-height: 450px;
+      height: 420px;
+      min-height: 420px;
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "canvas";
     }
-    main.viewport.floorplan-mode .title-block { display: grid; }
+    main.viewport.floorplan-mode .title-block {
+      display: grid !important;
+      width: 100%;
+      margin-top: 2px;
+      break-inside: avoid;
+    }
+    main.viewport.floorplan-mode .plan-footer-bar > span:last-child {
+      display: none !important;
+    }
     main.viewport.floorplan-mode .print-load-warnings {
       display: block !important;
       width: 100%;
-      margin-top: 6px;
+      margin: 2px 0 2px;
       padding: 5px 7px;
       border: 1px solid #94a3b8;
       border-radius: 3px;

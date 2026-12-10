@@ -1871,7 +1871,14 @@ function resizeFloorplanCanvas() {
 }
 
 window.addEventListener('resize', resizeFloorplanCanvas);
-window.addEventListener('beforeprint', resizeFloorplanCanvas);
+window.addEventListener('beforeprint', () => {
+  resizeFloorplanCanvas();
+  updatePrintLoadWarnings(calculateElectricalLoadStatus());
+  const printPageStyle = document.getElementById('dynamicPrintPageStyle');
+  if (printPageStyle) {
+    printPageStyle.textContent = '@page { margin: 8mm; }';
+  }
+});
 window.addEventListener('afterprint', resizeFloorplanCanvas);
 
 function toggleWallSnap() {
