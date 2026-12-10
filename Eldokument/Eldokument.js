@@ -49,6 +49,17 @@ const FLOORPLAN_PHASES = ['L1', 'L2', 'L3', '3-fas'];
 const GRID_PX = 20;
 const HALF_GRID_PX = 10;
 const FLOORPLAN_SYMBOL_SCALE = 0.5;
+const FLOORPLAN_LARGE_SYMBOLS = new Set([
+  'door', 'sliding_door', 'garage_door', 'patio_door', 'window', 'stair',
+  'washing_machine', 'tumble_dryer', 'dishwasher', 'stove',
+  'ceiling_light', 'spotlight', 'wall_light', 'emergency_light',
+  'smoke', 'thermostat', 'motion_sensor', 'twilight_relay',
+  'data', 'data_double', 'fiber', 'tv', 'patchpanel',
+  'network_switch', 'router', 'wifi_ap', 'rack'
+]);
+function getFloorplanSymbolScale(sym) {
+  return FLOORPLAN_LARGE_SYMBOLS.has(sym) ? 0.75 : FLOORPLAN_SYMBOL_SCALE;
+}
 const FLOORPLAN_SYMBOL_HIT_RADII = { door: 56, patio_door: 39, stair: 26 };
 const LOAD_WARNING_LIST_EXPANDED = {
   balanceLoadWarnings: false,
@@ -185,6 +196,7 @@ let state = {
     activeLayerId: 'building',
     layers: createFloorplanLayers(),
     activeGroup: '1',
+    showWallDimensions: true,
     dataCableName: 'Datakabel 1',
     dataCableType: 'cat6',
     dataCablePoe: false,
@@ -408,6 +420,7 @@ function normalizeFloorplanLayers() {
   state.floorplan.dataCablePoe = state.floorplan.dataCablePoe === true;
   state.floorplan.networkDevicePoe = state.floorplan.networkDevicePoe === true;
   state.floorplan.loadWarningsEnabled = state.floorplan.loadWarningsEnabled !== false;
+  state.floorplan.showWallDimensions = state.floorplan.showWallDimensions !== false;
   const globalCoincidenceFactor = Number(state.floorplan.globalCoincidenceFactor);
   state.floorplan.globalCoincidenceFactor = Number.isFinite(globalCoincidenceFactor)
     && globalCoincidenceFactor >= 0.1
@@ -1592,10 +1605,13 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
   const screenToWorld = 1 / getFloorplanView().zoom;
 
   if (DOOR_SYMS.has(sym) || sym === 'window') {
+    if (state.floorplan.wallSnap === false) {
+      return { x: rawX, y: rawY, rot: 0, snappedToWall: false };
+    }
     let bestWall = null;
     let bestDist = 24 * screenToWorld;
-    let projX = snapFull(rawX);
-    let projY = snapFull(rawY);
+    let projX = rawX;
+    let projY = rawY;
 
     state.floorplan.items.forEach(it => {
       if (it.kind !== 'wall' || !isFloorplanLayerVisible(getFloorplanItemLayerId(it))) return;
@@ -1606,8 +1622,8 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
         const l2 = (it.x2 - it.x1) ** 2 + (it.y2 - it.y1) ** 2 || 1;
         let t = ((rawX - it.x1) * (it.x2 - it.x1) + (rawY - it.y1) * (it.y2 - it.y1)) / l2;
         t = Math.max(0.05, Math.min(0.95, t));
-        projX = snapFull(it.x1 + t * (it.x2 - it.x1));
-        projY = snapFull(it.y1 + t * (it.y2 - it.y1));
+        projX = it.x1 + t * (it.x2 - it.x1);
+        projY = it.y1 + t * (it.y2 - it.y1);
       }
     });
 
@@ -1652,7 +1668,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
         ny = -ny;
       }
 
-      const wallOffset = (sym === 'board' ? 11 : 12) * FLOORPLAN_SYMBOL_SCALE;
+      const wallOffset = (sym === 'board' ? 11 : 12) * getFloorplanSymbolScale(sym);
       const x = Math.round(closestPt.cx + nx * wallOffset);
       const y = Math.round(closestPt.cy + ny * wallOffset);
       let rot;
@@ -1670,7 +1686,7 @@ function getAlignedSymbolPlacement(sym, rawX, rawY) {
     }
   }
 
-  return { x: snapHalf(rawX), y: snapHalf(rawY), rot: 0, snappedToWall: false };
+  return { x: rawX, y: rawY, rot: 0, snappedToWall: false };
 }
 
 function renderFloorplan(container) {
@@ -1702,6 +1718,7 @@ function renderFloorplan(container) {
         <div class="plan-toolbar-row">
           <span class="tool-group-label">Navigering:</span>
           <button class="tool-btn ${['hand', 'pan'].includes(state.floorplan.tool) ? 'active' : ''}" onclick="setPlanTool('hand')">🖐 Flytta / panorera</button>
+          <button class="tool-btn ${state.floorplan.showWallDimensions !== false ? 'active' : ''}" onclick="toggleWallDimensions()" title="Visa eller dölj mått för väggar och stomme">📏 Väggmått: ${state.floorplan.showWallDimensions !== false ? 'Visa' : 'Dölj'}</button>
           <button class="tool-btn" onclick="rotateSelected()" title="Rotera markerad dörr, fönster eller symbol 90° (Tangent R)">↻ Rotera 90°</button>
           <button class="tool-btn" onclick="mirrorSelectedDoor()" title="Spegla markerad dörr åt andra hållet (Tangent M)">↔ Spegla dörr</button>
           <button class="tool-btn" onclick="deleteSelected()" title="Ta bort markerat objekt (Delete)">🗑 Ta bort</button>
@@ -1747,7 +1764,7 @@ function renderFloorplan(container) {
               ${[70, 80, 90].map(percent => `<option value="${percent}" ${state.floorplan.loadWarningThreshold === percent ? 'selected' : ''}>${percent}%</option>`).join('')}
             </select>
           </label>
-          <button class="tool-btn ${wallSnapOn ? 'active' : ''}" onclick="toggleWallSnap()" title="Snäpper automatiskt vägguttag, brytare och elcentral dikt an mot väggens insida">
+          <button class="tool-btn ${wallSnapOn ? 'active' : ''}" onclick="toggleWallSnap()"           title="Snäpper enbart väggmonterade symboler mot väggens insida. Vägg, kabel och övriga symboler läggs fritt.">
             🧲 Väggmagnet: ${wallSnapOn ? 'PÅ' : 'AV'}
           </button>
           <select onchange="setPlanScale(Number(this.value))" style="background:#1e293b;color:#38bdf8;border:1px solid #475569;padding:3px 6px;border-radius:4px;font-weight:600;">
@@ -1843,6 +1860,12 @@ window.addEventListener('afterprint', resizeFloorplanCanvas);
 
 function toggleWallSnap() {
   state.floorplan.wallSnap = !(state.floorplan.wallSnap !== false);
+  renderView();
+}
+
+function toggleWallDimensions() {
+  if (!state.floorplan || typeof state.floorplan !== 'object') state.floorplan = {};
+  state.floorplan.showWallDimensions = state.floorplan.showWallDimensions === false;
   renderView();
 }
 
@@ -2235,7 +2258,7 @@ function hitTestFloorplan(rawX, rawY) {
     if (!isFloorplanLayerVisible(getFloorplanItemLayerId(it))) continue;
     if (it.kind === 'sym') {
       const baseRadius = FLOORPLAN_SYMBOL_HIT_RADII[it.sym] || 22;
-      if (Math.hypot(rawX - it.x, rawY - it.y) <= baseRadius * FLOORPLAN_SYMBOL_SCALE * tolerance) {
+      if (Math.hypot(rawX - it.x, rawY - it.y) <= baseRadius * getFloorplanSymbolScale(it.sym) * tolerance) {
         return { item: it, mode: 'point' };
       }
     } else if (it.kind === 'text') {
@@ -2838,22 +2861,26 @@ document.addEventListener('keydown', e => {
 });
 
 function drawWallDimensionLabel(ctx, x1, y1, x2, y2, labelText, color = '#0f172a') {
+  const view = getFloorplanView();
+  const zoom = view.zoom || 1;
   const mx = (x1 + x2) / 2;
   const my = (y1 + y2) / 2;
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len * 13;
-  const ny = dx / len * 13;
+  const nx = -dy / len * (13 / zoom);
+  const ny = dx / len * (13 / zoom);
 
   ctx.save();
-  ctx.font = 'bold 11px Arial';
-  const w = ctx.measureText(labelText).width + 8;
+  ctx.font = `bold ${11 / zoom}px Arial`;
+  const w = ctx.measureText(labelText).width + (8 / zoom);
+  const h = 15 / zoom;
+  const yOffset = 8 / zoom;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.fillRect(mx + nx - w / 2, my + ny - 8, w, 15);
+  ctx.fillRect(mx + nx - w / 2, my + ny - yOffset, w, h);
   ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(mx + nx - w / 2, my + ny - 8, w, 15);
+  ctx.lineWidth = 1 / zoom;
+  ctx.strokeRect(mx + nx - w / 2, my + ny - yOffset, w, h);
 
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
@@ -3097,7 +3124,7 @@ function drawFloorplan() {
       }
 
       const lenPx = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
-      if (lenPx > 0) {
+      if (lenPx > 0 && state.floorplan.showWallDimensions !== false) {
         drawWallDimensionLabel(ctx, item.x1, item.y1, item.x2, item.y2, formatWallMeters(lenPx), isHighlighted ? '#0284c7' : '#334155');
       }
     } else if (item.kind === 'wire') {
@@ -3176,7 +3203,7 @@ function drawFloorplan() {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(item.x, item.y, 20 * FLOORPLAN_SYMBOL_SCALE, 0, Math.PI * 2);
+      ctx.arc(item.x, item.y, 20 * getFloorplanSymbolScale(item.sym), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -3192,7 +3219,7 @@ function drawFloorplan() {
       ctx.strokeStyle = '#22c55e';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(fpState.previewSym.x, fpState.previewSym.y, 17 * FLOORPLAN_SYMBOL_SCALE, 0, Math.PI * 2);
+      ctx.arc(fpState.previewSym.x, fpState.previewSym.y, 17 * getFloorplanSymbolScale(fpState.previewSym.sym), 0, Math.PI * 2);
       ctx.stroke();
     }
     drawIecSymbol(ctx, fpState.previewSym);
@@ -3289,11 +3316,50 @@ function drawIecSymbol(ctx, item) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((rot * Math.PI) / 180);
-  ctx.scale(FLOORPLAN_SYMBOL_SCALE, FLOORPLAN_SYMBOL_SCALE);
+  ctx.scale(getFloorplanSymbolScale(sym), getFloorplanSymbolScale(sym));
 
   ctx.strokeStyle = '#0f172a';
   ctx.fillStyle = '#0f172a';
   ctx.lineWidth = 2;
+
+  const uprightLabels = {
+    socket2: [{ text: '2', x: 3, y: -2, size: 10 }],
+    outdoor_socket: [{ text: 'IP44', x: 0, y: 18, size: 9 }],
+    stove: [{ text: 'SPIS', x: 0, y: 19, size: 9 }],
+    washing_machine: [{ text: 'TM', x: 0, y: 2, size: 14 }],
+    tumble_dryer: [{ text: 'TT', x: 0, y: 2, size: 14 }],
+    dishwasher: [{ text: 'DM', x: 0, y: 2, size: 14 }],
+    emergency_light: [{ text: 'N', x: 0, y: 20, size: 9 }],
+    thermostat: [{ text: 'T', x: 0, y: 9, size: 9 }],
+    motion_sensor: [{ text: 'PIR', x: 0, y: 18, size: 9 }],
+    sub_board: [{ text: 'UC', x: 0, y: 3, size: 10 }],
+    main_switch: [{ text: 'HB', x: 0, y: 19, size: 9 }],
+    rcd: [{ text: 'JFB', x: 0, y: 3, size: 9 }],
+    data: [{ text: 'RJ45', x: 0, y: 4, size: 10 }],
+    data_double: [{ text: 'RJ45', x: -7, y: 1, size: 8 }, { text: 'RJ45', x: 7, y: 1, size: 8 }],
+    tv: [{ text: 'TV', x: 0, y: 3, size: 9 }],
+    fiber: [{ text: 'FO', x: 0, y: 3, size: 10 }],
+    network_switch: [{ text: 'SW', x: 0, y: -3, size: 9 }],
+    router: [{ text: 'GW', x: 0, y: 3, size: 9 }],
+    wifi_ap: [{ text: 'AP', x: 0, y: 18, size: 9 }],
+    smoke: [{ text: 'BV', x: 0, y: 3, size: 10 }]
+  }[sym];
+  if (uprightLabels) {
+    uprightLabels.forEach(label => {
+    ctx.save();
+    ctx.rotate((-rot * Math.PI) / 180);
+      ctx.font = `bold ${label.size}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+      ctx.strokeText(label.text, label.x, label.y);
+    ctx.fillStyle = '#0f172a';
+      ctx.fillText(label.text, label.x, label.y);
+    ctx.restore();
+    });
+  }
 
   if (sym === 'door') {
     if (item.mirrored) ctx.scale(-1, 1);
@@ -3376,8 +3442,6 @@ function drawIecSymbol(ctx, item) {
     drawGroundedSocket(ctx);
   } else if (sym === 'socket2') {
     drawGroundedSocket(ctx);
-    ctx.font = '9px Arial';
-    ctx.fillText('2', 3, -2);
   } else if (sym === 'socket_protected') {
     drawGroundedSocket(ctx);
     ctx.beginPath();
@@ -3387,9 +3451,6 @@ function drawIecSymbol(ctx, item) {
     drawGroundedSocket(ctx, [-4, 0, 4]);
   } else if (sym === 'outdoor_socket') {
     drawGroundedSocket(ctx);
-    ctx.font = 'bold 6px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('IP44', 0, 18);
   } else if (sym === 'stove') {
     ctx.strokeRect(-11, -11, 22, 22);
     ctx.beginPath();
@@ -3397,40 +3458,12 @@ function drawIecSymbol(ctx, item) {
       ctx.moveTo(xPos, -6); ctx.lineTo(xPos, 6);
     });
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('SPIS', 0, 19);
   } else if (sym === 'washing_machine') {
     ctx.strokeRect(-12, -12, 24, 24);
-    ctx.beginPath();
-    ctx.arc(0, 3, 7, 0, Math.PI * 2);
-    ctx.moveTo(-8, -8); ctx.lineTo(-3, -8);
-    ctx.moveTo(4, -8); ctx.lineTo(7, -8);
-    ctx.stroke();
-    ctx.font = 'bold 6px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('TM', 0, 19);
   } else if (sym === 'tumble_dryer') {
     ctx.strokeRect(-12, -12, 24, 24);
-    ctx.beginPath();
-    ctx.arc(0, 3, 7, 0, Math.PI * 2);
-    ctx.moveTo(-8, -8); ctx.lineTo(-4, -8);
-    ctx.moveTo(4, -8); ctx.lineTo(8, -8);
-    ctx.moveTo(-4, 3); ctx.quadraticCurveTo(0, -1, 4, 3);
-    ctx.stroke();
-    ctx.font = 'bold 6px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('TT', 0, 19);
   } else if (sym === 'dishwasher') {
     ctx.strokeRect(-12, -12, 24, 24);
-    ctx.beginPath();
-    ctx.moveTo(-12, -5); ctx.lineTo(12, -5);
-    ctx.moveTo(-7, 0); ctx.quadraticCurveTo(0, 5, 7, 0);
-    ctx.moveTo(-7, 7); ctx.lineTo(7, 7);
-    ctx.stroke();
-    ctx.font = 'bold 6px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('DM', 0, 19);
   } else if (sym === 'switch1') {
     drawSwitchSymbol(ctx, ['ne']);
   } else if (sym === 'switch_crown') {
@@ -3482,9 +3515,6 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-8, 0); ctx.lineTo(7, 0);
     ctx.lineTo(3, -4); ctx.moveTo(7, 0); ctx.lineTo(3, 4);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('N', 0, 20);
   } else if (sym === 'heat') {
     ctx.strokeRect(-10, -10, 20, 20);
     ctx.beginPath();
@@ -3498,9 +3528,6 @@ function drawIecSymbol(ctx, item) {
     ctx.arc(0, -2, 5, Math.PI, Math.PI * 2);
     ctx.moveTo(0, -2); ctx.lineTo(3, -6);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('T', 0, 9);
   } else if (sym === 'motion_sensor') {
     ctx.beginPath();
     ctx.arc(0, 0, 5, -Math.PI * 0.75, Math.PI * 0.75);
@@ -3509,9 +3536,6 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-10, 0); ctx.lineTo(-16, 0);
     ctx.moveTo(10, 0); ctx.lineTo(16, 0);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('PIR', 0, 18);
   } else if (sym === 'twilight_relay') {
     ctx.strokeRect(-12, -10, 24, 20);
     ctx.beginPath();
@@ -3523,9 +3547,6 @@ function drawIecSymbol(ctx, item) {
     ctx.stroke();
   } else if (sym === 'sub_board') {
     ctx.strokeRect(-16, -11, 32, 22);
-    ctx.font = 'bold 8px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('UC', 0, 3);
     ctx.beginPath();
     ctx.moveTo(-11, -7); ctx.lineTo(11, -7);
     ctx.stroke();
@@ -3534,44 +3555,25 @@ function drawIecSymbol(ctx, item) {
     ctx.arc(0, 0, 11, 0, Math.PI * 2);
     ctx.moveTo(0, 5); ctx.lineTo(0, -7);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('HB', 0, 19);
   } else if (sym === 'rcd') {
     ctx.strokeRect(-16, -10, 32, 20);
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('JFB', 0, 3);
     ctx.beginPath();
     ctx.arc(11, -5, 1.5, 0, Math.PI * 2);
     ctx.stroke();
   } else if (sym === 'data') {
     ctx.strokeRect(-10, -7, 20, 16);
-    ctx.font = 'bold 8px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('RJ45', 0, 4);
   } else if (sym === 'data_double') {
     ctx.strokeRect(-15, -10, 30, 20);
     ctx.strokeRect(-11, -5, 8, 10);
     ctx.strokeRect(3, -5, 8, 10);
-    ctx.font = 'bold 5px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('RJ45', -7, 1);
-    ctx.fillText('RJ45', 7, 1);
   } else if (sym === 'tv') {
     ctx.beginPath();
     ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('TV', 0, 3);
   } else if (sym === 'fiber') {
     ctx.beginPath();
     ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = 'bold 8px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('FO', 0, 3);
   } else if (sym === 'patchpanel') {
     ctx.strokeRect(-16, -8, 32, 16);
     ctx.beginPath();
@@ -3579,9 +3581,6 @@ function drawIecSymbol(ctx, item) {
     ctx.stroke();
   } else if (sym === 'network_switch') {
     ctx.strokeRect(-17, -11, 34, 22);
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('SW', 0, -3);
     ctx.beginPath();
     [-11, -5, 1, 7, 13].forEach(xPos => ctx.arc(xPos, 5, 1.3, 0, Math.PI * 2));
     ctx.stroke();
@@ -3591,18 +3590,12 @@ function drawIecSymbol(ctx, item) {
     ctx.moveTo(-10, -9); ctx.lineTo(-13, -18);
     ctx.moveTo(10, -9); ctx.lineTo(13, -18);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('GW', 0, 3);
   } else if (sym === 'wifi_ap') {
     ctx.beginPath();
     ctx.arc(0, 4, 3, 0, Math.PI * 2);
     ctx.arc(0, 4, 9, Math.PI * 1.15, Math.PI * 1.85);
     ctx.arc(0, 4, 15, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
-    ctx.font = 'bold 7px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('AP', 0, 18);
   } else if (sym === 'rack') {
     ctx.strokeRect(-12, -19, 24, 38);
     [-12, -4, 4, 12].forEach(yPos => {
@@ -3615,9 +3608,6 @@ function drawIecSymbol(ctx, item) {
     ctx.beginPath();
     ctx.arc(0, 0, 9, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = 'bold 9px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('BV', 0, 3);
   }
 
   ctx.restore();
@@ -4214,7 +4204,15 @@ function loadDemoProject() {
   if (!window.confirm('Ladda demo-projektet?\n\nOm du har gjort ändringar i det aktuella projektet ersätter demon dem. Spara först ner en JSON-fil om du vill behålla ändringarna.')) {
     return;
   }
-  state = createDemoProject();
+  if (typeof DEMO_PROJECT !== 'object') {
+    alert('Demoprojektet kunde inte laddas eftersom demo-data saknas.');
+    return;
+  }
+  state = JSON.parse(JSON.stringify(DEMO_PROJECT));
+  normalizeFloorplanLayers();
+  normalizeModuleHierarchy();
+  normalizeCoincidenceSettings();
+  normalizeIk3Settings();
   fpState.wireRoute = null;
   fpState.wireDragging = false;
   fpState.wirePreviewPoint = null;
@@ -4224,7 +4222,7 @@ function loadDemoProject() {
     button.classList.toggle('active', button.dataset.view === 'floorplan');
   });
   renderAll();
-  if (typeof syncCableLengthsFromFloorplan === 'function') syncCableLengthsFromFloorplan();
+  syncCableLengthsFromFloorplan();
   renderAll();
   savedProjectSnapshot = serializeProjectState();
 }
