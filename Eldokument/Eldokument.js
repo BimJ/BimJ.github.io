@@ -28,6 +28,9 @@ const FLOORPLAN_LOAD_DEFAULTS = {
   perilex: { value: 11000, phase: '3-fas' },
   outdoor_socket: { value: 1000 },
   stove: { value: 11000, phase: '3-fas' },
+  washing_machine: { value: 2300 },
+  tumble_dryer: { value: 2500 },
+  dishwasher: { value: 1800 },
   light: { value: 50 },
   ceiling_light: { value: 30 },
   spotlight: { value: 10 },
@@ -61,7 +64,7 @@ const WALL_MOUNTED_SYMS = new Set([
   'board', 'socket1', 'socket2', 'socket_protected', 'perilex',
   'switch1', 'switch_crown', 'switch_stair', 'switch_double_stair',
   'switch_cross', 'dimmer', 'data', 'fiber', 'patchpanel',
-  'outdoor_socket', 'stove', 'wall_light', 'motion_sensor',
+  'outdoor_socket', 'stove', 'washing_machine', 'tumble_dryer', 'dishwasher', 'wall_light', 'motion_sensor',
   'twilight_relay', 'thermostat', 'sub_board', 'main_switch', 'rcd',
   'data_double', 'tv', 'network_switch', 'router', 'wifi_ap', 'rack'
 ]);
@@ -72,7 +75,7 @@ const WALL_ALIGNED_SYMS = new Set([
 // Socket glyphs use the opposite local axis from the other wall-mounted symbols.
 const WALL_SOCKET_SYMS = new Set([
   'socket1', 'socket2', 'socket_protected', 'perilex', 'fiber',
-  'outdoor_socket', 'stove', 'data_double', 'tv'
+  'outdoor_socket', 'stove', 'washing_machine', 'tumble_dryer', 'dishwasher', 'data_double', 'tv'
 ]);
 const POE_CAPABLE_SYMS = new Set(['network_switch', 'router', 'wifi_ap', 'rack']);
 const DOOR_SYMS = new Set(['door', 'sliding_door', 'garage_door', 'patio_door']);
@@ -110,6 +113,9 @@ const FLOORPLAN_LAYER_DEFINITIONS = [
       { id: 'sym:perilex', label: '3-fas/Perilex' },
       { id: 'sym:outdoor_socket', label: 'Utomhusuttag IP44' },
       { id: 'sym:stove', label: 'Spis-/ugnanslutning' },
+      { id: 'sym:washing_machine', label: 'Tvättmaskin' },
+      { id: 'sym:tumble_dryer', label: 'Torktumlare' },
+      { id: 'sym:dishwasher', label: 'Diskmaskin' },
       { id: 'sym:switch1', label: 'Enpolig strömställare' },
       { id: 'sym:switch_crown', label: 'Kronströmställare' },
       { id: 'sym:switch_stair', label: 'Trappomkopplare' },
@@ -193,6 +199,16 @@ let state = {
     items: []
   }
 };
+
+let savedProjectSnapshot = '';
+
+function serializeProjectState() {
+  return JSON.stringify(state, null, 2);
+}
+
+function hasUnsavedProjectChanges() {
+  return Boolean(savedProjectSnapshot) && serializeProjectState() !== savedProjectSnapshot;
+}
 
 function getFloorplanLayer(layerId) {
   return state.floorplan.layers.find(layer => layer.id === layerId) || null;
@@ -1156,13 +1172,19 @@ function renderView() {
 }
 
 // 1. SINGLE LINE DIAGRAM (SVG)
+function getSingleLineWidth() {
+  const modWidth = 92;
+  const startX = 70;
+  return Math.max(960, startX + state.modules.length * modWidth + 60);
+}
+
 function renderSingleLine(container) {
   const modWidth = 92;
   const startX = 70;
-  const totalW = Math.max(960, startX + state.modules.length * modWidth + 60);
+  const totalW = getSingleLineWidth();
   const busY = 110;
 
-  let svg = `<div style="overflow-x:auto;"><svg width="${totalW}" height="470" viewBox="0 0 ${totalW} 470" xmlns="http://www.w3.org/2000/svg" style="font-family:Arial,sans-serif;">`;
+  let svg = `<div><svg width="${totalW}" height="470" viewBox="0 0 ${totalW} 470" xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:Arial,sans-serif;">`;
 
   svg += `
     <text x="20" y="32" font-size="13" font-weight="bold" fill="#0f172a">INKOMMANDE MATNING: 400/230V 3N~ TN-S (${state.meta.mainFuse}A)</text>
@@ -1459,7 +1481,11 @@ function updateDocumentView() {
   const zoomLevel = document.getElementById('documentZoomLevel');
   if (!stage || !sheet || !zoomLevel) return;
   const baseWidth = Math.max(1, Math.min(1060, stage.clientWidth - 40));
-  sheet.style.width = `${baseWidth}px`;
+  const sheetWidth = state.activeView === 'singleline'
+    ? Math.max(baseWidth, getSingleLineWidth() + 48)
+    : baseWidth;
+  sheet.style.width = `${sheetWidth}px`;
+  sheet.style.maxWidth = state.activeView === 'singleline' ? 'none' : '1060px';
   sheet.style.zoom = String(documentView.zoom);
   sheet.style.top = `${20 / documentView.zoom}px`;
   sheet.style.transform = `translate(calc(-50% + ${documentView.offsetX / documentView.zoom}px), ${documentView.offsetY / documentView.zoom}px)`;
@@ -2836,6 +2862,143 @@ function drawWallDimensionLabel(ctx, x1, y1, x2, y2, labelText, color = '#0f172a
   ctx.restore();
 }
 
+function getWireSegmentKey(item) {
+  if (!item || item.kind !== 'wire') return null;
+  if (item.x1 === item.x2) {
+    const y1 = Math.min(item.y1, item.y2);
+    const y2 = Math.max(item.y1, item.y2);
+    return `v|${item.x1}|${y1}|${y2}`;
+  }
+  if (item.y1 === item.y2) {
+    const x1 = Math.min(item.x1, item.x2);
+    const x2 = Math.max(item.x1, item.x2);
+    return `h|${item.y1}|${x1}|${x2}`;
+  }
+  const a = `${item.x1},${item.y1}`;
+  const b = `${item.x2},${item.y2}`;
+  return `d|${[a, b].sort().join('|')}`;
+}
+
+function buildWireBundles(items) {
+  const bundles = [];
+  items.forEach(item => {
+    if (item.kind !== 'wire') return;
+    const isDataCable = getFloorplanItemLayerId(item) === 'tele-data';
+    let bundle = null;
+
+    if (item.x1 === item.x2) {
+      const lineX = item.x1;
+      const start = Math.min(item.y1, item.y2);
+      const end = Math.max(item.y1, item.y2);
+      bundle = bundles.find(candidate =>
+        candidate.isDataCable === isDataCable
+        && candidate.x1 === candidate.x2
+        && candidate.x1 === lineX
+        && start <= Math.max(candidate.y1, candidate.y2) + 1
+        && end >= Math.min(candidate.y1, candidate.y2) - 1
+      );
+      if (!bundle) {
+        bundle = { key: getWireSegmentKey(item), x1: lineX, y1: start, x2: lineX, y2: end, items: [], groups: new Set(), isDataCable };
+        bundles.push(bundle);
+      } else {
+        bundle.y1 = Math.min(bundle.y1, start);
+        bundle.y2 = Math.max(bundle.y2, end);
+      }
+    } else if (item.y1 === item.y2) {
+      const lineY = item.y1;
+      const start = Math.min(item.x1, item.x2);
+      const end = Math.max(item.x1, item.x2);
+      bundle = bundles.find(candidate =>
+        candidate.isDataCable === isDataCable
+        && candidate.y1 === candidate.y2
+        && candidate.y1 === lineY
+        && start <= Math.max(candidate.x1, candidate.x2) + 1
+        && end >= Math.min(candidate.x1, candidate.x2) - 1
+      );
+      if (!bundle) {
+        bundle = { key: getWireSegmentKey(item), x1: start, y1: lineY, x2: end, y2: lineY, items: [], groups: new Set(), isDataCable };
+        bundles.push(bundle);
+      } else {
+        bundle.x1 = Math.min(bundle.x1, start);
+        bundle.x2 = Math.max(bundle.x2, end);
+      }
+    } else {
+      const key = getWireSegmentKey(item);
+      bundle = bundles.find(candidate => candidate.key === key);
+      if (!bundle) {
+        bundle = { key, x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2, items: [], groups: new Set(), isDataCable };
+        bundles.push(bundle);
+      }
+    }
+    bundle.items.push(item);
+    if (item.group) bundle.groups.add(String(item.group));
+  });
+  return bundles;
+}
+
+function drawWireBundle(ctx, bundle, warnedDataCableItems, view) {
+  const uniqueItems = Array.from(new Map(bundle.items.map(item => [item.routeId || item, item])).values());
+  const count = uniqueItems.length;
+  const isDataCable = bundle.isDataCable;
+  const hasWarning = isDataCable && bundle.items.some(item => warnedDataCableItems.has(item));
+  const representative = bundle.items[0];
+  const isHighlighted = bundle.items.includes(fpState.hoveredItem) || bundle.items.includes(fpState.selectedItem);
+
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 6 / view.zoom;
+  ctx.beginPath();
+  ctx.moveTo(bundle.x1, bundle.y1);
+  ctx.lineTo(bundle.x2, bundle.y2);
+  ctx.stroke();
+
+  ctx.strokeStyle = isHighlighted ? '#f59e0b' : (hasWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7'));
+  ctx.lineWidth = (isHighlighted ? 3 : 2) / view.zoom;
+  ctx.setLineDash(isDataCable ? [3, 3] : [7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(bundle.x1, bundle.y1);
+  ctx.lineTo(bundle.x2, bundle.y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const mx = (bundle.x1 + bundle.x2) / 2;
+  const my = (bundle.y1 + bundle.y2) / 2;
+  const dx = bundle.x2 - bundle.x1;
+  const dy = bundle.y2 - bundle.y1;
+  const len = Math.hypot(dx, dy);
+  if (len <= 0) {
+    ctx.restore();
+    return;
+  }
+  const nx = -dy / len * 10;
+  const ny = dx / len * 10;
+
+  let label;
+  if (isDataCable) {
+    label = `${count > 1 ? `×${count} · ` : ''}${representative.dataCableName || 'Datakabel'} · ${getDataCablePreset(representative.dataCableType).label}${representative.dataCablePoe ? ' PoE' : ''}`;
+  } else {
+    const groups = Array.from(bundle.groups).sort((a, b) => Number(a) - Number(b));
+    label = count > 1
+      ? `×${count} · ${groups.length ? `Gr.${groups.join(',')}` : 'Elkabel'}`
+      : `Gr.${representative.group || '—'} · ${formatWallMeters(len)}`;
+  }
+
+  ctx.font = `bold ${10 / view.zoom}px Arial`;
+  const labelWidth = ctx.measureText(label).width + 8 / view.zoom;
+  const labelX = mx + nx;
+  const labelY = my + ny;
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.fillRect(labelX - labelWidth / 2, labelY - 8 / view.zoom, labelWidth, 16 / view.zoom);
+  ctx.strokeStyle = isDataCable ? '#99f6e4' : '#bae6fd';
+  ctx.lineWidth = 1 / view.zoom;
+  ctx.strokeRect(labelX - labelWidth / 2, labelY - 8 / view.zoom, labelWidth, 16 / view.zoom);
+  ctx.fillStyle = hasWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, labelX, labelY);
+  ctx.restore();
+}
+
 function drawFloorplan() {
   const canvas = document.getElementById('planCanvas');
   if (!canvas) return;
@@ -2905,6 +3068,16 @@ function drawFloorplan() {
     ctx.beginPath(); ctx.moveTo(worldLeft, y); ctx.lineTo(worldRight, y); ctx.stroke();
   }
 
+  const visibleWireBundles = buildWireBundles(
+    state.floorplan.items.filter(item =>
+      item.kind === 'wire'
+      && isFloorplanLayerVisible(getFloorplanItemLayerId(item))
+    )
+  );
+  visibleWireBundles.forEach(bundle => {
+    drawWireBundle(ctx, bundle, warnedDataCableItems, view);
+  });
+
   state.floorplan.items.forEach(item => {
     if (!isFloorplanLayerVisible(getFloorplanItemLayerId(item))) return;
     const isHighlighted = (item === fpState.hoveredItem || item === fpState.selectedItem);
@@ -2928,24 +3101,7 @@ function drawFloorplan() {
         drawWallDimensionLabel(ctx, item.x1, item.y1, item.x2, item.y2, formatWallMeters(lenPx), isHighlighted ? '#0284c7' : '#334155');
       }
     } else if (item.kind === 'wire') {
-      const isDataCable = getFloorplanItemLayerId(item) === 'tele-data';
-      const dataCableWarning = isDataCable && warnedDataCableItems.has(item);
-      ctx.strokeStyle = isHighlighted ? '#f59e0b' : (dataCableWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7'));
-      ctx.lineWidth = isHighlighted ? 2.6 : 1.8;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(item.x1, item.y1);
-      ctx.lineTo(item.x2, item.y2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      const lenPx = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
-      ctx.fillStyle = dataCableWarning ? '#b91c1c' : (isDataCable ? '#0f766e' : '#0284c7');
-      ctx.font = 'bold 10px Arial';
-      const label = isDataCable
-        ? `${item.dataCableName || 'Datakabel'} · ${getDataCablePreset(item.dataCableType).label}${item.dataCablePoe ? ' PoE' : ''} (${formatWallMeters(lenPx)})${dataCableWarning ? ' !' : ''}`
-        : `Gr.${item.group} (${formatWallMeters(lenPx)})`;
-      ctx.fillText(label, (item.x1 + item.x2) / 2 + 4, (item.y1 + item.y2) / 2 - 4);
+      // Wires are rendered as bundles above so shared routes stay readable.
     } else if (item.kind === 'freehand') {
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 2;
@@ -3244,6 +3400,37 @@ function drawIecSymbol(ctx, item) {
     ctx.font = 'bold 7px Arial';
     ctx.textAlign = 'center';
     ctx.fillText('SPIS', 0, 19);
+  } else if (sym === 'washing_machine') {
+    ctx.strokeRect(-12, -12, 24, 24);
+    ctx.beginPath();
+    ctx.arc(0, 3, 7, 0, Math.PI * 2);
+    ctx.moveTo(-8, -8); ctx.lineTo(-3, -8);
+    ctx.moveTo(4, -8); ctx.lineTo(7, -8);
+    ctx.stroke();
+    ctx.font = 'bold 6px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('TM', 0, 19);
+  } else if (sym === 'tumble_dryer') {
+    ctx.strokeRect(-12, -12, 24, 24);
+    ctx.beginPath();
+    ctx.arc(0, 3, 7, 0, Math.PI * 2);
+    ctx.moveTo(-8, -8); ctx.lineTo(-4, -8);
+    ctx.moveTo(4, -8); ctx.lineTo(8, -8);
+    ctx.moveTo(-4, 3); ctx.quadraticCurveTo(0, -1, 4, 3);
+    ctx.stroke();
+    ctx.font = 'bold 6px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('TT', 0, 19);
+  } else if (sym === 'dishwasher') {
+    ctx.strokeRect(-12, -12, 24, 24);
+    ctx.beginPath();
+    ctx.moveTo(-12, -5); ctx.lineTo(12, -5);
+    ctx.moveTo(-7, 0); ctx.quadraticCurveTo(0, 5, 7, 0);
+    ctx.moveTo(-7, 7); ctx.lineTo(7, 7);
+    ctx.stroke();
+    ctx.font = 'bold 6px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('DM', 0, 19);
   } else if (sym === 'switch1') {
     drawSwitchSymbol(ctx, ['ne']);
   } else if (sym === 'switch_crown') {
@@ -3839,12 +4026,218 @@ document.getElementById('sidebarToggle').onclick = event => {
   button.querySelector('span').textContent = collapsed ? '›' : '‹';
 };
 
+function createDemoProject() {
+  const wall = (x1, y1, x2, y2) => ({
+    kind: 'wall',
+    x1,
+    y1,
+    x2,
+    y2,
+    layerId: 'building',
+    group: ''
+  });
+  const text = (x, y, label) => ({
+    kind: 'text',
+    x,
+    y,
+    text: label,
+    layerId: 'building'
+  });
+  const sym = (symName, x, y, group, phase, extra = {}) => ({
+    kind: 'sym',
+    sym: symName,
+    x,
+    y,
+    rot: 0,
+    mirrored: false,
+    group,
+    phase,
+    loadUnit: 'W',
+    loadValue: FLOORPLAN_LOAD_DEFAULTS[symName]?.value || 0,
+    layerId: extra.layerId || 'power',
+    ...extra
+  });
+  const wire = (routeId, group, points, layerId = 'power') => points.slice(1).map((point, index) => ({
+    kind: 'wire',
+    x1: points[index].x,
+    y1: points[index].y,
+    x2: point.x,
+    y2: point.y,
+    group,
+    routeId,
+    layerId
+  }));
+
+  const items = [
+    wall(120, 80, 860, 80),
+    wall(860, 80, 860, 400),
+    wall(860, 400, 120, 400),
+    wall(120, 400, 120, 80),
+    wall(360, 80, 360, 240),
+    wall(580, 80, 580, 400),
+    wall(120, 240, 860, 240),
+    wall(720, 240, 720, 400),
+    text(190, 205, 'KÖK'),
+    text(390, 205, 'TOALETT'),
+    text(320, 365, 'VARDAGSRUM'),
+    text(650, 205, 'SOVRUM 1'),
+    text(630, 365, 'KONTOR'),
+    text(785, 365, 'SOVRUM 2'),
+    text(735, 432, 'ALTAN'),
+    sym('board', 140, 140, '', '3-fas'),
+    sym('window', 240, 80, '', '3-fas'),
+    sym('window', 470, 80, '', '3-fas'),
+    sym('window', 700, 80, '', '3-fas'),
+    sym('window', 240, 400, '', '3-fas'),
+    sym('window', 470, 400, '', '3-fas'),
+    sym('patio_door', 820, 400, '', '3-fas'),
+    sym('door', 360, 240, '', '3-fas'),
+    sym('door', 580, 240, '', '3-fas'),
+    sym('door', 720, 320, '', '3-fas'),
+    sym('smoke', 260, 160, '2', 'L1'),
+    sym('smoke', 660, 160, '2', 'L1'),
+    sym('smoke', 660, 320, '2', 'L1'),
+    sym('ceiling_light', 220, 160, '2', 'L1'),
+    sym('spotlight', 300, 170, '2', 'L1'),
+    sym('ceiling_light', 450, 160, '7', 'L2'),
+    sym('ceiling_light', 430, 320, '3', 'L3'),
+    sym('wall_light', 680, 300, '6', 'L2'),
+    sym('ceiling_light', 780, 320, '5', 'L2'),
+    sym('ceiling_light', 660, 160, '4', 'L1'),
+    sym('ceiling_light', 780, 160, '4', 'L1'),
+    sym('socket2', 200, 220, '1', 'L1'),
+    sym('socket2', 320, 220, '1', 'L1'),
+    sym('socket1', 260, 220, '1', 'L1'),
+    sym('stove', 220, 120, '8', '3-fas', { loadValue: 7400 }),
+    sym('washing_machine', 160, 220, '11', 'L1', { loadValue: 2300 }),
+    sym('dishwasher', 280, 220, '13', 'L1', { loadValue: 1800 }),
+    sym('tumble_dryer', 330, 220, '12', 'L2', { loadValue: 2500 }),
+    sym('socket_protected', 450, 220, '7', 'L2'),
+    sym('heat', 520, 220, '9', '3-fas', { loadValue: 1500 }),
+    sym('socket2', 220, 360, '3', 'L3'),
+    sym('socket1', 500, 360, '3', 'L3'),
+    sym('socket1', 650, 220, '4', 'L1'),
+    sym('socket1', 800, 220, '4', 'L1'),
+    sym('socket2', 630, 360, '6', 'L2'),
+    sym('socket1', 800, 360, '5', 'L2'),
+    sym('outdoor_socket', 830, 420, '10', 'L3'),
+    sym('motion_sensor', 840, 300, '10', 'L3'),
+    sym('heat', 690, 220, '9', '3-fas', { loadValue: 1500 }),
+    sym('thermostat', 580, 260, '9', '3-fas'),
+    sym('data', 650, 340, '', 'L1', { layerId: 'tele-data', loadValue: 0 }),
+    sym('data_double', 430, 340, '', 'L1', { layerId: 'tele-data', loadValue: 0 }),
+    sym('wifi_ap', 470, 240, '', 'L1', { layerId: 'tele-data', loadValue: 0, poe: true }),
+    sym('patchpanel', 140, 200, '', 'L1', { layerId: 'tele-data', loadValue: 0 }),
+    sym('network_switch', 140, 180, '', 'L1', { layerId: 'tele-data', loadValue: 0, poe: true }),
+    sym('tv', 500, 360, '', 'L1', { layerId: 'tele-data', loadValue: 0 })
+  ];
+
+  const routes = [
+    ['demo-g1', '1', [{ x: 140, y: 140 }, { x: 140, y: 210 }, { x: 200, y: 210 }, { x: 200, y: 220 }, { x: 320, y: 220 }]],
+    ['demo-g2', '2', [{ x: 140, y: 140 }, { x: 160, y: 140 }, { x: 160, y: 160 }, { x: 220, y: 160 }, { x: 300, y: 170 }]],
+    ['demo-g3', '3', [{ x: 140, y: 140 }, { x: 140, y: 380 }, { x: 220, y: 380 }, { x: 220, y: 360 }, { x: 500, y: 360 }]],
+    ['demo-g4', '4', [{ x: 140, y: 140 }, { x: 620, y: 140 }, { x: 620, y: 220 }, { x: 650, y: 220 }, { x: 800, y: 220 }]],
+    ['demo-g5', '5', [{ x: 140, y: 140 }, { x: 820, y: 140 }, { x: 820, y: 360 }, { x: 800, y: 360 }]],
+    ['demo-g6', '6', [{ x: 140, y: 140 }, { x: 600, y: 140 }, { x: 600, y: 360 }, { x: 630, y: 360 }, { x: 680, y: 300 }]],
+    ['demo-g7', '7', [{ x: 140, y: 140 }, { x: 450, y: 140 }, { x: 450, y: 220 }]],
+    ['demo-g8', '8', [{ x: 140, y: 140 }, { x: 180, y: 140 }, { x: 180, y: 120 }, { x: 220, y: 120 }]],
+    ['demo-g9', '9', [{ x: 140, y: 140 }, { x: 540, y: 140 }, { x: 540, y: 220 }, { x: 520, y: 220 }, { x: 690, y: 220 }]],
+    ['demo-g10', '10', [{ x: 140, y: 140 }, { x: 840, y: 140 }, { x: 840, y: 300 }, { x: 830, y: 420 }]],
+    ['demo-g11', '11', [{ x: 140, y: 140 }, { x: 140, y: 220 }, { x: 160, y: 220 }]],
+    ['demo-g12', '12', [{ x: 140, y: 140 }, { x: 330, y: 140 }, { x: 330, y: 220 }]],
+    ['demo-g13', '13', [{ x: 140, y: 140 }, { x: 280, y: 140 }, { x: 280, y: 220 }]],
+    ['demo-data1', '', [{ x: 140, y: 200 }, { x: 140, y: 340 }, { x: 430, y: 340 }, { x: 650, y: 340 }], 'tele-data']
+  ];
+  routes.forEach(([routeId, group, points, layerId]) => {
+    items.push(...wire(routeId, group, points, layerId));
+  });
+  routes.filter(([, , , layerId]) => layerId === 'tele-data').forEach(([, , , ,]) => {});
+  const dataItems = items.filter(item => item.kind === 'wire' && item.layerId === 'tele-data');
+  dataItems.forEach(item => {
+    item.dataCableName = 'Demo nätverk';
+    item.dataCableType = 'cat6a';
+    item.dataCablePoe = true;
+  });
+
+  return {
+    activeView: 'floorplan',
+    meta: {
+      projName: 'Demo — Villa Solängen',
+      boardName: 'C1 — Huvudcentral',
+      companyName: 'Demo El AB',
+      authorName: 'Elprojektör',
+      sysVolt: 230,
+      mainFuse: 35,
+      zPre: 280,
+      ik3: 0.82,
+      ik3AutoSync: true
+    },
+    modules: [
+      { id: 'demo-m1', type: 'MAIN', nr: 'Q0', rating: 40, char: '-', phase: '3-fas', cable: 'N1XV 5G10', area: 10, length: 18, autoLen: false, install: 'A1', power: 0, desc: 'Huvudbrytare' },
+      { id: 'demo-f1', type: 'RCD', nr: 'F1', rating: 40, char: '30mA', phase: '3-fas', cable: 'EQLQ 5G6', area: 6, length: 2, autoLen: false, install: 'A1', power: 0, desc: 'Jordfelsbrytare 30 mA', parentId: null, collapsed: false },
+      { id: 'demo-g1', type: 'RCBO', parentId: 'demo-f1', nr: '1', rating: 16, char: 'C', phase: 'L1', cable: 'FQ 3G2,5', area: 2.5, length: 24, autoLen: true, install: 'A1', power: 3000, desc: 'Vägguttag kök', coincidenceFactor: 0.6 },
+      { id: 'demo-g2', type: 'RCBO', parentId: 'demo-f1', nr: '2', rating: 10, char: 'B', phase: 'L1', cable: 'FQ 3G1,5', area: 1.5, length: 16, autoLen: true, install: 'A1', power: 450, desc: 'Allmän belysning', coincidenceFactor: 0.6 },
+      { id: 'demo-g3', type: 'MCB1', parentId: 'demo-f1', nr: '3', rating: 16, char: 'C', phase: 'L3', cable: 'FQ 3G2,5', area: 2.5, length: 28, autoLen: true, install: 'A1', power: 1800, desc: 'Vardagsrum uttag', coincidenceFactor: 0.6 },
+      { id: 'demo-g4', type: 'RCBO', parentId: 'demo-f1', nr: '4', rating: 16, char: 'C', phase: 'L1', cable: 'FQ 3G2,5', area: 2.5, length: 22, autoLen: true, install: 'A1', power: 1500, desc: 'Sovrum 1 uttag', coincidenceFactor: 0.6 },
+      { id: 'demo-g5', type: 'RCBO', parentId: 'demo-f1', nr: '5', rating: 16, char: 'C', phase: 'L2', cable: 'FQ 3G2,5', area: 2.5, length: 30, autoLen: true, install: 'A1', power: 1500, desc: 'Sovrum 2 uttag', coincidenceFactor: 0.6 },
+      { id: 'demo-g6', type: 'RCBO', parentId: 'demo-f1', nr: '6', rating: 16, char: 'C', phase: 'L2', cable: 'FQ 3G2,5', area: 2.5, length: 26, autoLen: true, install: 'A1', power: 1800, desc: 'Kontor uttag', coincidenceFactor: 0.6 },
+      { id: 'demo-g7', type: 'RCBO', parentId: 'demo-f1', nr: '7', rating: 16, char: 'C', phase: 'L2', cable: 'FQ 3G2,5', area: 2.5, length: 20, autoLen: true, install: 'A1', power: 1200, desc: 'Toalett och badrum', coincidenceFactor: 0.6 },
+      { id: 'demo-g8', type: 'MCB3', parentId: null, nr: '8', rating: 20, char: 'C', phase: '3-fas', cable: 'EQLQ 5G4', area: 4, length: 12, autoLen: true, install: 'A1', power: 7400, desc: 'Spis och ugn', coincidenceFactor: 0.8 },
+      { id: 'demo-g9', type: 'MCB3', parentId: null, nr: '9', rating: 16, char: 'C', phase: '3-fas', cable: 'EQLQ 5G2,5', area: 2.5, length: 18, autoLen: true, install: 'A1', power: 3000, desc: 'Golvvärme', coincidenceFactor: 0.8 },
+      { id: 'demo-g10', type: 'RCBO', parentId: 'demo-f1', nr: '10', rating: 16, char: 'C', phase: 'L3', cable: 'FQ 3G2,5', area: 2.5, length: 18, autoLen: true, install: 'A1', power: 1000, desc: 'Utomhus och altan', coincidenceFactor: 0.6 },
+      { id: 'demo-g11', type: 'RCBO', parentId: 'demo-f1', nr: '11', rating: 16, char: 'C', phase: 'L1', cable: 'FQ 3G2,5', area: 2.5, length: 10, autoLen: true, install: 'A1', power: 2300, desc: 'Tvättmaskin', coincidenceFactor: 1 },
+      { id: 'demo-g12', type: 'RCBO', parentId: 'demo-f1', nr: '12', rating: 16, char: 'C', phase: 'L2', cable: 'FQ 3G2,5', area: 2.5, length: 12, autoLen: true, install: 'A1', power: 2500, desc: 'Torktumlare', coincidenceFactor: 1 },
+      { id: 'demo-g13', type: 'RCBO', parentId: 'demo-f1', nr: '13', rating: 16, char: 'C', phase: 'L1', cable: 'FQ 3G2,5', area: 2.5, length: 11, autoLen: true, install: 'A1', power: 1800, desc: 'Diskmaskin', coincidenceFactor: 1 }
+    ],
+    floorplan: {
+      tool: 'hand',
+      activeLayerId: 'building',
+      layers: createFloorplanLayers(),
+      activeGroup: '1',
+      dataCableName: 'Demo nätverk',
+      dataCableType: 'cat6a',
+      dataCablePoe: true,
+      networkDevicePoe: true,
+      globalCoincidenceFactor: 0.6,
+      loadWarningsEnabled: true,
+      loadWarningThreshold: 80,
+      metersPerGrid: 0.5,
+      view: { zoom: 0.82, offsetX: 10, offsetY: 25 },
+      wallSnap: true,
+      background: null,
+      items
+    }
+  };
+}
+
+function loadDemoProject() {
+  if (!window.confirm('Ladda demo-projektet?\n\nOm du har gjort ändringar i det aktuella projektet ersätter demon dem. Spara först ner en JSON-fil om du vill behålla ändringarna.')) {
+    return;
+  }
+  state = createDemoProject();
+  fpState.wireRoute = null;
+  fpState.wireDragging = false;
+  fpState.wirePreviewPoint = null;
+  fpState.dragging = false;
+  fpState.panning = false;
+  document.querySelectorAll('.nav-tab').forEach(button => {
+    button.classList.toggle('active', button.dataset.view === 'floorplan');
+  });
+  renderAll();
+  if (typeof syncCableLengthsFromFloorplan === 'function') syncCableLengthsFromFloorplan();
+  renderAll();
+  savedProjectSnapshot = serializeProjectState();
+}
+
+document.getElementById('btnLoadDemo').onclick = loadDemoProject;
+
 document.getElementById('btnExportJson').onclick = () => {
   updateMeta();
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `${state.meta.projName.replace(/[^a-z0-9]/gi, '_')}.json`;
+  savedProjectSnapshot = serializeProjectState();
   a.click();
 };
 
@@ -3858,6 +4251,7 @@ document.getElementById('fileInput').onchange = e => {
       state = JSON.parse(ev.target.result);
       normalizeFloorplanLayers();
       renderAll();
+      savedProjectSnapshot = serializeProjectState();
     } catch (err) {
       alert('Kunde inte läsa JSON-filen.');
     }
@@ -3880,3 +4274,10 @@ function renderAll() {
 
 // Boot
 renderAll();
+savedProjectSnapshot = serializeProjectState();
+
+window.addEventListener('beforeunload', event => {
+  if (!hasUnsavedProjectChanges()) return;
+  event.preventDefault();
+  event.returnValue = '';
+});

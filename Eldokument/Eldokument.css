@@ -108,6 +108,12 @@
     color: #fff;
   }
   .btn-primary:hover { background: #0369a1; }
+  .btn-success {
+    background: #15803d;
+    border-color: #22c55e;
+    color: #fff;
+  }
+  .btn-success:hover { background: #166534; border-color: #4ade80; }
   .btn-sm { padding: 4px 8px; font-size: 12px; }
   .btn-danger { color: #fca5a5; border-color: #7f1d1d; }
   .btn-danger:hover { background: #7f1d1d; color: #fff; }
