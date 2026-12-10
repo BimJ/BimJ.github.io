@@ -923,6 +923,7 @@
     font-weight: 600;
     flex: 0 0 auto;
   }
+  .print-load-warnings { display: none; }
 
   @media (max-width: 760px) {
     .document-navigation-hint { display: none; }
@@ -953,6 +954,23 @@
       grid-template-areas: "canvas";
     }
     main.viewport.floorplan-mode .title-block { display: grid; }
+    main.viewport.floorplan-mode .print-load-warnings {
+      display: block !important;
+      width: 100%;
+      margin-top: 6px;
+      padding: 5px 7px;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      background: #fff;
+      color: #334155;
+      font-size: 8px;
+      line-height: 1.25;
+      break-inside: avoid;
+    }
+    #floorplanLoadWarnings,
+    #balanceLoadWarnings {
+      display: none !important;
+    }
     .load-check-messages[hidden] { display: flex !important; }
     .load-check-toggle { display: none !important; }
   }

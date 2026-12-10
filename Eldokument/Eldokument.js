@@ -890,6 +890,21 @@ function syncCoincidenceFactorControl() {
   });
 }
 
+function updatePrintLoadWarnings(summary) {
+  const printContainer = document.getElementById('printLoadWarnings');
+  if (!printContainer) return;
+  if (!state.floorplan.loadWarningsEnabled) {
+    printContainer.textContent = 'Belastningskontroll: Varningar avstängda.';
+    return;
+  }
+  if (!summary.warnings.length) {
+    printContainer.textContent = 'Belastningskontroll: Inga belastningsvarningar.';
+    return;
+  }
+  const groupedWarnings = summary.warnings.map(warning => warning.text).join(' · ');
+  printContainer.textContent = `Belastningskontroll – ${summary.warnings.length} ${summary.warnings.length === 1 ? 'varning' : 'varningar'}: ${groupedWarnings}`;
+}
+
 function updateBalancePanel() {
   syncCoincidenceFactorControl();
   updateFloorplanGroupLoadDisplays();
@@ -935,6 +950,7 @@ function updateBalancePanel() {
   }
   renderLoadWarnings(document.getElementById('balanceLoadWarnings'), summary);
   renderLoadWarnings(document.getElementById('floorplanLoadWarnings'), summary);
+  updatePrintLoadWarnings(summary);
 }
 
 function updateFloorplanItemProperty(property, value) {
