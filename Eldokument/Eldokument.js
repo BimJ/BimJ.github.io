@@ -1185,19 +1185,21 @@ function renderView() {
   }[state.activeView];
   document.getElementById('tbDocType').textContent = docTypeLabel;
 
-  if (state.activeView === 'singleline') renderSingleLine(container);
-  else if (state.activeView === 'schedule') renderSchedule(container);
-  else if (state.activeView === 'cablecalc') renderCableCalc(container);
-  else if (state.activeView === 'floorplan') renderFloorplan(container);
-
   const sheet = document.getElementById('sheetContainer');
   if (isFloorplan) {
     sheet.style.transform = '';
     sheet.style.zoom = '';
     sheet.style.width = '';
+    sheet.style.maxWidth = '';
     sheet.style.top = '';
   }
-  else updateDocumentView();
+
+  if (state.activeView === 'singleline') renderSingleLine(container);
+  else if (state.activeView === 'schedule') renderSchedule(container);
+  else if (state.activeView === 'cablecalc') renderCableCalc(container);
+  else if (state.activeView === 'floorplan') renderFloorplan(container);
+
+  if (!isFloorplan) updateDocumentView();
 }
 
 // 1. SINGLE LINE DIAGRAM (SVG)
@@ -1509,6 +1511,7 @@ function resetFloorplanView() {
 }
 
 function updateDocumentView() {
+  if (state.activeView === 'floorplan') return;
   const stage = document.getElementById('documentStage');
   const sheet = document.getElementById('sheetContainer');
   const zoomLevel = document.getElementById('documentZoomLevel');
