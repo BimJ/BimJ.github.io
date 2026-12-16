@@ -216,14 +216,14 @@ const gearData = [
     }
 ];
 
-// --- DATA FÖR ALLA 10 MODULER ---
+// --- MODULDATA ---
 const modules = {
     mod1: {
         shortTag: "Modul 1 • Grund & Lag",
-        label: "Modul 1: Yrkesrollen, Elsäkerhetslagen & Regelverk",
+        label: "Modul 1: Yrkesrollen, Elsäkerhetslagen och regelverk",
         type: "quiz",
         faktaHTML: `
-            <h2>Modul 1: Yrkesrollen, Elsäkerhetslagen &amp; Regelverk</h2>
+            <h2>Modul 1: Yrkesrollen, Elsäkerhetslagen och regelverk</h2>
             <p class="intro">Allt elarbete i Sverige styrs av lagar, myndighetsföreskrifter och svensk standard. Här lär du dig vem som bär ansvaret och vilka regler som gäller.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -238,9 +238,26 @@ const modules = {
                     <h3>📋 Egenkontrollprogram &amp; Auktorisation</h3>
                     <ul>
                         <li>Ett företag som utför elinstallationsarbete på annans anläggning måste vara registrerat hos <strong>Elsäkerhetsverket</strong> och ha ett dokumenterat <strong>egenkontrollprogram</strong>.</li>
-                        <li>Företaget måste ha minst en <strong>auktoriserad elinstallatör</strong> utsedd som elinstallatör för regelefterlevnad.</li>
+                        <li>Företaget ska som huvudregel ha minst en <strong>auktoriserad elinstallatör</strong> utsedd som elinstallatör för regelefterlevnad; det finns undantag för vissa verksamhetstyper.</li>
                         <li>Yrkesmän och lärlingar arbetar under företagets egenkontrollprogram.</li>
                     </ul>
+                </div>
+                <div class="card">
+                    <h3>👷 Elektriker och auktoriserad elinstallatör</h3>
+                    <p>En <strong>elektriker</strong> är en yrkesroll. En elektriker behöver inte ha personlig auktorisation för att utföra elinstallationsarbete inom ett företags egenkontrollprogram, men ska ha den kompetens som arbetet kräver.</p>
+                    <p>En <strong>auktoriserad elinstallatör</strong> har en personlig auktorisation från Elsäkerhetsverket. Den söks separat och kräver utbildning och praktisk erfarenhet. Auktorisationstyperna A, AL och B omfattar olika arbeten. Ett ECY-certifikat eller en ESA-utbildning är inte samma sak som myndighetens auktorisation.</p>
+                    <p>Även en auktoriserad elinstallatör arbetar inom företagets egenkontrollprogram vid yrkesmässigt arbete. En auktoriserad person får också utföra icke yrkesmässigt elinstallationsarbete privat inom sin auktorisations omfattning.</p>
+                    <p><a href="https://elsakerhetsverket.se/yrkespersoner/auktorisation/vad-ar-auktorisation" target="_blank" rel="noopener noreferrer">Läs om auktorisation hos Elsäkerhetsverket</a>.</p>
+                </div>
+                <div class="card">
+                    <h3>🎓 Yrkesvägar, lärling och branschutbildning</h3>
+                    <ul>
+                        <li><strong>Utbildningsvägar:</strong> gymnasium, vuxenutbildning och företagslärling är exempel. Arbetsplatsförlagt lärande (APL) är en del av utbildningen; lärlingsanställning är en annan form av färdigträning.</li>
+                        <li><strong>Lärlingstid och ECY:</strong> för flera utbildningsvägar inom Installationsavtalet är lärlingstiden normalt 1 600 timmar. Kraven beror på utbildningsvägen; exempelvis kan ett ECY-certifikat från ETG College innebära en annan väg. ECY-certifikatet är ett kompetensbevis från branschen, inte en personlig auktorisation.</li>
+                        <li><strong>ESA:</strong> EBR:s elsäkerhetsanvisningar beskriver säkert arbete på, med eller nära elektriska anläggningar. EBR ESA-utbildningar och certifiering är anpassade till olika arbetsuppgifter; kontrollera arbetsgivarens och uppdragsgivarens aktuella krav.</li>
+                        <li><strong>EBR:</strong> ElnätsBranschens Riktlinjer är ett bredare system för bland annat planering, byggande, underhåll och säkerhet i elnät. ESA är en del av EBR; EBR omfattar även andra metoder och utbildningar.</li>
+                    </ul>
+                    <p>Kontrollera aktuella villkor hos <a href="https://ecy.com/bli-elektriker/elektrikerutbildning/" target="_blank" rel="noopener noreferrer">ECY om utbildningsvägar</a>, <a href="https://ecy.com/anstalla-larling/" target="_blank" rel="noopener noreferrer">ECY om lärlingstid</a> och <a href="https://www.energiforetagen.se/din-kompetensutveckling/utbildning/e/ebr-esa/" target="_blank" rel="noopener noreferrer">Energiföretagen om EBR ESA</a>.</p>
                 </div>
                 <div class="card">
                     <h3>📘 Föreskrifter vs Standard</h3>
@@ -267,7 +284,11 @@ const modules = {
             { q: "Vad heter den svenska standarden som kallas Elinstallationsreglerna?", a: "SS 436 40 00" },
             { q: "Vad krävs för att ett företag ska få utföra elinstallationsarbete åt kunder?", a: "Registrering hos Elsäkerhetsverket, dokumenterat egenkontrollprogram och en auktoriserad elinstallatör" },
             { q: "Får en privatperson byta ett trasigt vägguttag i ett badrum?", a: "Nej! Undantaget gäller inte i våtrum, utomhus eller för fast anslutning." },
-            { q: "Hur många lärlingstimmar krävs normalt efter skolan för att få ECY-certifikat?", a: "1 600 timmar som lärling på ett elinstallationsföretag" }
+            { q: "Hur lång är lärlingstiden normalt för flera utbildningsvägar inom Installationsavtalet?", a: "Normalt 1 600 timmar. Kraven varierar med utbildningsvägen; exempelvis kan ETG College ge en annan väg till ECY-certifikat." },
+            { q: "Måste en elektriker ha personlig auktorisation för att arbeta i ett företags egenkontrollprogram?", a: "Nej. Elektrikern ska ha kompetens för arbetet och omfattas av företagets egenkontrollprogram." },
+            { q: "Vad skiljer ECY-certifikat från auktorisation som elinstallatör?", a: "ECY-certifikat är ett kompetensbevis från branschen. Auktorisation är personlig och söks hos Elsäkerhetsverket." },
+            { q: "Vad är ESA?", a: "EBR:s elsäkerhetsanvisningar för säkert arbete på, med eller nära elektriska anläggningar." },
+            { q: "Hur förhåller sig ESA och EBR till varandra?", a: "ESA är en del av EBR, som även omfattar andra riktlinjer och metoder för elnät." }
         ],
         quiz: [
             {
@@ -279,10 +300,10 @@ const modules = {
             {
                 q: "Vad är skillnaden mellan ELSÄK-FS och standarden SS 436 40 00?",
                 options: [
-                    "Det är ingen skillnad",
-                    "SS 436 40 00 är lag och ELSÄK-FS är frivilligt",
-                    "ELSÄK-FS är tvingande föreskrifter; SS 436 40 00 är en standard som visar hur man uppfyller lagkraven",
-                    "ELSÄK-FS gäller bara industri och SS 436 40 00 bara villor"
+                    "Båda är myndighetsföreskrifter med samma rättsliga status",
+                    "SS 436 40 00 är föreskrift och ELSÄK-FS är en standard",
+                    "ELSÄK-FS är myndighetsföreskrifter; SS 436 40 00 är en standard som kan användas för att uppfylla föreskrifterna",
+                    "Båda är branschavtal mellan arbetsgivare och arbetstagare"
                 ],
                 correct: 2,
                 exp: "ELSÄK-FS är tvingande myndighetsföreskrifter. Att följa SS 436 40 00 räknas som god elsäkerhetsteknisk praxis."
@@ -309,16 +330,40 @@ const modules = {
                 options: ["2016:732", "2008:1", "50110-1", "436 40 00"],
                 correct: 0,
                 exp: "Elsäkerhetslagen heter SFS 2016:732 och trädde i kraft den 1 juli 2017."
+            },
+            {
+                q: "Vilket påstående om en elektriker i ett elinstallationsföretag stämmer?",
+                options: ["Varje elektriker måste ha egen auktorisation oavsett arbetsuppgift", "Elektrikern kan arbeta inom företagets egenkontrollprogram med rätt kompetens", "Yrkeserfarenhet ersätter alltid företagets egenkontrollprogram", "Företagets egenkontrollprogram gäller endast den som är elinstallatör för regelefterlevnad"],
+                correct: 1,
+                exp: "En elektriker behöver inte personlig auktorisation för att arbeta inom företagets egenkontrollprogram, men ska ha rätt kompetens."
+            },
+            {
+                q: "Hur får man personlig auktorisation som elinstallatör?",
+                options: ["Genom att registreras som lärling hos arbetsgivaren", "Genom att ansöka hos Elsäkerhetsverket och uppfylla kraven", "Genom att få sin kompetens bedömd enbart av arbetsgivaren", "Genom att visa yrkeserfarenhet utan att ansöka"],
+                correct: 1,
+                exp: "Elsäkerhetsverket prövar ansökan mot krav på utbildning och praktisk erfarenhet. Kraven beror på auktorisationstyp."
+            },
+            {
+                q: "Vad beskriver ESA och hur förhåller sig ESA till EBR?",
+                options: ["ESA reglerar enbart lärlingsanställningar och EBR beskriver provkrav", "ESA är elsäkerhetsanvisningar och en del av det bredare EBR-systemet", "ESA är elnätsföretagens kalkylsystem och EBR gäller endast lågspänningsprovning", "ESA och EBR är två namn på samma myndighetsföreskrift"],
+                correct: 1,
+                exp: "ESA handlar om säkert arbete på, med eller nära elektriska anläggningar. EBR omfattar även andra riktlinjer för elnät."
+            },
+            {
+                q: "Vilket påstående om lärlingstid och ECY-certifikat är korrekt?",
+                options: ["APL ersätter alltid all efterföljande färdigträning", "Lärlingstiden är normalt 1 600 timmar för flera vägar inom Installationsavtalet, men kraven varierar", "Lärlingstiden är alltid 1 600 timmar oavsett utbildningsväg", "Lärlingstiden gäller enbart utbildningar inom eldistribution"],
+                correct: 1,
+                exp: "Kontrollera den aktuella utbildningsvägen hos ECY. Exempelvis kan ETG College ge en annan väg till ECY-certifikat."
             }
         ]
     },
 
     mod2: {
         shortTag: "Modul 2 • Elsäkerhet & IP",
-        label: "Modul 2: Arbete utan spänning (5 Steg), Första hjälpen & IP",
+        label: "Modul 2: Arbete utan spänning (5 steg), första hjälpen och IP",
         type: "quiz",
         faktaHTML: `
-            <h2>Modul 2: Elsäkerhet vid arbete (SS-EN 50110-1), Elolyckor &amp; IP-klasser</h2>
+            <h2>Modul 2: Arbete utan spänning (5 steg), första hjälpen och IP</h2>
             <p class="intro">El syns inte och luktar inte förrän något går fel. Arbete utan spänning är alltid huvudregeln inom elyrket.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -397,10 +442,10 @@ const modules = {
             {
                 q: "Vad innebär den första siffran i IP65?",
                 options: [
-                    "Skyddad mot spolsäkert vatten",
+                    "Skyddad mot vattenstrålar",
                     "Helt dammtät (siffra 6)",
-                    "Tål 6 bars tryck",
-                    "Endast för inomhusbruk"
+                    "Skyddad mot damm i begränsad mängd",
+                    "Skyddad mot föremål större än 1 mm"
                 ],
                 correct: 1,
                 exp: "Första siffran (0–6) anger skydd mot beröring och inträngande fasta föremål/damm. 6 är högsta klassen (dammtät)."
@@ -409,9 +454,9 @@ const modules = {
                 q: "En arbetskamrat får en kraftig elstöt (230 V mellan hand och hand) men mår bra efteråt. Vad gäller?",
                 options: [
                     "Ingen åtgärd behövs om personen känner sig pigg",
-                    "Personen ska dricka vatten och vila 10 minuter",
+                    "Personen kan återgå till arbetet efter observation på arbetsplatsen",
                     "Personen ska alltid uppsöka sjukhus för EKG-kontroll eftersom hjärtrytmrubbningar kan uppstå fördröjt",
-                    "Man behöver bara rapportera om säkringen löste ut"
+                    "Personen behöver bara kontakta vården om brännskador syns"
                 ],
                 correct: 2,
                 exp: "Strömgenomgång genom bålen kan ge fördröjda hjärtrytmrubbningar och inre brännskador – läkarkontroll krävs alltid."
@@ -427,10 +472,10 @@ const modules = {
 
     mod3: {
         shortTag: "Modul 3 • Ellära & Mätning",
-        label: "Modul 3: Praktisk Ellära – Ohms lag, Effekt & Mätning",
+        label: "Modul 3: Praktisk ellära, Ohms lag, effekt och mätning",
         type: "quiz",
         faktaHTML: `
-            <h2>Modul 3: Praktisk Ellära – Ohms lag, Effekt &amp; Multimeter</h2>
+            <h2>Modul 3: Praktisk ellära, Ohms lag, effekt och mätning</h2>
             <p class="intro">För att felsöka och dimensionera anläggningar måste du behärska sambandet mellan spänning, ström, resistans och effekt – samt hur man mäter dem säkert.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -486,7 +531,7 @@ const modules = {
                     "Båda lyser med full styrka",
                     "Säkringen löser ut direkt",
                     "Varje lampa får bara 115 V och lyser svagt",
-                    "Den första lampan går sönder"
+                    "Bara lampan närmast fasen lyser"
                 ],
                 correct: 2,
                 exp: "Vid seriekoppling av två lika motstånd delas spänningen lika (115 V var), vilket ger mycket svagt sken."
@@ -518,10 +563,10 @@ const modules = {
 
     mod4: {
         shortTag: "Modul 4 • Nät & JFB",
-        label: "Modul 4: Nätuppbyggnad (TN-C/TN-S), Ledarfärger & JFB",
+        label: "Modul 4: Nätuppbyggnad (TN-C/TN-S), ledarfärger och JFB",
         type: "wiring",
         faktaHTML: `
-            <h2>Modul 4: Nätuppbyggnad (TN-C / TN-S), Ledarfärger &amp; Jordfelsbrytare</h2>
+            <h2>Modul 4: Nätuppbyggnad (TN-C/TN-S), ledarfärger och JFB</h2>
             <p class="intro">Att förstå hur elnätet är jordat från transformatorn till vägguttaget är avgörande för personsäkerheten och för att koppla centraler rätt.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -640,12 +685,12 @@ const modules = {
     },
 
     mod5: {
-        shortTag: "Modul 5 • Trapp & Uttag",
-        label: "Modul 5: Elinstallation – Trappkoppling & Vägguttag",
+        shortTag: "Modul 8 • Brytare & Uttag",
+        label: "Modul 8: Elinstallation, brytare, uttag och belysning",
         type: "wiring",
         faktaHTML: `
-            <h2>Modul 5: Elinstallation – Trappkoppling &amp; Jordat Vägguttag</h2>
-            <p class="intro">En av de vanligaste kopplingarna i bostäder är trappkoppling (tända och släcka en lampa från två platser) kombinerat med ett fast spänningsmatat vägguttag.</p>
+            <h2>Modul 8: Elinstallation, brytare, uttag och belysning</h2>
+            <p class="intro">Här jämför du vanliga uttag och apparater för att styra belysning från en eller flera platser. Exemplen är förenklade; kontrollera alltid den aktuella apparatens märkning och tillverkarens anvisningar.</p>
             <div class="fakta-grid">
                 <div class="card">
                     <h3>🔀 Så fungerar en trappströmställare (6-omkopplare)</h3>
@@ -663,6 +708,39 @@ const modules = {
                         <li><strong>Nolla (N, blå)</strong> och <strong>Skyddsjord (PE, gul/grön)</strong> dras direkt till uttaget samt till lampan (aldrig genom enpolig brytare!).</li>
                     </ul>
                 </div>
+                <div class="card">
+                    <h3>💡 DCL-lamputtag</h3>
+                    <p>DCL är ett anslutningssystem för belysningsarmaturer med ett DCL-lamputtag och en passande DCL-stickpropp. Skilj på själva uttaget och armaturen som ansluts till det.</p>
+                    <ul>
+                        <li>Följ uttagets märkningar för fas (L), neutralledare (N) och skyddsjord (PE) och kontrollera skyddsjordens funktion. Fasmatningen kan vara styrd av en strömställare.</li>
+                        <li>Kontrollera uttagets och armaturens skyddsklass, jordkrav och kompatibilitet. En dubbelisolerad armatur, klass II, är inte samma sak som en skyddsjordad armatur, klass I.</li>
+                        <li>Använd produktens anvisningar och kontrollera den faktiska installationen. Utseende och märkning kan skilja sig mellan produkter.</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🔀 Dubbeltrapp och korskoppling</h3>
+                    <p><strong>Dubbeltrapp</strong> innehåller två separata trappomkopplare i samma apparat. De kan exempelvis ingå i var sin krets för två belysningsgrupper. Håll isär respektive gemensamma kontakt och mellantrådar enligt apparatens märkning.</p>
+                    <p><strong>Korskoppling</strong> används för att styra samma belysning från tre eller fler platser. En korsomkopplare placeras mellan två trappomkopplare; fler korsomkopplare kan ge fler styrplatser.</p>
+                    <figure class="schematic-example">
+                        <svg viewBox="0 0 400 130" role="img" aria-label="Korsomkopplarens två lägen: till vänster går två förbindelser rakt genom, till höger växlas de korsvis. Korsningen i bilden är inte en elektrisk knutpunkt.">
+                            <g fill="none" stroke="#0f172a" stroke-width="2.5">
+                                <rect x="45" y="20" width="100" height="75" rx="4"/><path d="M 15 43 H 175 M 15 72 H 175"/>
+                                <rect x="255" y="20" width="100" height="75" rx="4"/><path d="M 225 43 H 255 L 355 72 H 385 M 225 72 H 255 L 355 43 H 385"/>
+                            </g>
+                            <g fill="#0f172a" font-size="14" font-family="sans-serif" text-anchor="middle"><text x="95" y="120">Rakt läge</text><text x="305" y="120">Korsat läge</text></g>
+                        </svg>
+                        <figcaption>Principbild av korsomkopplarens två lägen. De korsande linjerna är inte förbundna i mitten.</figcaption>
+                    </figure>
+                </div>
+                <div class="card">
+                    <h3>🎛️ Dimmer och rörelsevakt</h3>
+                    <ul>
+                        <li><strong>Dimmer:</strong> reglerar ljusstyrkan för kompatibel belysning. Kontrollera ljuskälla eller drivdon, dimmerteknik och tillåtet belastningsområde; alla LED-lampor är inte dimbara.</li>
+                        <li><strong>Rörelsevakt:</strong> styr belysningen när sensorn registrerar rörelse. Räckvidd, tidsfördröjning, ljusnivå och lämplig kapsling beror på modell och placering.</li>
+                        <li>Olika dimrar och rörelsevakter har olika anslutnings- och matningskrav; vissa behöver neutralledare och andra inte. Följ alltid det aktuella kopplingsschemat.</li>
+                    </ul>
+                    <p>Kontrollera spänningslöshet enligt gällande säkerhetsrutiner. Arbete på en fast installation ska utföras av personer och företag som har rätt förutsättningar enligt gällande regler.</p>
+                </div>
             </div>
         `,
         flashcards: [
@@ -670,7 +748,57 @@ const modules = {
             { q: "Vilken plint på trappströmställare 1 ansluts inkommande fas (L) till?", a: "P-plinten (ibland märkt L eller med röd pil in)" },
             { q: "Vilken ledare går från P-plinten på trappströmställare 2 till taklampan?", a: "Tändtråden" },
             { q: "Får neutralledaren (N) brytas i en vanlig enpolig strömställare?", a: "Nej, i enpoliga kretsar bryts alltid fasledaren så att lampan inte är spänningsförande när den är släckt." },
-            { q: "Varifrån tar man fas till ett vägguttag som sitter under en strömbrytare?", a: "Från den fasta fasen (P-plinten på första brytaren eller direkt från kopplingsdosan) – aldrig från tändtråden!" }
+            { q: "Varifrån tar man fas till ett vägguttag som sitter under en strömbrytare?", a: "Från den fasta fasen (P-plinten på första brytaren eller direkt från kopplingsdosan) – aldrig från tändtråden!" },
+            { q: "Vad används ett DCL-lamputtag till?", a: "Att ansluta en belysningsarmatur med en passande DCL-stickpropp. Kontrollera skyddsklass och jordkrav." },
+            { q: "Vad innehåller en dubbeltrapp?", a: "Två separata trappomkopplare i samma apparat, som kan användas i var sin styrkrets." },
+            { q: "När används en korsomkopplare?", a: "Mellan två trappomkopplare för att styra samma belysning från tre eller fler platser." },
+            { q: "Vad växlar en korsomkopplare mellan?", a: "Ett rakt och ett korsat läge för två separata förbindelser." },
+            { q: "Vad ska kontrolleras innan en LED-lampa används med en dimmer?", a: "Att ljuskällan eller drivdonet är dimbart och kompatibelt med dimmern samt ligger inom dess belastningsområde." },
+            { q: "Behöver alla rörelsevakter och dimrar neutralledare?", a: "Nej. Matnings- och anslutningskrav varierar mellan modeller; kontrollera produktens kopplingsschema." }
+        ],
+        quiz: [
+            {
+                q: "Vad används ett DCL-lamputtag främst till?",
+                options: ["Att ansluta en armatur med passande DCL-stickpropp", "Att ansluta en spis med Perilex-stickpropp", "Att ansluta en styrkabel till en dimmer", "Att ansluta en vanlig skyddsjordad stickpropp utan adapter"],
+                correct: 0,
+                exp: "DCL är ett anslutningssystem för belysningsarmaturer. Kontrollera även skyddsklass och jordkrav."
+            },
+            {
+                q: "Hur många separata trappomkopplare finns i en dubbeltrapp?",
+                options: ["En trappomkopplare och en korsomkopplare", "En trappomkopplare", "Två trappomkopplare", "Fyra trappomkopplare"],
+                correct: 2,
+                exp: "Dubbeltrappen innehåller två separata trappomkopplare i samma apparat."
+            },
+            {
+                q: "Vilken kombination kan styra samma belysning från tre platser?",
+                options: ["Två trappomkopplare och en korsomkopplare", "Två enpoliga brytare i serie och en korsomkopplare", "En trappomkopplare och två enpoliga brytare i serie", "Två korsomkopplare utan trappomkopplare"],
+                correct: 0,
+                exp: "En korsomkopplare mellan två trappomkopplare ger ytterligare en styrplats."
+            },
+            {
+                q: "Vad gör korsomkopplaren med de två förbindelserna?",
+                options: ["Förbinder båda ledarna permanent med varandra", "Växlar mellan rakt och korsat läge", "Bryter en av ledarna men lämnar alltid den andra obruten", "Växlar en gemensam anslutning mellan två utgångar"],
+                correct: 1,
+                exp: "De två förbindelserna växlas antingen rakt igenom eller korsvis utan att förenas med varandra."
+            },
+            {
+                q: "Vad behöver du kontrollera när en LED-ljuskälla ska användas med en dimmer?",
+                options: ["Endast att ljuskällans sockel passar", "Att ljuskällan eller drivdonet är dimbart och kompatibelt med dimmern", "Endast att dimmerns märkström överstiger säkringens", "Att ljuskällans märkeffekt överstiger dimmerns högsta angivna last"],
+                correct: 1,
+                exp: "Dimbara ljuskällor och drivdon måste passa dimmerns teknik och tillåtna belastningsområde."
+            },
+            {
+                q: "Vad avgör om en viss rörelsevakt behöver en neutralledare för sin funktion?",
+                options: ["Att alla rörelsevakter kräver neutralledare", "Den aktuella produktens kopplingsschema och matningskrav", "Att alla rörelsevakter matas enbart via skyddsledaren", "Att antalet anslutna lampor ensamt avgör neutralledarbehovet"],
+                correct: 1,
+                exp: "Anslutnings- och matningskrav skiljer sig mellan modeller. Följ tillverkarens anvisningar."
+            },
+            {
+                q: "Vad ska du kontrollera när du väljer en rörelsevakt för en viss plats?",
+                options: ["Räckvidd, funktion, anslutningskrav och lämplig kapsling", "Enbart detekteringsvinkeln, oavsett placering", "Enbart märkspänningen, oavsett belastning och miljö", "Enbart kapslingsklassen, oavsett räckvidd och anslutningar"],
+                correct: 0,
+                exp: "Placering, detektering, inställningar, matning och miljökrav behöver passa den aktuella produkten."
+            }
         ],
         lab: {
             title: "Praktisk Övning: Koppla Trappkoppling + Vägguttag",
@@ -757,10 +885,10 @@ const modules = {
 
     mod6: {
         shortTag: "Modul 6 • Kabel & Säkring",
-        label: "Modul 6: Kabeldimensionering, Säkringar & Utlösningsvillkor",
+        label: "Modul 6: Kabeldimensionering, säkringar och utlösningsvillkor",
         type: "quiz",
         faktaHTML: `
-            <h2>Modul 6: Kabeldimensionering, Överlastskydd &amp; Utlösningsvillkoret</h2>
+            <h2>Modul 6: Kabeldimensionering, säkringar och utlösningsvillkor</h2>
             <p class="intro">En kabel får aldrig bli så varm att isoleringen skadas, och vid kortslutning måste säkringen lösa ut blixtsnabbt.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -790,6 +918,15 @@ const modules = {
                         <li><strong>Spänningsfall (ΔU):</strong> Bör normalt inte överstiga <strong>4 %</strong> från anslutningspunkt till förbrukare (ca 9 V vid 230 V).</li>
                     </ul>
                 </div>
+                <div class="card">
+                    <h3>🔌 Ledarval för belysningsstyrning</h3>
+                    <ul>
+                        <li>Utgå från apparaternas kopplingsscheman och räkna de ledarfunktioner som behövs i varje del av installationen, exempelvis fast fas, tändtråd, mellantrådar, neutralledare och skyddsledare.</li>
+                        <li>Dubbeltrapp och korskoppling kan kräva fler styrledare än en enkel brytning. Antalet beror på kretsens utformning och förläggning – välj inte kabel enbart utifrån apparatens namn.</li>
+                        <li>Kontrollera om dimmern eller rörelsevakten behöver neutralledare och om dimmer, drivdon och ljuskälla är kompatibla. Följ produktens krav på belastning.</li>
+                        <li>Kontrollera area, skydd, spänningsfall, förläggningssätt och miljö för hela kretsen. Skyddsledaren får inte användas som styrledare.</li>
+                    </ul>
+                </div>
             </div>
         `,
         flashcards: [
@@ -797,7 +934,9 @@ const modules = {
             { q: "Vilken ledararea används normalt för en 10 A belysnings-/uttagsgrupp?", a: "1,5 mm² Cu" },
             { q: "Inom vilken tid måste säkringen lösa ut vid kortslutning på en 230 V slutkrets (utlösningsvillkoret)?", a: "Högst 0,4 sekunder" },
             { q: "Vad händer med en kabels tillåtna belastningsström om den förläggs inbäddad i mineralull (värmeisolering)?", a: "Den sjunker kraftigt eftersom värmen inte leds bort – ofta måste man gå upp en ledararea." },
-            { q: "Varför kan en mycket lång kabel kräva grövre area än 1,5 mm² trots att lasten bara är 6 A?", a: "För att klara utlösningsvillkoret (tillräckligt hög kortslutningsström) och undvika för stort spänningsfall." }
+            { q: "Varför kan en mycket lång kabel kräva grövre area än 1,5 mm² trots att lasten bara är 6 A?", a: "För att klara utlösningsvillkoret (tillräckligt hög kortslutningsström) och undvika för stort spänningsfall." },
+            { q: "Vad avgör hur många ledare som behövs i en del av en belysningsinstallation?", a: "Kretsens uppbyggnad och apparaternas anslutningskrav, inklusive eventuella styrledare, N och PE." },
+            { q: "Får skyddsledaren användas som en extra mellantråd?", a: "Nej. Skyddsledaren ska inte användas som styrledare." }
         ],
         quiz: [
             {
@@ -809,10 +948,10 @@ const modules = {
             {
                 q: "Varför måste man ta hänsyn till 'anhopning' när man lägger 8 stycken EKK-kablar tätt buntade på en kabelstege?",
                 options: [
-                    "Kablarna stör varandra magnetiskt så JFB löser ut",
+                    "Kablarnas magnetfält gör att deras märkspänning måste räknas ned",
                     "Kablarna värmer upp varandra så kylningen försämras, vilket sänker deras tillåtna strömvärde",
-                    "Det är olagligt att lägga fler än 3 kablar bredvid varandra",
-                    "Spänningen stiger över 250 V"
+                    "Samförläggningen förbättrar värmeavledningen och höjer strömvärdet",
+                    "Anhopning påverkar enbart spänningsfallet och inte kabeltemperaturen"
                 ],
                 correct: 1,
                 exp: "Anhopning försämrar värmeavledningen och kräver reduktionsfaktor vid dimensioneringen."
@@ -833,16 +972,28 @@ const modules = {
                 ],
                 correct: 1,
                 exp: "Om kabeln är för lång eller klen blir kortslutningsströmmen för låg, och säkringen hinner inte bryta inom 0,4 sekunder."
+            },
+            {
+                q: "Hur väljer du antalet ledare för en belysningsstyrning med exempelvis dubbeltrapp?",
+                options: ["Utifrån antalet apparatdosor utan hänsyn till kretsens funktion", "Utifrån kretsens funktioner och apparaternas kopplingsscheman", "Utifrån enbart säkringens märkström", "Utifrån enbart antalet ljuskällor"],
+                correct: 1,
+                exp: "Räkna de ledarfunktioner som behövs i varje del av kretsen och kontrollera apparaternas anslutningskrav."
+            },
+            {
+                q: "Kan en gulgrön skyddsledare användas som extra styrledare till en rörelsevakt?",
+                options: ["Ja, om den är kort", "Ja, om ljuskällan är en LED", "Nej, skyddsledaren ska inte användas som styrledare", "Ja, om rörelsevakten sitter inomhus"],
+                correct: 2,
+                exp: "Skyddsledaren är avsedd för skyddsfunktionen och får inte användas som styrledare."
             }
         ]
     },
 
     mod7: {
-        shortTag: "Modul 7 • Kontroll Del 6",
-        label: "Modul 7: Kontroll före drifttagning (SS 436 40 00 del 6)",
+        shortTag: "Modul 9 • Kontroll Del 6",
+        label: "Modul 9: Kontroll före drifttagning (SS 436 40 00 del 6)",
         type: "quiz",
         faktaHTML: `
-            <h2>Modul 7: Kontroll före drifttagning (SS 436 40 00 – Del 6)</h2>
+            <h2>Modul 9: Kontroll före drifttagning (SS 436 40 00 del 6)</h2>
             <p class="intro">Innan en ny eller ändrad elinstallation får spänningssättas och lämnas över till kund MÅSTE den kontrolleras och dokumenteras.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -885,8 +1036,8 @@ const modules = {
                 options: [
                     "1. Spänningssätt, 2. Mät isolation, 3. Inspektion",
                     "1. Inspektion (visuellt), 2. Spänningslös provning (PE-kontinuitet & isolation), 3. Spänningssatt provning",
-                    "1. Testa jordfelsbrytaren, 2. Mät kontinuitet i PE",
-                    "Ordningen spelar ingen roll"
+                    "1. Spänningslös provning, 2. Visuell inspektion, 3. Spänningssatt provning",
+                    "1. Spänningssatt provning, 2. Visuell inspektion, 3. Spänningslös provning"
                 ],
                 correct: 1,
                 exp: "Man inspekterar alltid först, mäter sedan spänningslöst (PE-kontinuitet före isolation) och spänningssätter sist."
@@ -896,8 +1047,8 @@ const modules = {
                 options: [
                     "Godkänt, gränsen är 0,1 MΩ",
                     "Underkänt! Värdet måste vara minst 1,0 MΩ – felsök efter skadad kabel eller inkopplad elektronik",
-                    "Perfekt värde för ett våtrum",
-                    "Det betyder att säkringen är trasig"
+                    "Godkänt om gruppen har jordfelsbrytare",
+                    "Underkänt endast om gruppen är avsedd för utomhusbruk"
                 ],
                 correct: 1,
                 exp: "Enligt SS 436 40 00 är minsta godkända isolationsresistans 1,0 MΩ."
@@ -928,11 +1079,11 @@ const modules = {
     },
 
     mod8: {
-        shortTag: "Modul 8 • Trefas & Motor",
-        label: "Modul 8: Trefas (400V), Y/D-koppling & Motorskydd",
+        shortTag: "Modul 10 • Trefas & Motor",
+        label: "Modul 10: Trefas (400 V), Y/D-koppling och motorskydd",
         type: "wiring",
         faktaHTML: `
-            <h2>Modul 8: Trefas (400 V), Y/D-koppling &amp; Trefasmotorer</h2>
+            <h2>Modul 10: Trefas (400 V), Y/D-koppling och motorskydd</h2>
             <p class="intro">Inom industri och fastighetsteknik drivs fläktar, pumpar och maskiner av trefas asynkronmotorer. Att kunna läsa en motortypskylt är en nyckelkunskap.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -1044,11 +1195,11 @@ const modules = {
     },
 
     mod9: {
-        shortTag: "Modul 9 • Kontaktor & Styr",
-        label: "Modul 9: Styrkretsar, Kontaktorer (NO/NC) & Hållkrets",
+        shortTag: "Modul 11 • Kontaktor & Styr",
+        label: "Modul 11: Styrkretsar, kontaktorer (NO/NC) och hållkrets",
         type: "wiring",
         faktaHTML: `
-            <h2>Modul 9: Styrkretsar, Kontaktorer (NO/NC) &amp; Hållkrets</h2>
+            <h2>Modul 11: Styrkretsar, kontaktorer (NO/NC) och hållkrets</h2>
             <p class="intro">I industrin styr man inte stora motorer direkt med tryckknappar. Istället används en klen styrkrets (ofta 24 V DC eller 230 V AC) som manövrerar en kontaktor.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -1149,11 +1300,11 @@ const modules = {
     },
 
     mod10: {
-        shortTag: "Modul 10 • PLC & Automation",
-        label: "Modul 10: Automation – PLC, PNP-givare & Felsökning",
+        shortTag: "Modul 12 • PLC & Automation",
+        label: "Modul 12: Automation, PLC, PNP-givare och felsökning",
         type: "wiring",
         faktaHTML: `
-            <h2>Modul 10: Automation – PLC, PNP-givare &amp; Felsökning</h2>
+            <h2>Modul 12: Automation, PLC, PNP-givare och felsökning</h2>
             <p class="intro">Moderna maskiner och fastigheter styrs med PLC (Programmable Logic Controller). Här lär du dig hur givare och ställdon kopplas in.</p>
             <div class="fakta-grid">
                 <div class="card">
@@ -1241,6 +1392,340 @@ const modules = {
                 return { ok: true, msg: "✅ Snyggt! PNP-givaren matar PLC-ingång I0.0 med +24 V och PLC-utgång Q0.0 tänder larmlampan." };
             }
         }
+    },
+
+    mod11: {
+        shortTag: "Modul 5 • Schemaläsning",
+        label: "Modul 5: Schemaläsning och symboler (SS-EN 60617)",
+        type: "quiz",
+        faktaHTML: `
+            <h2>Modul 5: Schemaläsning och symboler (SS-EN 60617)</h2>
+            <p class="intro">Lär dig följa en krets och hitta apparaternas anslutningar och placering. SS-EN 60617 behandlar grafiska symboler för elscheman.</p>
+            <div class="fakta-grid">
+                <div class="card">
+                    <h3>📄 Tre ritningar – olika frågor</h3>
+                    <ul>
+                        <li><strong>Kretsschema:</strong> visar hur kretsen fungerar elektriskt. Komponenternas placering på papperet behöver inte motsvara verkligheten.</li>
+                        <li><strong>Anslutningsschema:</strong> visar vilka märkta anslutningar, plintar eller ledare som ska kopplas ihop.</li>
+                        <li><strong>Planritning:</strong> visar var exempelvis uttag, brytare, dosor och armaturer placeras i en byggnad. Ledningsvägar och gruppnummer kan också anges.</li>
+                    </ul>
+                    <p>Bilderna nedan är förenklade övningsexempel, inte fullständiga installationsritningar eller en återgivning av hela standarden. Symboler och beteckningar kan variera mellan ritningar; läs alltid ritningens symbolförteckning och anvisningar.</p>
+                </div>
+                <div class="card">
+                    <h3>💡 Följ ett kretsschema</h3>
+                    <figure class="schematic-example">
+                        <svg viewBox="0 0 400 110" role="img" aria-label="Fas L1 går genom en öppen brytarkontakt S1 och en lampa H1 till neutralledaren N">
+                            <g fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round">
+                                <path d="M 28 60 H 75 M 75 60 L 118 39 M 125 60 H 220 M 260 60 H 365"/>
+                                <circle cx="75" cy="60" r="3" fill="#0f172a"/><circle cx="125" cy="60" r="3" fill="#0f172a"/>
+                                <circle cx="240" cy="60" r="20"/><path d="M 226 46 L 254 74 M 254 46 L 226 74"/>
+                            </g>
+                            <g fill="#0f172a" font-size="15" font-family="sans-serif"><text x="8" y="65">L1</text><text x="367" y="65">N</text><text x="90" y="95">S1</text><text x="230" y="105">H1</text></g>
+                        </svg>
+                        <figcaption>Förenklat exempel: S1 är ritad öppen och lampan H1 är släckt.</figcaption>
+                    </figure>
+                    <p>Följ vägen från <strong>L1</strong> via kontakten S1 och lampan H1 till <strong>N</strong>. När kontakten sluts blir kretsen sluten. Symbolens läge visar det ritade läget, inte nödvändigtvis vad som är inkopplat just nu. Skyddsjord och övrigt installationsmateriel är utelämnade i principbilden.</p>
+                </div>
+                <div class="card">
+                    <h3>🔗 Ledare, knutpunkter och märkning</h3>
+                    <figure class="schematic-example">
+                        <svg viewBox="0 0 400 105" role="img" aria-label="Till vänster förenas två ledare i en fylld punkt. Till höger korsar två ledare varandra utan punkt och är inte förbundna i exemplet.">
+                            <g fill="none" stroke="#0f172a" stroke-width="2.5">
+                                <path d="M 25 40 H 155 M 90 12 V 70 M 245 40 H 375 M 310 12 V 70"/>
+                                <circle cx="90" cy="40" r="4.5" fill="#0f172a"/>
+                            </g>
+                            <g fill="#0f172a" font-size="13" font-family="sans-serif" text-anchor="middle">
+                                <text x="90" y="95">Förbundna</text><text x="310" y="95">Inte förbundna</text>
+                            </g>
+                        </svg>
+                        <figcaption>Förenklade exempel. Kontrollera alltid ritningens konventioner.</figcaption>
+                    </figure>
+                    <ul>
+                        <li>En <strong>linje</strong> i ett kretsschema visar en elektrisk förbindelse. Följ linjen mellan märkta anslutningar, inte bara färgen.</li>
+                        <li>En <strong>fylld punkt</strong> vid en förgrening markerar i detta exempel elektrisk förbindelse. Ledare som bara korsar varandra utan punkt är inte förbundna i exemplet. Kontrollera alltid ritningens konventioner.</li>
+                        <li><strong>L1, L2 och L3</strong> anger faser; <strong>N</strong> anger neutralledare och <strong>PE</strong> skyddsledare. L och N är anslutningsmärkningar, inte bevis på att en anläggning är spänningslös eller rätt kopplad.</li>
+                        <li>Märkningar som <strong>S1, H1 och X1</strong> kan identifiera objekt i ett schema. En hänvisning eller plintmärkning kan användas för att fortsätta följa en förbindelse på ett annat blad.</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>📦 Läs ett anslutningsexempel</h3>
+                    <p>En dosa har fyra <em>separata</em> plintar. Varje rad nedan beskriver vilka anslutningar som sitter ihop på samma plint:</p>
+                    <figure class="schematic-example">
+                        <svg viewBox="0 0 400 225" role="img" aria-label="Anslutningsschema med fyra separata plintar. K1 förbinder central L1, brytare L och vägguttag L. K2 förbinder brytare T och lamputtag L. K3 förbinder central N med lamputtag och vägguttag N. K4 förbinder central PE med lamputtag och vägguttag PE.">
+                            <g fill="none" stroke="#0f172a" stroke-width="2">
+                                <path d="M 75 40 H 350 M 75 95 H 220 M 75 150 H 350 M 75 205 H 350"/>
+                            </g>
+                            <g fill="#0f172a" font-size="12" font-family="sans-serif" text-anchor="middle">
+                                <text x="30" y="44">K1</text><text x="100" y="27">Central L1</text><text x="220" y="27">S1 L</text><text x="340" y="27">Uttag L</text>
+                                <text x="30" y="99">K2</text><text x="100" y="82">S1 T</text><text x="220" y="82">Lamputtag L</text>
+                                <text x="30" y="154">K3</text><text x="100" y="137">Central N</text><text x="220" y="137">Lamputtag N</text><text x="340" y="137">Uttag N</text>
+                                <text x="30" y="209">K4</text><text x="100" y="192">Central PE</text><text x="220" y="192">Lamputtag PE</text><text x="340" y="192">Uttag PE</text>
+                            </g>
+                            <g fill="#0f172a">
+                                <circle cx="100" cy="40" r="3.5"/><circle cx="220" cy="40" r="3.5"/><circle cx="340" cy="40" r="3.5"/>
+                                <circle cx="100" cy="95" r="3.5"/><circle cx="220" cy="95" r="3.5"/>
+                                <circle cx="100" cy="150" r="3.5"/><circle cx="220" cy="150" r="3.5"/><circle cx="340" cy="150" r="3.5"/>
+                                <circle cx="100" cy="205" r="3.5"/><circle cx="220" cy="205" r="3.5"/><circle cx="340" cy="205" r="3.5"/>
+                            </g>
+                        </svg>
+                        <figcaption>Förenklat anslutningsschema: varje vågrät linje visar en separat plints anslutningar.</figcaption>
+                    </figure>
+                    <div class="schematic-table-wrap">
+                        <table class="schematic-table">
+                            <thead><tr><th>Plint</th><th>Anslutningar som är förbundna</th></tr></thead>
+                            <tbody>
+                                <tr><th>K1</th><td>Central L1, brytare S1 L, vägguttag L</td></tr>
+                                <tr><th>K2</th><td>Brytare S1 T, lamputtag L</td></tr>
+                                <tr><th>K3</th><td>Central N, lamputtag N, vägguttag N</td></tr>
+                                <tr><th>K4</th><td>Central PE, lamputtag PE, vägguttag PE</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>K1 matar både brytaren och vägguttaget. När S1 sluts förbinds L med T; då når fas lamputtagets L via K2. Lamputtaget är en anslutningspunkt – en ansluten ljuskälla visas inte här. Plintarna K1–K4 är inte automatiskt hopkopplade bara för att de sitter i samma dosa.</p>
+                </div>
+                <div class="card">
+                    <h3>🏠 Läs en planritning</h3>
+                    <figure class="schematic-example">
+                        <svg viewBox="0 0 400 210" role="img" aria-label="Förenklad planritning med dosa D, strömställare S1, lamputtag och vägguttag U1. Streckade linjer visar exempel på förbindelser.">
+                            <g fill="none" stroke="#0f172a" stroke-width="2">
+                                <rect x="15" y="15" width="370" height="180"/>
+                                <path d="M 95 60 V 150 M 95 60 H 210 M 95 60 H 305 V 145" stroke="#64748b" stroke-dasharray="5 5"/>
+                                <circle cx="95" cy="60" r="13" fill="#fff"/>
+                                <circle cx="95" cy="150" r="6" fill="#fff"/><path d="M 99 146 L 110 135 L 114 139"/>
+                                <rect x="198" y="48" width="24" height="24" fill="#fff" stroke="none"/><path d="M 192 60 H 201 M 202 52 L 218 68 M 218 52 L 202 68"/>
+                                <path d="M 297 151 A 8 8 0 0 1 313 151 M 297 151 V 155 H 293 M 313 151 V 155 H 317 M 305 143 V 135 M 293 143 H 317" fill="#fff"/>
+                            </g>
+                            <g fill="#0f172a" font-size="13" font-family="sans-serif">
+                                <text x="90" y="65">D</text><text x="61" y="40">Dosa D</text>
+                                <text x="58" y="178">Brytare S1</text><text x="177" y="40">Lamputtag</text><text x="270" y="178">Vägguttag U1</text>
+                            </g>
+                        </svg>
+                        <figcaption>Exempelförteckning: D = dosa, S1 = brytare, U1 = uttag. Strecken visar endast exempel på förbindelser, inte antal ledare eller en färdig förläggning.</figcaption>
+                    </figure>
+                    <p>Börja med ritningens titel, skala och symbolförteckning. Lokalisera central och grupp, följ sedan eventuella ledningsvägar och jämför med anslutnings- och kretsschemat. I exemplet är D en lokal beteckning, inte en allmängiltig symbol för alla dosor.</p>
+                </div>
+                <div class="card">
+                    <h3>🔍 Så granskar du en ritning</h3>
+                    <ol>
+                        <li>Kontrollera ritningsnummer, revision, datum och symbolförteckning.</li>
+                        <li>Identifiera matning, skydd, apparater, plintar och deras märkningar.</li>
+                        <li>Följ varje förbindelse genom knutpunkter och eventuella bladhänvisningar. Skilj på en ledare och en kabel med flera ledare.</li>
+                        <li>Jämför funktion, anslutningar och placering mellan ritningarna. Kontrollera oklarheter mot aktuellt underlag och tillverkarens dokumentation.</li>
+                    </ol>
+                    <p>En ritning är inte ett bevis på hur en verklig anläggning är kopplad eller att den är spänningslös. Följ alltid gällande säkerhetsrutiner och verifiera på plats.</p>
+                </div>
+            </div>
+        `,
+        flashcards: [
+            { q: "Vad visar ett kretsschema främst?", a: "Hur komponenter och elektriska förbindelser ger kretsen dess funktion, inte nödvändigtvis var delarna sitter." },
+            { q: "Vad hjälper ett anslutningsschema dig att hitta?", a: "Vilka märkta plintar, anslutningar och ledare som ska förbindas." },
+            { q: "Vad visar en planritning för elinstallation?", a: "Var apparater och exempelvis uttag, brytare, dosor och armaturer placeras i byggnaden." },
+            { q: "Vad betyder en fylld punkt vid en förgrening i modulens exempel?", a: "Att ledarna är elektriskt förbundna. Kontrollera alltid ritningens symbolförteckning och konventioner." },
+            { q: "Är ledare som korsar varandra utan punkt förbundna i modulens exempel?", a: "Nej. I andra ritningar ska du kontrollera den använda ritningskonventionen." },
+            { q: "Vad betyder märkningarna L1, N och PE?", a: "L1 är en fas, N neutralledare och PE skyddsledare." },
+            { q: "Är alla plintar i en kopplingsdosa automatiskt elektriskt förbundna?", a: "Nej. Följ den angivna anslutningen för varje separat plint." },
+            { q: "Vad bör du kontrollera innan du tolkar symbolerna i en ritning?", a: "Ritningens revision, symbolförteckning, märkningar och anvisningar." }
+        ],
+        quiz: [
+            {
+                q: "Vad är huvudsyftet med ett kretsschema?",
+                options: ["Att ange apparaternas exakta mått i byggnaden", "Att visa kretsens elektriska funktion och förbindelser", "Att förteckna materialets inköpspriser", "Att dokumentera enbart kontrollmätningarnas resultat"],
+                correct: 1,
+                exp: "Kretsschemat visar funktion och elektriska förbindelser, inte nödvändigtvis komponenternas fysiska placering."
+            },
+            {
+                q: "Vad visar symbolen mellan de två ledarna i den här principbilden?",
+                diagram: `<svg viewBox="0 0 300 90" role="img" aria-label="Två ledare med ett uppåtlutande kontaktstreck som inte når den högra kontaktpunkten"><g fill="none" stroke="#0f172a" stroke-width="3"><path d="M 25 55 H 100 M 100 55 L 180 20 M 200 55 H 275"/><circle cx="100" cy="55" r="4" fill="#0f172a"/><circle cx="200" cy="55" r="4" fill="#0f172a"/></g></svg>`,
+                options: ["En sluten brytarkontakt", "En öppen brytarkontakt", "En växlande kontakt i slutet läge", "En plint där ledarna är direkt förbundna"],
+                correct: 1,
+                exp: "Kontaktstrecket når inte den andra kontaktpunkten: kontakten är öppen i det ritade läget."
+            },
+            {
+                q: "Vad betyder den fyllda punkten i det här exemplet?",
+                diagram: `<svg viewBox="0 0 300 100" role="img" aria-label="En vågrät linje möter en lodrät linje i en fylld punkt"><g fill="none" stroke="#0f172a" stroke-width="3"><path d="M 25 50 H 275 M 150 50 V 90"/><circle cx="150" cy="50" r="5" fill="#0f172a"/></g></svg>`,
+                options: ["Ledarna är förbundna i en knutpunkt", "Endast de vågräta ledarna är förbundna", "Ledarna är anslutna till varsin separat plint", "Punkten anger ett avbrott i den lodräta ledaren"],
+                correct: 0,
+                exp: "I exemplet visar punkten att ledarna möts elektriskt. Antalet ledare anger inte automatiskt antalet kablar."
+            },
+            {
+                q: "Hur ska två korsande ledare utan punkt tolkas i modulens exempel?",
+                options: ["Som direkt förbundna vid korsningen", "Som inte förbundna", "Som ledare förenade via en dold plint", "Som ledare förenade via en sluten kontakt"],
+                correct: 1,
+                exp: "I exemplet är de inte förbundna. Andra ritningar kan ha andra konventioner, så kontrollera symbolförteckningen."
+            },
+            {
+                q: "Vad bör du kontrollera på en planritning innan du bestämmer ett uttags placering?",
+                options: ["Endast gruppens säkringsstorlek", "Ritningens mått, skala och anvisningar", "Enbart apparatens artikelnummer", "Enbart färgen på ledarna i gruppen"],
+                correct: 1,
+                exp: "Planritningens mått, skala och anvisningar hjälper dig att bestämma placeringen. Kontrollera även symbolförteckningen."
+            },
+            {
+                q: "Vad visar anslutningsschemat framför allt?",
+                options: ["Vilka plintar och anslutningar som ska förbindas", "Enbart komponenternas placering i rummet", "Enbart säkringarnas märkströmmar", "Vilka komponenter som ska beställas och deras antal"],
+                correct: 0,
+                exp: "Anslutningsschemat hjälper dig att följa enskilda märkta anslutningar och plintar."
+            },
+            {
+                q: "I anslutningsexemplet i faktadelen: vilken plint leder brytarens T till lamputtagets L?",
+                options: ["K1", "K2", "K3", "K4"],
+                correct: 1,
+                exp: "K2 förbinder brytarens T med lamputtagets L. K1 matar brytarens L."
+            },
+            {
+                q: "I samma anslutningsexempel: vad får vägguttaget via K1?",
+                options: ["Fas L1 från centralen", "Neutralledare N", "Skyddsledare PE", "Endast den brytarstyrda utgången T"],
+                correct: 0,
+                exp: "K1 förbinder centralens L1 med både vägguttagets L och brytarens L."
+            },
+            {
+                q: "Vad betecknar PE på en anslutning?",
+                options: ["En fasledare", "En skyddsledare", "En styrd utgång", "En neutralledare"],
+                correct: 1,
+                exp: "PE betecknar skyddsledare. Följ alltid hela anslutningen och verifiera den verkliga anläggningen."
+            },
+            {
+                q: "Du möter en obekant symbol på en planritning. Vad gör du först?",
+                options: ["Använder symbolens utseende utan att kontrollera ritningens förklaring", "Kontrollerar ritningens symbolförteckning och anvisningar", "Utgår från att symbolen betyder samma sak i alla projekt", "Bestämmer betydelsen enbart utifrån närmaste gruppnummer"],
+                correct: 1,
+                exp: "Symbolförteckningen och projektets anvisningar visar hur den aktuella ritningen ska tolkas."
+            }
+        ]
+    },
+
+    mod12: {
+        shortTag: "Modul 7 • Belastning & miljö",
+        label: "Modul 7: Belastningar och miljökrav",
+        type: "quiz",
+        faktaHTML: `
+            <h2>Modul 7: Belastningar och miljökrav</h2>
+            <p class="intro">Lär dig bedöma vanliga apparaters matning och hur platsens miljö påverkar valet av elmateriel. Exemplen är en introduktion, inte färdiga installationsanvisningar.</p>
+            <div class="fakta-grid">
+                <div class="card">
+                    <h3>🍳 Spis, ugn och andra belastningar</h3>
+                    <ul>
+                        <li><strong>Spis och häll:</strong> kan ha hög effekt och olika alternativ för en- eller flerfasanslutning. Läs typskylt och tillverkarens schema; utgå inte från att alla modeller har samma koppling eller ledarbehov.</li>
+                        <li><strong>Ugn, tvättmaskin och torktumlare:</strong> kontrollera märkeffekt, spänning och anslutningssätt. Flera apparater på samma grupp kan tillsammans överbelasta den; en separat grupp kan behövas beroende på förutsättningarna.</li>
+                        <li><strong>Varmvattenberedare:</strong> kontrollera märkeffekt, spänning, anslutningssätt och tillverkarens krav. Även placering, fukt och möjlighet till säker frånskiljning behöver bedömas.</li>
+                    </ul>
+                    <p>En apparat kan vara avsedd för stickpropp eller fast anslutning. Befintligt uttag eller en kontakt visar inte ensamt att gruppen är rätt dimensionerad eller att apparaten får anslutas på valfritt sätt.</p>
+                </div>
+                <div class="card">
+                    <h3>📋 Från typskylt till bedömning</h3>
+                    <ol>
+                        <li>Läs apparatens märkspänning, effekt eller ström, antal faser och anslutningsschema. Kontrollera behov av neutralledare och skyddsledare enligt produkten.</li>
+                        <li>Bedöm belastningen tillsammans med andra laster på gruppen. Kontrollera att ledningens strömförmåga, förläggning och skydd passar belastningen.</li>
+                        <li>Kontrollera bland annat skydd mot elchock, utlösningsvillkor, frånskiljning och de jordfelsbrytarkrav som gäller för installationen och produkten.</li>
+                        <li>Välj materiel och placering för den faktiska miljön. Följ tillverkarens anvisningar och kontrollera anläggningen före drifttagning.</li>
+                    </ol>
+                    <p><strong>Räkneexempel:</strong> En enfasig resistiv last på 2 000 W vid 230 V drar ungefär 2 000 / 230 = <strong>8,7 A</strong>. Detta räcker inte ensamt för att välja säkring eller kabel.</p>
+                </div>
+                <div class="card">
+                    <h3>💧 Förstå IP-beteckningen</h3>
+                    <p>Första siffran anger skydd mot beröring och inträngande fasta föremål, den andra mot vatten. <strong>X</strong> betyder att någon siffra inte anges för den delen, inte att skyddet är noll.</p>
+                    <ul>
+                        <li><strong>IPX4:</strong> skydd mot vattenstänk från alla riktningar; skydd mot fasta föremål är inte angivet.</li>
+                        <li><strong>IP44:</strong> skydd mot fasta föremål från 1 mm och vattenstänk från alla riktningar.</li>
+                        <li><strong>IPX5:</strong> skydd mot vattenstrålar. <strong>IPX7:</strong> skydd vid tillfällig nedsänkning under specificerade provningsförhållanden.</li>
+                    </ul>
+                    <p>IP-klassen gäller under produktens angivna förutsättningar. Den visar inte ensam att en apparat får placeras i en viss badrumszon eller tål exempelvis UV-ljus och kyla.</p>
+                </div>
+                <div class="card">
+                    <h3>🚿 Badrum och dusch: områden</h3>
+                    <p>Områdena runt badkar och dusch har särskilda krav på placering och utrustning. Deras utsträckning beror på den faktiska duschen eller badkaret; kontrollera aktuell SS 436 40 00, avsnitt 701.</p>
+                    <ul>
+                        <li><strong>Område 0:</strong> i badkar eller duschkar gäller minst IPX7 för materiel som tillåts där. Även särskilda begränsningar för spänning och utrustning gäller.</li>
+                        <li><strong>Område 1 och 2:</strong> normalt minst IPX4 för materiel som tillåts där. Om vattenstrålar kan förekomma, exempelvis vid rengöring, kan minst IPX5 krävas.</li>
+                        <li>Att en produkt uppfyller IP-kravet gör den inte automatiskt tillåten: kontrollera även områdesgränser, apparattyp, skyddsåtgärder och tillverkarens anvisningar.</li>
+                    </ul>
+                    <p>För kretsar i badrum behöver tillämpliga krav på jordfelsbrytare och övrigt skydd kontrolleras. IP-klass ersätter inte dessa skydd.</p>
+                </div>
+                <div class="card">
+                    <h3>🌦️ Utomhus och andra utsatta miljöer</h3>
+                    <p>Bedöm regn och stänk, eventuell spolning, kondens, damm, sol/UV, temperatur, korrosion och mekanisk påverkan. Välj kapsling och materiel för den verkliga påverkan och produktens avsedda användning.</p>
+                    <p>Ett IP44-märkt uttag skyddar mot stänk men är inte automatiskt lämpligt där vattenstrålar förekommer. Kontrollera även lock, tätningar, kabelinföringar och monteringsläge så att den färdiga installationen behåller avsett skydd.</p>
+                </div>
+                <div class="card">
+                    <h3>🔎 Två exempel att resonera om</h3>
+                    <ul>
+                        <li><strong>Tvättmaskin och torktumlare:</strong> läs båda typskyltarna och kontrollera sammanlagd belastning och gruppens förutsättningar. Står de i ett badrum måste även placeringen och badrummets områdeskrav bedömas.</li>
+                        <li><strong>Uttag på en utsatt fasad:</strong> bedöm om det utsätts för regnstänk eller vattenstrålar, samt hur lock och införingar ska monteras. Välj produkt efter hela miljön, inte enbart utifrån ett generellt IP-tal.</li>
+                    </ul>
+                    <p>Arbete på fasta elinstallationer ska utföras av rätt aktör enligt gällande regler. Följ säker arbetsmetod och kontrollera alltid spänningslöshet före arbete. Se även modul 2 om elsäkerhet och modul 6 om dimensionering.</p>
+                </div>
+            </div>
+        `,
+        flashcards: [
+            { q: "Vad behöver du kontrollera på en spis eller häll före anslutning?", a: "Typskylt och anslutningsschema: bland annat spänning, effekt, antal faser samt behov av N och PE." },
+            { q: "Varför räcker det inte att kontrollera enbart en tvättmaskins märkeffekt?", a: "Andra laster på samma grupp och ledningens och skyddets förutsättningar påverkar den sammanlagda belastningen." },
+            { q: "Hur stor är strömmen ungefär för en enfasig resistiv last på 2 000 W vid 230 V?", a: "Cirka 8,7 A. Fler faktorer måste kontrolleras innan ledning och skydd väljs." },
+            { q: "Vad betyder X i en IP-beteckning som IPX4?", a: "Att någon siffra inte anges för skyddet mot fasta föremål; det betyder inte nollskydd." },
+            { q: "Vilket vattenskydd anger IPX4?", a: "Skydd mot vattenstänk från alla riktningar, inte nödvändigtvis vattenstrålar." },
+            { q: "Vilket lägsta vattenskydd gäller normalt för tillåten materiel i badrummets område 0?", a: "IPX7. Även särskilda begränsningar för utrustning och spänning gäller." },
+            { q: "Räcker IPX4 för att avgöra om en apparat får sitta i område 1?", a: "Nej. Kontrollera även områdets gränser, apparattyp, skyddsåtgärder och tillverkarens anvisningar." },
+            { q: "Vad bör bedömas för ett uttag utomhus utöver IP-klassen?", a: "Bland annat vattenpåverkan, UV, temperatur, korrosion, mekanisk påverkan, montering och tätningar." }
+        ],
+        quiz: [
+            {
+                q: "Vad ska kontrolleras före anslutning av en spis eller häll?",
+                options: ["Typskylt, anslutningsschema och gruppens förutsättningar", "Endast uttagets utförande och apparatens kontakt", "Endast säkringens märkström och apparatens bredd", "Endast anläggningens huvudspänning och gruppnummer"],
+                correct: 0,
+                exp: "Anslutningsalternativ och effekt varierar. Kontrollera produktens uppgifter och den aktuella installationen."
+            },
+            {
+                q: "En tvättmaskin och en torktumlare är anslutna till samma grupp. Vad måste bedömas?",
+                options: ["Bara den apparat som har högst märkeffekt", "Deras sammanlagda belastning och gruppens förutsättningar", "Enbart deras genomsnittliga dygnsförbrukning", "Endast gruppledningens längd"],
+                correct: 1,
+                exp: "Flera laster kan tillsammans överbelasta gruppen. Kontrollera apparaterna, ledningen och skyddet."
+            },
+            {
+                q: "Ungefär vilken ström drar en enfasig resistiv last på 2 000 W vid 230 V?",
+                options: ["0,87 A", "8,7 A", "20 A", "87 A"],
+                correct: 1,
+                exp: "I = P / U ger cirka 2 000 / 230 = 8,7 A. Detta är inte ensamt underlag för dimensionering."
+            },
+            {
+                q: "Vad betyder X i IPX4?",
+                options: ["Inget skydd mot vatten", "Skydd mot fasta föremål har inte angetts", "Produkten får placeras i alla badrumsområden", "Fullständigt dammskydd"],
+                correct: 1,
+                exp: "X innebär att någon siffra för den delen av IP-koden inte anges. Det är inte samma sak som siffran 0."
+            },
+            {
+                q: "Vilket lägsta vattenskydd gäller normalt för tillåten materiel i badrummets område 0?",
+                options: ["IPX0", "IPX2", "IPX4", "IPX7"],
+                correct: 3,
+                exp: "Minst IPX7 gäller i område 0. Även andra krav begränsar vilken utrustning som får användas där."
+            },
+            {
+                q: "En apparat är märkt IPX4 och ska placeras i badrummets område 1. Vad måste du dessutom kontrollera?",
+                options: ["Enbart att produkten har rätt märkspänning", "Att apparattyp, placering och övriga skydd uppfyller kraven", "Enbart att apparatens tillförselkabel når fram", "Att produkten har minst samma IP-klass som rummets strömställare"],
+                correct: 1,
+                exp: "Kapslingsklassen är bara en del av bedömningen. Kontrollera områdesgränser, produkt och tillämpliga skyddskrav."
+            },
+            {
+                q: "Vilket vattenskydd kan behövas om materielen utsätts för vattenstrålar vid rengöring?",
+                options: ["IPX0", "IPX2", "Minst IPX5", "IPX4 är alltid tillräckligt"],
+                correct: 2,
+                exp: "IPX5 anger skydd mot vattenstrålar. Kontrollera alltid den faktiska exponeringen och tillämpliga krav."
+            },
+            {
+                q: "Vad är viktigt vid val och montering av ett uttag på en utsatt fasad?",
+                options: ["Enbart uttagets märkström och säkringens märkström", "Exponering för vatten och väder samt lock, tätningar och kabelinföring", "Enbart kapslingens dammskydd, oavsett vattenpåverkan", "Enbart placeringens höjd över mark, oavsett väderexponering"],
+                correct: 1,
+                exp: "Produkt, placering och montering måste passa den faktiska miljön så att avsett skydd bibehålls."
+            },
+            {
+                q: "Vilket påstående om en varmvattenberedare är rimligt?",
+                options: ["Enbart beredarens volym avgör anslutningen", "Typskylt, anslutningssätt, placering och frånskiljning behöver kontrolleras", "Bara drifttermostatens inställning avgör ledningsvalet", "Endast apparatens effekt behöver kontrolleras före anslutning"],
+                correct: 1,
+                exp: "Kontrollera den aktuella produktens uppgifter, installationens förutsättningar och relevanta säkerhetskrav."
+            }
+        ]
+    },
+
+    mod13: {
+        shortTag: "Modul 13 • Slutprov",
+        label: "Modul 13: Slutprov",
+        type: "exam"
     }
 };
 
@@ -1253,6 +1738,7 @@ let completedModules = JSON.parse(localStorage.getItem('elektrolabbet_completed'
 let quizIndex = 0;
 let quizScore = 0;
 let quizAnswered = false;
+let examState = null;
 
 // Kopplingslabb-tillstånd
 let selectedTerminal = null;
@@ -1291,10 +1777,23 @@ const quizDescEl = document.getElementById('quiz-desc');
 const quizProgressEl = document.getElementById('quiz-progress');
 const quizScoreBadgeEl = document.getElementById('quiz-score-badge');
 const quizQuestionEl = document.getElementById('quiz-question');
+const quizDiagramEl = document.getElementById('quiz-diagram');
 const quizOptionsEl = document.getElementById('quiz-options');
 const quizExplanationEl = document.getElementById('quiz-explanation');
 const quizNextBtn = document.getElementById('quiz-next-btn');
 const quizRestartBtn = document.getElementById('quiz-restart-btn');
+const examView = document.getElementById('exam-view');
+const examIntro = document.getElementById('exam-intro');
+const examProgress = document.getElementById('exam-progress');
+const examStatus = document.getElementById('exam-status');
+const examModule = document.getElementById('exam-module');
+const examAttempts = document.getElementById('exam-attempts');
+const examResult = document.getElementById('exam-result');
+const examControls = document.getElementById('exam-controls');
+const examNext = document.getElementById('exam-next');
+const examRestart = document.getElementById('exam-restart');
+const testCircuitBtn = document.getElementById('test-circuit');
+const resetWiresBtn = document.getElementById('reset-wires');
 
 // --- KALKYLATORER I LATHUNDEN ---
 function parseNum(id) {
@@ -1562,7 +2061,8 @@ function hideSimulatorView() {
 
 function renderHomeModuleCards() {
     moduleCardsGrid.innerHTML = '';
-    Object.keys(modules).forEach(key => {
+    Array.from(moduleSelect.options).filter(option => option.value !== 'home').forEach(option => {
+        const key = option.value;
         const mod = modules[key];
         const isDone = !!completedModules[key];
         const card = document.createElement('div');
@@ -1650,6 +2150,16 @@ function updateDropdownLabels() {
     renderHomeModuleCards();
 }
 
+function resetWiringLab(mod) {
+    labTitleEl.textContent = mod.lab.title;
+    labDescEl.textContent = mod.lab.desc;
+    circuitSvg.innerHTML = mod.lab.svgHTML;
+    connections = [];
+    selectedTerminal = null;
+    feedbackBox.classList.add('hidden');
+    attachTerminalEvents();
+}
+
 function loadModule(modKey) {
     if (modKey === 'home') {
         showHome(false);
@@ -1658,6 +2168,11 @@ function loadModule(modKey) {
 
     currentModuleKey = modKey;
     const mod = modules[modKey];
+    examState = null;
+    examView.classList.add('hidden');
+    examControls.classList.add('hidden');
+    testCircuitBtn.disabled = false;
+    resetWiresBtn.disabled = false;
 
     setActiveNavButton(null);
     hideSimulatorView();
@@ -1669,6 +2184,17 @@ function loadModule(modKey) {
 
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    if (mod.type === "exam") {
+        moduleTabs.classList.add('hidden');
+        document.getElementById('labb').classList.add('active');
+        examView.classList.remove('hidden');
+        examIntro.classList.remove('hidden');
+        examProgress.classList.add('hidden');
+        examResult.classList.add('hidden');
+        wiringView.classList.add('hidden');
+        quizView.classList.add('hidden');
+        return;
+    }
     document.querySelector('.tab-btn[data-tab="fakta"]').classList.add('active');
     document.getElementById('fakta').classList.add('active');
 
@@ -1683,17 +2209,12 @@ function loadModule(modKey) {
         quizView.classList.remove('hidden');
         startQuiz();
     } else {
-        tabBtn3.textContent = "3. Interaktiv Övning";
-        quizView.classList.add('hidden');
+        tabBtn3.textContent = mod.quiz ? "3. Övning & repetitionsquiz" : "3. Interaktiv Övning";
+        quizView.classList.toggle('hidden', !mod.quiz);
         wiringView.classList.remove('hidden');
 
-        labTitleEl.textContent = mod.lab.title;
-        labDescEl.textContent = mod.lab.desc;
-        circuitSvg.innerHTML = mod.lab.svgHTML;
-        connections = [];
-        selectedTerminal = null;
-        feedbackBox.classList.add('hidden');
-        attachTerminalEvents();
+        resetWiringLab(mod);
+        if (mod.quiz) startQuiz();
     }
 }
 
@@ -1732,10 +2253,34 @@ document.getElementById('next-card').addEventListener('click', () => {
 });
 
 // --- QUIZ LOGIK ---
+function shuffled(items) {
+    const result = items.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+}
+
+function renderQuizOptions(item, onAnswer) {
+    const options = shuffled(item.options.map((text, index) => ({ text, index })));
+    quizOptionsEl.innerHTML = '';
+    options.forEach(({ text, index }) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option-btn';
+        btn.textContent = text;
+        btn.dataset.optionIndex = index;
+        btn.addEventListener('click', () => onAnswer(index, btn));
+        quizOptionsEl.appendChild(btn);
+    });
+}
+
 function startQuiz() {
     const mod = modules[currentModuleKey];
-    quizTitleEl.textContent = `Kunskapsquiz: ${mod.label}`;
-    quizDescEl.textContent = "Svara på frågorna nedan för att testa dina kunskaper i modulen.";
+    quizTitleEl.textContent = `${mod.type === "wiring" ? "Repetitionsquiz" : "Kunskapsquiz"}: ${mod.label}`;
+    quizDescEl.textContent = mod.type === "wiring"
+        ? "Testa dina kunskaper om de nya apparaterna. Kopplingsövningen ovan bedöms separat."
+        : "Svara på frågorna nedan för att testa dina kunskaper i modulen.";
     quizIndex = 0;
     quizScore = 0;
     quizRestartBtn.classList.add('hidden');
@@ -1750,17 +2295,11 @@ function renderQuizQuestion() {
     quizProgressEl.textContent = `Fråga ${quizIndex + 1} av ${questions.length}`;
     quizScoreBadgeEl.textContent = `Poäng: ${quizScore}`;
     quizQuestionEl.textContent = item.q;
+    quizDiagramEl.innerHTML = item.diagram || '';
+    quizDiagramEl.classList.toggle('hidden', !item.diagram);
     quizExplanationEl.classList.add('hidden');
     quizNextBtn.classList.add('hidden');
-    quizOptionsEl.innerHTML = '';
-
-    item.options.forEach((optText, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'quiz-option-btn';
-        btn.textContent = optText;
-        btn.addEventListener('click', () => handleQuizAnswer(idx, btn));
-        quizOptionsEl.appendChild(btn);
-    });
+    renderQuizOptions(item, handleQuizAnswer);
 }
 
 function handleQuizAnswer(selectedIdx, clickedBtn) {
@@ -1780,7 +2319,7 @@ function handleQuizAnswer(selectedIdx, clickedBtn) {
         quizExplanationEl.innerHTML = `<strong>✅ Rätt svar!</strong> ${item.exp}`;
     } else {
         clickedBtn.classList.add('wrong');
-        allBtns[item.correct].classList.add('correct');
+        quizOptionsEl.querySelector(`[data-option-index="${item.correct}"]`).classList.add('correct');
         quizExplanationEl.className = 'feedback error';
         quizExplanationEl.innerHTML = `<strong>❌ Fel svar.</strong> ${item.exp}`;
     }
@@ -1793,12 +2332,16 @@ function handleQuizAnswer(selectedIdx, clickedBtn) {
         quizNextBtn.classList.remove('hidden');
     } else {
         const passed = quizScore >= Math.ceil(questions.length * 0.7);
-        if (passed) {
+        const isPracticeQuiz = modules[currentModuleKey].type === "wiring";
+        if (passed && !isPracticeQuiz) {
             completedModules[currentModuleKey] = true;
             localStorage.setItem('elektrolabbet_completed', JSON.stringify(completedModules));
             updateDropdownLabels();
         }
-        quizExplanationEl.innerHTML += `<br><br><strong>Resultat: ${quizScore} av ${questions.length} rätt.</strong> ${passed ? '🎉 Modulen är avklarad!' : 'Repetera faktadelen och försök igen för att klara modulen (minst 70 % rätt).'}`;
+        const resultMessage = isPracticeQuiz
+            ? (passed ? '🎉 Godkänt repetitionsquiz! Kopplingsövningen bedöms separat.' : 'Repetera faktadelen och försök igen (minst 70 % rätt).')
+            : (passed ? '🎉 Modulen är avklarad!' : 'Repetera faktadelen och försök igen för att klara modulen (minst 70 % rätt).');
+        quizExplanationEl.innerHTML += `<br><br><strong>Resultat: ${quizScore} av ${questions.length} rätt.</strong> ${resultMessage}`;
         quizRestartBtn.classList.remove('hidden');
     }
 }
@@ -1809,6 +2352,167 @@ quizNextBtn.addEventListener('click', () => {
 });
 quizRestartBtn.addEventListener('click', startQuiz);
 
+// --- SLUTPROV ---
+function startExam() {
+    const sourceModules = Object.entries(modules).filter(([, mod]) => mod.type !== "exam");
+    const questions = [];
+    const required = [];
+    const labs = [];
+
+    sourceModules.forEach(([key, mod]) => {
+        if (mod.lab) labs.push({ type: 'wiring', key });
+        if (mod.quiz && mod.quiz.length) {
+            const choices = shuffled(mod.quiz.map(question => ({ type: 'question', key, question })));
+            required.push(choices[0]);
+            questions.push(...choices.slice(1));
+        }
+    });
+
+    const supportedLabs = ['mod4', 'mod5', 'mod8', 'mod9', 'mod10'];
+    if (labs.length !== 5 || labs.some(lab => !supportedLabs.includes(lab.key)) ||
+        required.length > 45 || required.length + questions.length < 45 ||
+        sourceModules.some(([, mod]) => !mod.lab && !(mod.quiz && mod.quiz.length))) {
+        examResult.textContent = 'Slutprovet kan inte startas: det saknas frågor eller kopplingsövningar i utbildningsplanen.';
+        examResult.className = 'feedback error';
+        return;
+    }
+
+    examState = {
+        tasks: shuffled([...required, ...shuffled(questions).slice(0, 45 - required.length), ...labs]),
+        index: 0,
+        correct: 0,
+        answered: 0,
+        passedLabs: 0,
+        attempts: 0,
+        taskDone: false
+    };
+    examIntro.classList.add('hidden');
+    examResult.classList.add('hidden');
+    examProgress.classList.remove('hidden');
+    examControls.classList.remove('hidden');
+    examRestart.classList.add('hidden');
+    renderExamTask();
+}
+
+function updateExamProgress() {
+    const task = examState.tasks[examState.index];
+    examStatus.textContent = `Uppgift ${examState.index + 1} av ${examState.tasks.length} • Frågor rätt: ${examState.correct} av ${examState.answered} besvarade • Kopplingar godkända: ${examState.passedLabs} av 5`;
+    examModule.textContent = modules[task.key].label;
+    examAttempts.textContent = task.type === 'wiring' ? `Kontrollförsök: ${examState.attempts} av 2` : '';
+}
+
+function renderExamTask() {
+    const task = examState.tasks[examState.index];
+    examState.attempts = 0;
+    examState.taskDone = false;
+    examNext.classList.add('hidden');
+    updateExamProgress();
+    wiringView.classList.toggle('hidden', task.type !== 'wiring');
+    quizView.classList.toggle('hidden', task.type !== 'question');
+
+    if (task.type === 'wiring') {
+        testCircuitBtn.disabled = false;
+        resetWiresBtn.disabled = false;
+        resetWiringLab(modules[task.key]);
+    } else {
+        const item = task.question;
+        quizTitleEl.textContent = 'Quizfråga';
+        quizDescEl.textContent = 'Välj ett svar. Frågan kan bara besvaras en gång.';
+        quizProgressEl.textContent = `Uppgift ${examState.index + 1} av ${examState.tasks.length}`;
+        quizScoreBadgeEl.textContent = `Frågor rätt: ${examState.correct}`;
+        quizQuestionEl.textContent = item.q;
+        quizDiagramEl.innerHTML = item.diagram || '';
+        quizDiagramEl.classList.toggle('hidden', !item.diagram);
+        quizExplanationEl.classList.add('hidden');
+        quizNextBtn.classList.add('hidden');
+        quizRestartBtn.classList.add('hidden');
+        renderQuizOptions(item, handleExamAnswer);
+    }
+}
+
+function handleExamAnswer(index, button) {
+    if (!examState || examState.taskDone) return;
+    const item = examState.tasks[examState.index].question;
+    examState.taskDone = true;
+    examState.answered++;
+    quizOptionsEl.querySelectorAll('.quiz-option-btn').forEach(btn => btn.disabled = true);
+    if (index === item.correct) {
+        examState.correct++;
+        button.classList.add('correct');
+        quizExplanationEl.className = 'feedback success';
+        quizExplanationEl.innerHTML = `<strong>✅ Rätt svar!</strong> ${item.exp}`;
+    } else {
+        button.classList.add('wrong');
+        quizOptionsEl.querySelector(`[data-option-index="${item.correct}"]`).classList.add('correct');
+        quizExplanationEl.className = 'feedback error';
+        quizExplanationEl.innerHTML = `<strong>❌ Fel svar.</strong> ${item.exp}`;
+    }
+    quizScoreBadgeEl.textContent = `Frågor rätt: ${examState.correct}`;
+    updateExamProgress();
+    examNext.classList.remove('hidden');
+}
+
+function examWiresStayWithinNets(key) {
+    // Lab validators check required connections; also reject extra wires between separate nets.
+    const straightTrapp = hasDirectWire('sw1-1', 'sw2-1');
+    const straightHold = areNodesConnected(['k1-13'], ['start-3']);
+    const nets = {
+        mod4: [['inc-PEN', 'pe-bar-1', 'pe-bar-2', 'pe-bar-3', 'jfb-in-N', 'grp-PE'], ['inc-L1', 'jfb-in-L'], ['jfb-out-L', 'grp-L'], ['jfb-out-N', 'grp-N']],
+        mod5: [['src-L', 'sw1-P', 'sock-L'], ['src-N', 'lamp-N', 'sock-N'], ['src-PE', 'lamp-PE', 'sock-PE'], ['sw2-P', 'lamp-L'], ['sw1-1', straightTrapp ? 'sw2-1' : 'sw2-2'], ['sw1-2', straightTrapp ? 'sw2-2' : 'sw2-1']],
+        mod8: [['m-L1', 'U1'], ['m-L2', 'V1'], ['m-L3', 'W1'], ['m-PE', 'motor-PE'], ['W2', 'U2', 'V2']],
+        mod9: [['psu-plus', 'stop-1'], ['stop-2', 'start-3', straightHold ? 'k1-13' : 'k1-14'], ['start-4', 'k1-A1', straightHold ? 'k1-14' : 'k1-13'], ['psu-minus', 'k1-A2']],
+        mod10: [['plc-plus', 'sens-bn', 'cpu-plus'], ['plc-minus', 'sens-bu', 'cpu-minus', 'ind-x2'], ['sens-bk', 'cpu-i0'], ['cpu-q0', 'ind-x1']]
+    };
+    return nets[key] && connections.every(([a, b]) => nets[key].some(net => net.includes(a) && net.includes(b)));
+}
+
+function testExamWiring() {
+    if (!examState || examState.taskDone) return;
+    const task = examState.tasks[examState.index];
+    examState.attempts++;
+    const res = examWiresStayWithinNets(task.key)
+        ? modules[task.key].lab.validate()
+        : { ok: false, msg: '❌ Kopplingen innehåller en felaktig förbindelse. Kontrollera ledarna och anslutningarna.' };
+    feedbackBox.textContent = res.msg;
+    feedbackBox.className = `feedback ${res.ok ? 'success' : 'error'}`;
+    if (res.ok) examState.passedLabs++;
+    if (res.ok || examState.attempts === 2) {
+        examState.taskDone = true;
+        testCircuitBtn.disabled = true;
+        resetWiresBtn.disabled = true;
+        examNext.classList.remove('hidden');
+        if (!res.ok) feedbackBox.textContent += ' Inga kontrollförsök återstår.';
+    } else {
+        feedbackBox.textContent += ' Du har ett kontrollförsök kvar.';
+    }
+    updateExamProgress();
+}
+
+function finishExam() {
+    const passed = examState.correct >= Math.ceil(45 * 0.7) && examState.passedLabs === 5;
+    if (passed) {
+        completedModules.mod13 = true;
+        localStorage.setItem('elektrolabbet_completed', JSON.stringify(completedModules));
+        updateDropdownLabels();
+    }
+    wiringView.classList.add('hidden');
+    quizView.classList.add('hidden');
+    examProgress.classList.add('hidden');
+    examNext.classList.add('hidden');
+    examRestart.classList.remove('hidden');
+    examResult.className = `feedback ${passed ? 'success' : 'error'}`;
+    examResult.textContent = `${passed ? '✅ Godkänt slutprov!' : '❌ Slutprovet är inte godkänt.'} Du fick ${examState.correct} av 45 rätt och klarade ${examState.passedLabs} av 5 kopplingsövningar. Kravet är minst 32 rätt och alla fem kopplingar godkända.`;
+}
+
+document.getElementById('exam-start').addEventListener('click', startExam);
+examRestart.addEventListener('click', startExam);
+examNext.addEventListener('click', () => {
+    if (!examState || !examState.taskDone) return;
+    examState.index++;
+    if (examState.index === examState.tasks.length) finishExam();
+    else renderExamTask();
+});
+
 // --- KOPPLINGSLABB LOGIK ---
 function attachTerminalEvents() {
     circuitSvg.querySelectorAll('.terminal').forEach(term => {
@@ -1817,6 +2521,7 @@ function attachTerminalEvents() {
 }
 
 function handleTerminalClick(term) {
+    if (currentModuleKey === 'mod13' && examState && examState.taskDone) return;
     const id = term.getAttribute('data-id');
     if (!selectedTerminal) {
         selectedTerminal = term;
@@ -1857,6 +2562,7 @@ function drawWire(t1, t2) {
     path.setAttribute('class', 'wire');
 
     path.addEventListener('click', () => {
+        if (currentModuleKey === 'mod13' && examState && examState.taskDone) return;
         connections = connections.filter(c => !((c[0] === id1 && c[1] === id2) || (c[0] === id2 && c[1] === id1)));
         path.remove();
         feedbackBox.classList.add('hidden');
@@ -1885,11 +2591,21 @@ function areNodesConnected(startIds, targetIds) {
     return false;
 }
 
-document.getElementById('reset-wires').addEventListener('click', () => {
-    loadModule(currentModuleKey);
+resetWiresBtn.addEventListener('click', () => {
+    if (currentModuleKey === 'mod13') {
+        if (examState && !examState.taskDone) resetWiringLab(modules[examState.tasks[examState.index].key]);
+        return;
+    }
+    const mod = modules[currentModuleKey];
+    if (mod.quiz) resetWiringLab(mod);
+    else loadModule(currentModuleKey);
 });
 
-document.getElementById('test-circuit').addEventListener('click', () => {
+testCircuitBtn.addEventListener('click', () => {
+    if (currentModuleKey === 'mod13') {
+        testExamWiring();
+        return;
+    }
     const mod = modules[currentModuleKey];
     if (!mod || !mod.lab) return;
     const res = mod.lab.validate();

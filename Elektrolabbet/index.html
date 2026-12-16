@@ -24,16 +24,19 @@
                 <label for="module-select">Modul:</label>
                 <select id="module-select">
                     <option value="home">-- Välj modul att studera --</option>
-                    <option value="mod1">Modul 1: Yrkesrollen, Elsäkerhetslagen &amp; Regelverk</option>
-                    <option value="mod2">Modul 2: Arbete utan spänning (5 Steg), Första hjälpen &amp; IP</option>
-                    <option value="mod3">Modul 3: Praktisk Ellära – Ohms lag, Effekt &amp; Mätning</option>
-                    <option value="mod4">Modul 4: Nätuppbyggnad (TN-C/TN-S), Ledarfärger &amp; JFB</option>
-                    <option value="mod5">Modul 5: Elinstallation – Trappkoppling &amp; Vägguttag</option>
-                    <option value="mod6">Modul 6: Kabeldimensionering, Säkringar &amp; Utlösningsvillkor</option>
-                    <option value="mod7">Modul 7: Kontroll före drifttagning (SS 436 40 00 del 6)</option>
-                    <option value="mod8">Modul 8: Trefas (400V), Y/D-koppling &amp; Motorskydd</option>
-                    <option value="mod9">Modul 9: Styrkretsar, Kontaktorer (NO/NC) &amp; Hållkrets</option>
-                    <option value="mod10">Modul 10: Automation – PLC, PNP-givare &amp; Felsökning</option>
+                    <option value="mod1">Modul 1: Yrkesrollen, Elsäkerhetslagen och regelverk</option>
+                    <option value="mod2">Modul 2: Arbete utan spänning (5 steg), första hjälpen och IP</option>
+                    <option value="mod3">Modul 3: Praktisk ellära, Ohms lag, effekt och mätning</option>
+                    <option value="mod4">Modul 4: Nätuppbyggnad (TN-C/TN-S), ledarfärger och JFB</option>
+                    <option value="mod11">Modul 5: Schemaläsning och symboler (SS-EN 60617)</option>
+                    <option value="mod6">Modul 6: Kabeldimensionering, säkringar och utlösningsvillkor</option>
+                    <option value="mod12">Modul 7: Belastningar och miljökrav</option>
+                    <option value="mod5">Modul 8: Elinstallation, brytare, uttag och belysning</option>
+                    <option value="mod7">Modul 9: Kontroll före drifttagning (SS 436 40 00 del 6)</option>
+                    <option value="mod8">Modul 10: Trefas (400 V), Y/D-koppling och motorskydd</option>
+                    <option value="mod9">Modul 11: Styrkretsar, kontaktorer (NO/NC) och hållkrets</option>
+                    <option value="mod10">Modul 12: Automation, PLC, PNP-givare och felsökning</option>
+                    <option value="mod13">Modul 13: Slutprov</option>
                 </select>
             </div>
         </div>
@@ -72,7 +75,7 @@
                 </div>
 
                 <div class="quick-modules">
-                    <h3>Utbildningsplan – Välj modul (1 till 10):</h3>
+                    <h3>Utbildningsplan – Välj modul:</h3>
                     <div id="module-cards-grid" class="module-cards-grid"></div>
                 </div>
             </div>
@@ -481,6 +484,22 @@
 
             <!-- FLIK 3: INTERAKTIV KOPPLINGSÖVNING ELLER QUIZ -->
             <section id="labb" class="tab-content">
+                <div id="exam-view" class="hidden">
+                    <h2>Slutprov</h2>
+                    <div id="exam-intro">
+                        <p class="intro">Provet innehåller 45 slumpade quizfrågor och fem kopplingsövningar, med minst en uppgift från varje modul.</p>
+                        <p>För godkänt krävs minst 32 rätt på frågorna och godkänt på alla kopplingsövningar. Varje koppling får testas högst två gånger. Att återställa ritningen förbrukar inget försök.</p>
+                        <p>Provet sparas inte under tiden. Om du lämnar sidan, byter modul eller laddar om behöver du börja om.</p>
+                        <p>Detta är ett övningsprov, inte en yrkesexamen eller auktorisation. Simuleringarna ersätter inte kontroll av en verklig installation.</p>
+                        <button id="exam-start" class="btn primary">Starta slutprovet</button>
+                    </div>
+                    <div id="exam-progress" class="hidden" aria-live="polite">
+                        <p id="exam-status"></p>
+                        <p id="exam-module"></p>
+                        <p id="exam-attempts"></p>
+                    </div>
+                    <div id="exam-result" class="feedback hidden" role="status"></div>
+                </div>
                 <div id="wiring-view" class="hidden">
                     <h2 id="lab-title">Kopplingsövning</h2>
                     <p class="intro" id="lab-desc"></p>
@@ -513,6 +532,7 @@
                             <span id="quiz-score-badge">Poäng: 0</span>
                         </div>
                         <h3 id="quiz-question" class="quiz-question">Laddar fråga...</h3>
+                        <div id="quiz-diagram" class="quiz-diagram hidden"></div>
                         <div id="quiz-options" class="quiz-options"></div>
                         <div id="quiz-explanation" class="feedback hidden"></div>
                         <div class="lab-controls" style="margin-top: 1.2rem;">
@@ -520,6 +540,10 @@
                             <button id="quiz-restart-btn" class="btn secondary hidden">🔄 Gör om quizet</button>
                         </div>
                     </div>
+                </div>
+                <div id="exam-controls" class="lab-controls hidden">
+                    <button id="exam-next" class="btn primary hidden">Nästa uppgift ➡</button>
+                    <button id="exam-restart" class="btn secondary hidden">Gör om slutprovet</button>
                 </div>
             </section>
         </div>

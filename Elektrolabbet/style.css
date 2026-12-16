@@ -564,6 +564,29 @@ h2 { margin-bottom: 0.5rem; }
     margin-bottom: 0.45rem;
 }
 
+.schematic-example, .quiz-diagram {
+    background: #fff;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 0.75rem;
+    margin: 0.75rem 0;
+}
+.schematic-example figcaption {
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+}
+.quiz-diagram { max-width: 430px; }
+#wiring-view:not(.hidden) + #quiz-view:not(.hidden) { margin-top: 2rem; }
+#exam-controls:not(.hidden) { margin-top: 1.2rem; }
+.schematic-table-wrap { overflow-x: auto; margin: 0.75rem 0; }
+.schematic-table { width: 100%; border-collapse: collapse; }
+.schematic-table th, .schematic-table td {
+    padding: 0.5rem;
+    border: 1px solid #64748b;
+    text-align: left;
+    vertical-align: top;
+}
+
 .badge-pe, .badge-n, .badge-l {
     display: inline-block;
     padding: 0.1rem 0.45rem;
