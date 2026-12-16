@@ -138,6 +138,24 @@ function renderBars(container, entries, maximum, emptyMessage) {
     track.setAttribute('aria-hidden', 'true');
     track.append(fill);
     row.append(heading, track);
+    if (entry.breakdown) {
+      if (entry.breakdown.length) {
+        const list = element('ul', 'person-task-list');
+        entry.breakdown.forEach(task => {
+          const item = element('li', 'person-task-row');
+          const label = element('span', 'person-task-label');
+          const swatch = element('span', 'person-task-swatch');
+          swatch.style.setProperty('--task-color', task.color);
+          swatch.setAttribute('aria-hidden', 'true');
+          label.append(swatch, document.createTextNode(`${task.icon} ${task.name}`));
+          item.append(label, element('strong', 'bar-value', `${task.hours} h`));
+          list.append(item);
+        });
+        row.append(list);
+      } else {
+        row.append(element('p', 'person-task-empty', 'Inga pass planerade.'));
+      }
+    }
     container.append(row);
   });
 }
@@ -145,11 +163,18 @@ function renderBars(container, entries, maximum, emptyMessage) {
 function renderStats() {
   const taskHours = new Map(tasks.map(task => [task.id, 0]));
   const personEntries = people.map(person => {
-    const hours = Object.values(person.assignments).filter(id => taskHours.has(id)).length;
+    const personTaskHours = new Map();
     Object.values(person.assignments).forEach(id => {
-      if (taskHours.has(id)) taskHours.set(id, taskHours.get(id) + 1);
+      if (taskHours.has(id)) {
+        taskHours.set(id, taskHours.get(id) + 1);
+        personTaskHours.set(id, (personTaskHours.get(id) || 0) + 1);
+      }
     });
-    return { label: person.role ? `${person.name} · ${person.role}` : person.name, hours, color: '#16877e' };
+    const breakdown = tasks
+      .filter(task => personTaskHours.has(task.id))
+      .map(task => ({ ...task, hours: personTaskHours.get(task.id) }));
+    const hours = breakdown.reduce((sum, task) => sum + task.hours, 0);
+    return { label: person.role ? `${person.name} · ${person.role}` : person.name, hours, color: '#16877e', breakdown };
   });
   const planned = personEntries.reduce((total, person) => total + person.hours, 0);
   document.getElementById('stat-people').textContent = people.length;

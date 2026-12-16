@@ -101,6 +101,11 @@ tbody th { color: #71858d; font-size: .72rem; white-space: nowrap; font-weight: 
 .bar-track { height: 9px; border-radius: 10px; background: #edf3f2; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: inherit; background: var(--bar-color, #16877e); }
 .stats-empty { color: #81949b; font-size: .84rem; margin: 0; }
+.person-task-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 7px; }
+.person-task-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: .78rem; }
+.person-task-label { display: flex; align-items: baseline; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.person-task-swatch { flex: 0 0 9px; height: 9px; border-radius: 2px; background: var(--task-color); }
+.person-task-empty { margin: 10px 0 0; color: #81949b; font-size: .78rem; }
 [hidden] { display: none !important; }
 @media (max-width: 900px) {
   .schedule-layout { grid-template-columns: 1fr; }
