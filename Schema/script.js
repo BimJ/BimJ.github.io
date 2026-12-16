@@ -101,7 +101,7 @@ function renderSchedule() {
       function updateSlot() {
         const task = tasks.find(item => item.id === select.value);
         select.style.setProperty('--task-color', task ? task.color : '#d5e1e3');
-        printSlot.style.setProperty('--task-color', task ? task.color : 'transparent');
+        printSlot.style.setProperty('--task-color', task ? task.color : '#d5e1e3');
         printSlot.textContent = task ? `${task.icon} ${task.name}` : '–';
       }
       updateSlot();
