@@ -491,8 +491,24 @@ const modules = {
                 <div class="card">
                     <h3>🔗 Serie- och Parallellkoppling</h3>
                     <ul>
-                        <li><strong>Seriekoppling:</strong> Strömmen (I) är lika stor genom alla komponenter. Spänningen (U) delas upp. Total resistans: <code>R_tot = R1 + R2 + ...</code></li>
-                        <li><strong>Parallellkoppling (så kopplas alla uttag/lampor!):</strong> Spänningen (U = 230 V) är densamma över alla förbrukare. Totala strömmen är summan av delströmmarna: <code>I_tot = I1 + I2 + ...</code></li>
+                        <li>
+                            <strong>Seriekoppling: en enda slinga</strong><br>
+                            All ström måste gå genom varje komponent efter varandra. Om en komponent går sönder bryts hela kretsen. Eftersom det bara finns en väg för strömmen är strömmen <code>I</code> lika stor genom alla delar, medan spänningen <code>U</code> delas upp mellan dem.
+                        </li>
+                        <li>
+                            <strong>Total resistans i serie:</strong> Addera motstånden för att få hela kretsens motstånd.<br>
+                            <code>R_tot = R1 + R2 + ...</code><br>
+                            <strong>Exempel:</strong> Två motstånd på 4 Ω och 6 Ω i serie ger <code>R_tot = 4 + 6 = 10 Ω</code>. Med en spänning på 12 V blir strömmen <code>I = 12 / 10 = 1,2 A</code>. Spänningsfallet blir 4,8 V över 4 Ω-motståndet och 7,2 V över 6 Ω-motståndet.
+                        </li>
+                        <li>
+                            <strong>Parallellkoppling: flera egna vägar</strong><br>
+                            Varje lampa eller uttag får en egen gren från spänningskällan. Släcker du en lampa lyser de andra ändå med full styrka. Det är så vanliga uttag och lampor kopplas i hemmet, och varje gren får samma spänning, till exempel 230 V i ett vanligt svenskt uttag.
+                        </li>
+                        <li>
+                            <strong>Total ström i parallellkoppling:</strong> Varje förbrukare drar sin egen ström, och den totala strömmen i matningen är summan av delströmmarna.<br>
+                            <code>I_tot = I1 + I2 + ...</code><br>
+                            <strong>Exempel:</strong> En lampa som drar 0,5 A och en annan som drar 1,5 A parallellt ger <code>I_tot = 0,5 + 1,5 = 2,0 A</code>. Lägger du till en tredje förbrukare ökar strömmen i matningen med den enhetens ström.
+                        </li>
                     </ul>
                 </div>
                 <div class="card">
