@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Dynamiskt Schema</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div style="flex: 1;">
+  <h1>Dynamiskt Schema</h1>
+  <table id="schedule">
+    <thead><tr><th>Tid</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div id="settings">
+  <h2>Inställningar</h2>
+  <h3>Lägg till namn</h3>
+  <input type="text" id="newName" placeholder="Skriv namn..." />
+  <button id="addNameBtn">Lägg till namn</button>
+  <ul id="nameList"></ul>
+
+  <h3>Lägg till pass</h3>
+  <input type="text" id="newTask" placeholder="Passnamn..." />
+  <select id="newColor">
+    <option value="#ff0000">Röd</option>
+    <option value="#1e88e5">Blå</option>
+    <option value="#43a047">Grön</option>
+    <option value="#fdd835">Gul</option>
+    <option value="#fb8c00">Orange</option>
+    <option value="#8e24aa">Lila</option>
+  </select>
+  <button id="addTaskBtn">Lägg till pass</button>
+  <ul id="taskList"></ul>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

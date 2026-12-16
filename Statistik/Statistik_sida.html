@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistikverktyg - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    
+    <div>
+        <div class="card">
+            <h2>1. Skapa Kategori</h2>
+            <p style="font-size: 0.8rem; color: #666;">Vad vill du mäta? (t.ex. Chattar, Sälj)</p>
+            
+            <label>Kategori / Titel</label>
+            <input type="text" id="metricName" placeholder="T.ex. Antal Sälj">
+            
+            <label>Välj färg</label>
+            <div id="colorPalette" class="color-palette"></div>
+            <input type="hidden" id="selectedColor" value="">
+
+            <button class="btn-primary" onclick="addMetricDefinition()">Lägg till Kategori</button>
+            <div id="activeMetricsList" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="card">
+            <h2>2. Lägg till data</h2>
+            <form id="employeeForm">
+                <label>Anställdas namn</label>
+                <input type="text" id="empName" placeholder="Namn" required>
+                
+                <label>Arbetstimmar</label>
+                <input type="number" id="empHours" placeholder="Timmar" required>
+
+                <div id="dynamicInputs" class="dynamic-fields" style="display:none;">
+                    <h3>Fyll i statistik:</h3>
+                </div>
+
+                <button type="submit" class="btn-success">Lägg till i grafen</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Tillagd Personal & Totaler</h3>
+            <div id="summaryBox" class="summary-box">Ingen data inlagd ännu.</div>
+            <div style="overflow-x: auto;">
+                <table id="dataTable">
+                    <thead>
+                        <tr id="tableHeader">
+                            <th>Namn</th><th>Timmar</th><th>Radera</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>Totalöversikt</h2>
+                <select id="mainChartType" onchange="updateMainChart()" style="width: auto; margin:0;">
+                    <option value="bar">Stapeldiagram</option>
+                    <option value="line">Linjediagram</option>
+                </select>
+            </div>
+            <p style="font-size:0.8rem; color:#666; margin-bottom:15px;">Jämför alla anställda och all statistik samtidigt.</p>
+            
+            <div class="chart-wrapper-large">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="chart-controls">
+                <div style="flex:1;">
+                    <h2>Fördelning (Cirkeldiagram)</h2>
+                    <p style="font-size:0.8rem; color:#666; margin:0;">Se hur kakan är fördelad mellan personalen.</p>
+                </div>
+            </div>
+            
+            <div class="chart-controls">
+                <div style="flex:1;">
+                    <label>Välj statistik att visa:</label>
+                    <select id="pieMetricSelector" onchange="updateDetailChart()">
+                        <option value="0">Arbetstimmar</option>
+                        </select>
+                </div>
+                <div style="flex:1;">
+                    <label>Typ:</label>
+                    <select id="pieType" onchange="updateDetailChart()">
+                        <option value="doughnut">Ringdiagram</option>
+                        <option value="pie">Cirkeldiagram</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="chart-wrapper-small">
+                <canvas id="detailChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

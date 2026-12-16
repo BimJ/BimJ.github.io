@@ -1,58 +1,3 @@
-
-<!DOCTYPE html>
-<html lang="sv">
-<head>
-<meta charset="UTF-8">
-<title>Dynamiskt Schema</title>
-<style>
-  body { font-family: Arial, sans-serif; padding: 20px; display: flex; gap: 30px; }
-  h1 { text-align: center; }
-  table { border-collapse: collapse; width: 100%; margin-top: 20px; table-layout: fixed; }
-  th, td { border: 1px solid #ccc; text-align: center; padding: 5px; vertical-align: middle; }
-  th { background-color: #1e88e5; color: white; height: 80px; }
-  td:first-child { width: 80px; font-weight: bold; }
-  #settings { width: 250px; border: 1px solid #ccc; padding: 15px; border-radius: 8px; background: #f9f9f9; }
-  .color-box { width: 16px; height: 16px; display: inline-block; margin-right: 8px; border: 1px solid #333; }
-  .remove-btn { background: red; color: white; border: none; padding: 4px 8px; cursor: pointer; border-radius: 4px; }
-  .remove-btn:hover { background: darkred; }
-  .dropdown { position: relative; width: 100%; cursor: pointer; }
-  .dropdown-selected { border: 1px solid #ccc; padding: 5px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #fff; }
-  .dropdown-options { position: absolute; top: 100%; left: 0; width: 100%; background: #fff; border: 1px solid #ccc; z-index: 10; display: none; max-height: 150px; overflow-y: auto; }
-  .dropdown-option { padding: 5px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-  .dropdown-option:hover { background: #eee; }
-</style>
-</head>
-<body>
-<div style="flex: 1;">
-  <h1>Dynamiskt Schema</h1>
-  <table id="schedule">
-    <thead><tr><th>Tid</th></tr></thead>
-    <tbody></tbody>
-  </table>
-</div>
-
-<div id="settings">
-  <h2>Inställningar</h2>
-  <h3>Lägg till namn</h3>
-  <input type="text" id="newName" placeholder="Skriv namn..." />
-  <button id="addNameBtn">Lägg till namn</button>
-  <ul id="nameList"></ul>
-
-  <h3>Lägg till pass</h3>
-  <input type="text" id="newTask" placeholder="Passnamn..." />
-  <select id="newColor">
-    <option value="#ff0000">Röd</option>
-    <option value="#1e88e5">Blå</option>
-    <option value="#43a047">Grön</option>
-    <option value="#fdd835">Gul</option>
-    <option value="#fb8c00">Orange</option>
-    <option value="#8e24aa">Lila</option>
-  </select>
-  <button id="addTaskBtn">Lägg till pass</button>
-  <ul id="taskList"></ul>
-</div>
-
-<script>
 let names = [];
 let tasks = [];
 let selectedValues = {};
@@ -191,6 +136,3 @@ document.getElementById("addNameBtn").addEventListener("click", addName);
 document.getElementById("addTaskBtn").addEventListener("click", addTask);
 
 buildRows();
-</script>
-</body>
-</html>
