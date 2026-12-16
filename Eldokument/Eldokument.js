@@ -1169,8 +1169,11 @@ function renderView() {
   const container = document.getElementById('viewContent');
   const viewport = document.querySelector('main.viewport');
   const isFloorplan = state.activeView === 'floorplan';
-  viewport.classList.toggle('floorplan-mode', isFloorplan);
-  viewport.classList.toggle('document-navigation-mode', !isFloorplan);
+  const isSchematic = state.activeView === 'schematic';
+  viewport.classList.toggle('floorplan-mode', isFloorplan || isSchematic);
+  viewport.classList.toggle('schematic-mode', isSchematic);
+  viewport.classList.toggle('document-navigation-mode', !isFloorplan && !isSchematic);
+  if (!isSchematic) SchematicEditor.cancel();
   if (state.activeView !== 'floorplan' && planCanvasResizeObserver) {
     planCanvasResizeObserver.disconnect();
   }
@@ -1181,12 +1184,13 @@ function renderView() {
     singleline: 'Enlinjeschema',
     schedule: 'Gruppförteckning',
     cablecalc: 'Kabeldimensionering & Materiallista',
-    floorplan: 'Installationsritning'
+    floorplan: 'Installationsritning',
+    schematic: `Kopplingsschema – ${SchematicEditor.active(state.schematics).name}`
   }[state.activeView];
   document.getElementById('tbDocType').textContent = docTypeLabel;
 
   const sheet = document.getElementById('sheetContainer');
-  if (isFloorplan) {
+  if (isFloorplan || isSchematic) {
     sheet.style.transform = '';
     sheet.style.zoom = '';
     sheet.style.width = '';
@@ -1198,8 +1202,9 @@ function renderView() {
   else if (state.activeView === 'schedule') renderSchedule(container);
   else if (state.activeView === 'cablecalc') renderCableCalc(container);
   else if (state.activeView === 'floorplan') renderFloorplan(container);
+  else if (isSchematic) SchematicEditor.render(container, state.schematics);
 
-  if (!isFloorplan) updateDocumentView();
+  if (!isFloorplan && !isSchematic) updateDocumentView();
 }
 
 // 1. SINGLE LINE DIAGRAM (SVG)
@@ -1511,7 +1516,7 @@ function resetFloorplanView() {
 }
 
 function updateDocumentView() {
-  if (state.activeView === 'floorplan') return;
+  if (state.activeView === 'floorplan' || state.activeView === 'schematic') return;
   const stage = document.getElementById('documentStage');
   const sheet = document.getElementById('sheetContainer');
   const zoomLevel = document.getElementById('documentZoomLevel');
@@ -1530,7 +1535,7 @@ function updateDocumentView() {
 
 function zoomDocumentView(factor, anchorX, anchorY) {
   const stage = document.getElementById('documentStage');
-  if (!stage || state.activeView === 'floorplan') return;
+  if (!stage || state.activeView === 'floorplan' || state.activeView === 'schematic') return;
   const rect = stage.getBoundingClientRect();
   const originX = rect.width / 2;
   const originY = 20;
@@ -1883,7 +1888,9 @@ window.addEventListener('beforeprint', () => {
   updatePrintLoadWarnings(calculateElectricalLoadStatus());
   const printPageStyle = document.getElementById('dynamicPrintPageStyle');
   if (printPageStyle) {
-    printPageStyle.textContent = '@page { margin: 8mm; }';
+    printPageStyle.textContent = state.activeView === 'schematic'
+      ? SchematicEditor.printPageStyle()
+      : '@page { margin: 8mm; }';
   }
 });
 window.addEventListener('afterprint', resizeFloorplanCanvas);
@@ -3914,7 +3921,7 @@ if (window.ResizeObserver) {
 }
 
 documentStage.addEventListener('pointerdown', event => {
-  if (state.activeView === 'floorplan') return;
+  if (state.activeView === 'floorplan' || state.activeView === 'schematic') return;
   if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1) return;
 
   documentPointers.set(event.pointerId, {
@@ -3943,7 +3950,7 @@ documentStage.addEventListener('pointerdown', event => {
 });
 
 documentStage.addEventListener('wheel', event => {
-  if (state.activeView === 'floorplan') return;
+  if (state.activeView === 'floorplan' || state.activeView === 'schematic') return;
   event.preventDefault();
   const rect = documentStage.getBoundingClientRect();
   zoomDocumentView(
@@ -3954,7 +3961,7 @@ documentStage.addEventListener('wheel', event => {
 }, { passive: false });
 
 documentStage.addEventListener('pointermove', event => {
-  if (!documentPointers.has(event.pointerId) || state.activeView === 'floorplan') return;
+  if (!documentPointers.has(event.pointerId) || state.activeView === 'floorplan' || state.activeView === 'schematic') return;
 
   documentPointers.set(event.pointerId, {
     x: event.clientX,
@@ -4276,18 +4283,24 @@ document.getElementById('fileInput').onchange = e => {
   const reader = new FileReader();
   reader.onload = ev => {
     try {
-      state = JSON.parse(ev.target.result);
+      const project = JSON.parse(ev.target.result);
+      project.schematics = SchematicEditor.normalize(project.schematics);
+      state = project;
       normalizeFloorplanLayers();
       renderAll();
       savedProjectSnapshot = serializeProjectState();
     } catch (err) {
-      alert('Kunde inte läsa JSON-filen.');
+      alert(`Kunde inte läsa JSON-filen: ${err.message}`);
     }
   };
   reader.readAsText(file);
 };
 
 function renderAll() {
+  state.schematics = SchematicEditor.normalize(state.schematics);
+  document.querySelectorAll('.nav-tab').forEach(button => {
+    button.classList.toggle('active', button.dataset.view === state.activeView);
+  });
   normalizeFloorplanLayers();
   normalizeModuleHierarchy();
   normalizeCoincidenceSettings();

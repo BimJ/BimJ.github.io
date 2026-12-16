@@ -57,6 +57,9 @@
   }
   .nav-tabs {
     display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
     gap: 4px;
     background: var(--panel);
     padding: 4px;
@@ -73,6 +76,8 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   .nav-tab:hover { color: var(--text); }
   .nav-tab.active {
@@ -82,6 +87,7 @@
   .header-actions {
     display: flex;
     gap: 8px;
+    flex: 0 0 auto;
   }
 
   button, select, input {
@@ -540,6 +546,62 @@
   main.viewport.floorplan-mode .document-navigation { display: none; }
   main.viewport.floorplan-mode .document-stage { display: contents; }
 
+  .schematic-editor {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: #fff;
+    color: #253640;
+  }
+  .schematic-editor:fullscreen { padding: 8px; }
+  .schematic-toolbar, .schematic-palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 7px;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 11px;
+  }
+  .schematic-toolbar label { display: flex; align-items: center; gap: 4px; }
+  .schematic-toolbar input, .schematic-toolbar select {
+    max-width: 180px;
+    padding: 4px;
+    border: 1px solid #64748b;
+    border-radius: 4px;
+    background: #fff;
+    color: #0f172a;
+  }
+  .schematic-toolbar button[aria-pressed="true"] { background: #0369a1; }
+  .schematic-message:not(:empty) { padding: 5px 8px; color: #9a3412; background: #ffedd5; font-size: 12px; }
+  .schematic-canvas { flex: 1; min-height: 200px; overflow: hidden; background: #fff; }
+  #schematic-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #schematic-svg.eraser-mode { cursor: crosshair; }
+  .schematic-component { cursor: grab; }
+  .schematic-terminal { cursor: crosshair; }
+  .eraser-mode .schematic-component, .eraser-mode .schematic-terminal { cursor: crosshair; }
+  .schematic-grid { pointer-events: none; }
+  .schematic-print-frame {
+    fill: none;
+    stroke: #0284c7;
+    stroke-width: 2;
+    stroke-dasharray: 8 6;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .schematic-frame-hit { fill: transparent; cursor: move; }
+  .schematic-wire, .schematic-preview { fill: none; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+  .schematic-wire { pointer-events: stroke; }
+  .schematic-wire-hit { fill: none; stroke-width: 16; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .eraser-mode .schematic-wire-hit { pointer-events: stroke; }
+  .schematic-wire-ends .schematic-wire-hit { stroke-width: 9; vector-effect: none; }
+  .schematic-preview, .schematic-anchor, .schematic-wire-ends, .schematic-wire-ends .schematic-wire { pointer-events: none; }
+  .schematic-palette { max-height: 100px; overflow-y: auto; }
+  .schematic-hint { padding: 5px 8px; background: #f1f5f9; color: #475569; font-size: 11px; }
+
   /* Title Block (Ritningshuvud) */
   .title-block {
     border: 2px solid #0f172a;
@@ -991,6 +1053,20 @@
       line-height: 1.25;
       break-inside: avoid;
     }
+    main.viewport.schematic-mode .schematic-editor { height: auto; display: block; }
+    main.viewport.schematic-mode .schematic-canvas { height: auto; min-height: 0; overflow: visible; }
+    main.viewport.schematic-mode #schematic-svg { width: 281mm; max-width: 100%; height: 172mm; overflow: hidden; }
+    main.viewport.schematic-mode .schematic-editor[data-print-orientation="portrait"] #schematic-svg { width: 194mm; height: 259mm; }
+    main.viewport.schematic-mode .schematic-print-frame,
+    main.viewport.schematic-mode .schematic-frame-hit,
+    main.viewport.schematic-mode .schematic-preview,
+    main.viewport.schematic-mode .schematic-anchor { display: none; }
+    main.viewport.schematic-mode .schematic-content { clip-path: url(#schematic-print-clip); }
+    main.viewport.schematic-mode .title-block { height: 20mm; margin-top: 2mm; font-size: 8px; }
+    main.viewport.schematic-mode .tb-cell { padding: 1mm; overflow: hidden; }
+    main.viewport.schematic-mode .tb-label { font-size: 7px; line-height: 1.05; }
+    main.viewport.schematic-mode .tb-val { display: block; font-size: 8px; line-height: 1.05; overflow-wrap: anywhere; }
+    main.viewport.schematic-mode .print-load-warnings { display: none !important; }
     #floorplanLoadWarnings,
     #balanceLoadWarnings {
       display: none !important;
