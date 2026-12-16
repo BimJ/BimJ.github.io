@@ -481,7 +481,7 @@ const modules = {
                 <div class="card">
                     <h3>📐 Ohms lag &amp; Effektformeln</h3>
                     <ul>
-                        <li><strong>Beteckningar:</strong> <code>U</code> står för spänning (volt, V), <code>I</code> för ström (ampere, A) och <code>R</code> för resistans (ohm, Ω).</li>
+                        <li><strong>Beteckningar:</strong> <code>U</code> står för spänning (volt, V), <code>I</code> för ström (ampere, A), <code>R</code> för resistans (ohm, Ω) och <code>P</code> för elektrisk effekt (watt, W).</li>
                         <li><strong>Ohms lag:</strong> <code>U = R · I</code> &nbsp;|&nbsp; <code>I = U / R</code> &nbsp;|&nbsp; <code>R = U / I</code></li>
                         <li><strong>Effekt (Enfas resistiv):</strong> <code>P = U · I</code> &nbsp;|&nbsp; <code>I = P / U</code></li>
                         <li><strong>Räkneexempel 1:</strong> En värmefläkt på 2300 W ansluts till 230 V. Hur stor blir strömmen?<br><code>I = 2300 / 230 = 10 A</code>.</li>
