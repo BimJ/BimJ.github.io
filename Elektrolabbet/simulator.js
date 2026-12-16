@@ -523,9 +523,24 @@
         renderWorkspace();
     }
 
+    function updatePresetButton() {
+        const button = document.getElementById("sim-preset-btn");
+        const selectedExercise = exerciseSelect().value;
+        if (selectedExercise === "free") {
+            button.textContent = "📋 Ladda startmall (Brytare + Lampa)";
+            return;
+        }
+
+        const exercise = WIRING_EXERCISES[Number(selectedExercise) - 1];
+        button.textContent = exercise
+            ? `🔄 Ladda om: ${exercise.title}`
+            : "📋 Ladda startmall (Brytare + Lampa)";
+    }
+
     function loadPresetLampCircuit() {
         currentExercise = null;
         exerciseSelect().value = "free";
+        updatePresetButton();
         renderExerciseInstructions(null);
         simItems = [];
         simWires = [];
@@ -578,6 +593,7 @@
 
         resetTimers();
         currentExercise = exercise;
+        updatePresetButton();
         simItems = exercise.components.map((component, componentIndex) => ({
             uid: `c${componentIndex + 1}`,
             type: component.type,
@@ -1486,7 +1502,13 @@
         });
 
         document.getElementById("sim-test-btn").addEventListener("click", runExerciseTest);
-        document.getElementById("sim-preset-btn").addEventListener("click", loadPresetLampCircuit);
+        document.getElementById("sim-preset-btn").addEventListener("click", () => {
+            if (exerciseSelect().value === "free") {
+                loadPresetLampCircuit();
+            } else {
+                loadWiringExercise(Number(exerciseSelect().value));
+            }
+        });
         document.getElementById("sim-clear-btn").addEventListener("click", () => {
             simItems = [];
             simWires = [];
