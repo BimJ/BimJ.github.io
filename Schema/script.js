@@ -1,138 +1,333 @@
-let names = [];
-let tasks = [];
-let selectedValues = {};
+const startHour = 8;
+const endHour = 18;
+const people = [];
+const tasks = [];
+let nextId = 1;
 
-const tableHead = document.querySelector("#schedule thead tr");
-const tableBody = document.querySelector("#schedule tbody");
-const nameList = document.getElementById("nameList");
-const taskList = document.getElementById("taskList");
+const dateInput = document.getElementById('schedule-date');
+const personForm = document.getElementById('person-form');
+const taskForm = document.getElementById('task-form');
+const personList = document.getElementById('person-list');
+const taskList = document.getElementById('task-list');
+const scheduleHead = document.getElementById('schedule-head');
+const scheduleBody = document.getElementById('schedule-body');
+const schedulePanel = document.getElementById('schedule-panel');
+const statsPanel = document.getElementById('stats-panel');
+const scheduleTab = document.getElementById('schedule-tab');
+const statsTab = document.getElementById('stats-tab');
 
-function saveSelections() {
-  selectedValues = {};
-  tableBody.querySelectorAll("tr").forEach((row, rIndex) => {
-    selectedValues[rIndex] = [];
-    row.querySelectorAll(".dropdown-selected").forEach(selected => {
-      selectedValues[rIndex].push(selected.dataset.value || "");
-    });
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function formatTime(hour) {
+  return `${String(hour).padStart(2, '0')}:00`;
+}
+
+function updateDateLabel() {
+  const date = dateInput.value ? new Date(`${dateInput.value}T12:00:00`) : null;
+  document.getElementById('schedule-date-label').textContent = date
+    ? new Intl.DateTimeFormat('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+    : 'Inget datum valt';
+}
+
+function renderLists() {
+  personList.replaceChildren();
+  people.forEach(person => {
+    const item = element('li');
+    const label = element('span', 'item-label', person.name);
+    if (person.role) label.append(element('small', '', person.role));
+    const remove = element('button', 'remove-btn', 'Ta bort');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Ta bort ${person.name}`);
+    remove.addEventListener('click', () => removePerson(person.id));
+    item.append(label, remove);
+    personList.append(item);
+  });
+
+  taskList.replaceChildren();
+  tasks.forEach(task => {
+    const item = element('li');
+    const swatch = element('span', 'task-swatch', task.icon);
+    swatch.style.setProperty('--task-color', task.color);
+    swatch.setAttribute('aria-hidden', 'true');
+    const label = element('span', 'item-label', task.name);
+    const remove = element('button', 'remove-btn', 'Ta bort');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Ta bort passet ${task.name}`);
+    remove.addEventListener('click', () => removeTask(task.id));
+    item.append(swatch, label, remove);
+    taskList.append(item);
   });
 }
 
-function restoreSelections() {
-  tableBody.querySelectorAll("tr").forEach((row, rIndex) => {
-    row.querySelectorAll(".dropdown").forEach((dropdown, cIndex) => {
-      const value = selectedValues[rIndex]?.[cIndex] || "";
-      const selectedDiv = dropdown.querySelector(".dropdown-selected");
-      if (value) {
-        const task = tasks.find(t => t.label === value);
-        if (task) {
-          selectedDiv.innerHTML = `<span class="color-box" style="background:${task.color}"></span>${task.label}`;
-          selectedDiv.dataset.value = task.label;
-        }
-      }
-    });
+function renderSchedule() {
+  scheduleHead.replaceChildren();
+  document.getElementById('schedule').style.minWidth = `${Math.max(600, 90 + people.length * 150)}px`;
+  const timeHeader = element('th', '', 'Tid');
+  timeHeader.scope = 'col';
+  scheduleHead.append(timeHeader);
+  people.forEach(person => {
+    const th = element('th');
+    th.scope = 'col';
+    th.append(element('span', 'person-heading', person.name));
+    if (person.role) th.append(element('span', 'person-role', person.role));
+    scheduleHead.append(th);
   });
-}
 
-function buildRows() {
-  tableBody.innerHTML = "";
-  for (let hour = 8; hour < 18; hour++) {
-    const row = document.createElement("tr");
-    const timeCell = document.createElement("td");
-    timeCell.textContent = `${hour.toString().padStart(2, '0')}-${(hour + 1).toString().padStart(2, '0')}`;
-    row.appendChild(timeCell);
-
-    for (let i = 0; i < names.length; i++) {
-      const cell = document.createElement("td");
-
-      const dropdown = document.createElement("div");
-      dropdown.className = "dropdown";
-
-      const selectedDiv = document.createElement("div");
-      selectedDiv.className = "dropdown-selected";
-      selectedDiv.textContent = "Välj pass";
-      selectedDiv.dataset.value = "";
-
-      const optionsDiv = document.createElement("div");
-      optionsDiv.className = "dropdown-options";
-
+  scheduleBody.replaceChildren();
+  for (let hour = startHour; hour < endHour; hour++) {
+    const row = element('tr');
+    const time = element('th', '', `${formatTime(hour)}–${formatTime(hour + 1)}`);
+    time.scope = 'row';
+    row.append(time);
+    people.forEach(person => {
+      const cell = element('td');
+      const select = element('select', 'slot-select');
+      select.setAttribute('aria-label', `Pass för ${person.name}, ${formatTime(hour)} till ${formatTime(hour + 1)}`);
+      const empty = element('option', '', 'Välj pass');
+      empty.value = '';
+      select.append(empty);
       tasks.forEach(task => {
-        const option = document.createElement("div");
-        option.className = "dropdown-option";
-        option.innerHTML = `<span class="color-box" style="background:${task.color}"></span>${task.label}`;
-        option.addEventListener("click", () => {
-          selectedDiv.innerHTML = `<span class="color-box" style="background:${task.color}"></span>${task.label}`;
-          selectedDiv.dataset.value = task.label;
-          optionsDiv.style.display = "none";
-        });
-        optionsDiv.appendChild(option);
+        const option = element('option', '', `${task.icon} ${task.name}`);
+        option.value = task.id;
+        select.append(option);
       });
-
-      selectedDiv.addEventListener("click", () => {
-        optionsDiv.style.display = optionsDiv.style.display === "block" ? "none" : "block";
+      select.value = person.assignments[hour] || '';
+      const printSlot = element('span', 'print-slot');
+      function updateSlot() {
+        const task = tasks.find(item => item.id === select.value);
+        select.style.setProperty('--task-color', task ? task.color : '#d5e1e3');
+        printSlot.style.setProperty('--task-color', task ? task.color : 'transparent');
+        printSlot.textContent = task ? `${task.icon} ${task.name}` : '–';
+      }
+      updateSlot();
+      select.addEventListener('change', () => {
+        if (select.value) person.assignments[hour] = select.value;
+        else delete person.assignments[hour];
+        updateSlot();
+        renderStats();
       });
-
-      dropdown.appendChild(selectedDiv);
-      dropdown.appendChild(optionsDiv);
-      cell.appendChild(dropdown);
-      row.appendChild(cell);
-    }
-    tableBody.appendChild(row);
+      cell.append(select, printSlot);
+      row.append(cell);
+    });
+    scheduleBody.append(row);
   }
+  document.getElementById('people-count').textContent = `${people.length} ${people.length === 1 ? 'person' : 'personer'}`;
+  document.getElementById('empty-schedule').hidden = people.length > 0;
+  document.querySelector('.table-scroll').hidden = people.length === 0;
 }
 
-function rebuildHeader() {
-  saveSelections();
-  tableHead.innerHTML = "<th>Tid</th>";
-  names.forEach(name => {
-    tableHead.innerHTML += `<th>${name}</th>`;
+function renderBars(container, entries, maximum, emptyMessage) {
+  container.replaceChildren();
+  if (!entries.length) {
+    container.append(element('p', 'stats-empty', emptyMessage));
+    return;
+  }
+  entries.forEach(entry => {
+    const row = element('div', 'bar-row');
+    const heading = element('div', 'bar-heading');
+    heading.append(element('span', 'bar-label', entry.label), element('strong', 'bar-value', `${entry.hours} h`));
+    const track = element('div', 'bar-track');
+    const fill = element('div', 'bar-fill');
+    fill.style.width = `${maximum ? entry.hours / maximum * 100 : 0}%`;
+    fill.style.setProperty('--bar-color', entry.color);
+    track.setAttribute('aria-hidden', 'true');
+    track.append(fill);
+    row.append(heading, track);
+    container.append(row);
   });
-  buildRows();
-  restoreSelections();
 }
 
-function updateLists() {
-  nameList.innerHTML = names.map((n, i) => `
-    <li>${n} <button class="remove-btn" onclick="removeName(${i})">Ta bort</button></li>
-  `).join('');
-  taskList.innerHTML = tasks.map((t, i) => `
-    <li><span class="color-box" style="background:${t.color}"></span>${t.label} <button class="remove-btn" onclick="removeTask(${i})">Ta bort</button></li>
-  `).join('');
+function renderStats() {
+  const taskHours = new Map(tasks.map(task => [task.id, 0]));
+  const personEntries = people.map(person => {
+    const hours = Object.values(person.assignments).filter(id => taskHours.has(id)).length;
+    Object.values(person.assignments).forEach(id => {
+      if (taskHours.has(id)) taskHours.set(id, taskHours.get(id) + 1);
+    });
+    return { label: person.role ? `${person.name} · ${person.role}` : person.name, hours, color: '#16877e' };
+  });
+  const planned = personEntries.reduce((total, person) => total + person.hours, 0);
+  document.getElementById('stat-people').textContent = people.length;
+  document.getElementById('stat-planned').textContent = planned;
+  document.getElementById('stat-unplanned').textContent = people.length * (endHour - startHour) - planned;
+  const taskEntries = tasks.map(task => ({ label: `${task.icon} ${task.name}`, hours: taskHours.get(task.id), color: task.color }));
+  renderBars(document.getElementById('task-stats'), taskEntries, planned, 'Lägg till pass för att se fördelningen.');
+  renderBars(document.getElementById('person-stats'), personEntries, endHour - startHour, 'Lägg till personer för att se deras planerade tid.');
 }
 
-function addName() {
-  const nameInput = document.getElementById("newName");
-  if (nameInput.value.trim() !== "") {
-    names.push(nameInput.value.trim());
-    nameInput.value = "";
-    rebuildHeader();
-    updateLists();
-  }
+function render() {
+  renderLists();
+  renderSchedule();
+  renderStats();
 }
 
-function addTask() {
-  const taskInput = document.getElementById("newTask");
-  const colorInput = document.getElementById("newColor");
-  if (taskInput.value.trim() !== "") {
-    tasks.push({ label: taskInput.value.trim(), color: colorInput.value });
-    taskInput.value = "";
-    rebuildHeader();
-    updateLists();
-  }
+function removePerson(id) {
+  const index = people.findIndex(person => person.id === id);
+  const person = people[index];
+  if (Object.keys(person.assignments).length && !confirm(`Ta bort ${person.name} och personens planerade pass?`)) return;
+  people.splice(index, 1);
+  render();
 }
 
-function removeName(index) {
-  names.splice(index, 1);
-  rebuildHeader();
-  updateLists();
-}
-
-function removeTask(index) {
+function removeTask(id) {
+  const index = tasks.findIndex(task => task.id === id);
+  const task = tasks[index];
+  const used = people.some(person => Object.values(person.assignments).includes(id));
+  if (used && !confirm(`Ta bort passet ${task.name} från schemat?`)) return;
   tasks.splice(index, 1);
-  rebuildHeader();
-  updateLists();
+  people.forEach(person => {
+    Object.keys(person.assignments).forEach(hour => {
+      if (person.assignments[hour] === id) delete person.assignments[hour];
+    });
+  });
+  render();
 }
 
-document.getElementById("addNameBtn").addEventListener("click", addName);
-document.getElementById("addTaskBtn").addEventListener("click", addTask);
+function saveJson() {
+  const data = { format: 'dagsschema', version: 1, date: dateInput.value, people, tasks };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `dagsschema${dateInput.value ? `-${dateInput.value}` : ''}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-buildRows();
+function parseSchedule(data) {
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const invalid = () => { throw new Error('Filen är inte en giltig dagsschemafil eller använder en version som inte stöds.'); };
+  if (!isObject(data) || data.format !== 'dagsschema' || data.version !== 1 ||
+      typeof data.date !== 'string' || !Array.isArray(data.people) || !Array.isArray(data.tasks)) invalid();
+
+  const dateCheck = document.createElement('input');
+  dateCheck.type = 'date';
+  dateCheck.value = data.date;
+  if (dateCheck.value !== data.date || (data.date && Number.isNaN(Date.parse(`${data.date}T12:00:00`)))) invalid();
+
+  const ids = new Set();
+  const taskIds = new Map();
+  let newId = 1;
+  const validId = id => typeof id === 'string' && id.length > 0 && !ids.has(id);
+  const restoredTasks = data.tasks.map(task => {
+    if (!isObject(task) || !validId(task.id) || typeof task.name !== 'string' || !task.name.trim() ||
+        typeof task.icon !== 'string' || !task.icon || typeof task.color !== 'string' ||
+        !/^#[0-9a-f]{6}$/i.test(task.color)) invalid();
+    ids.add(task.id);
+    const id = String(newId++);
+    taskIds.set(task.id, id);
+    return { id, name: task.name, icon: task.icon, color: task.color };
+  });
+  const restoredPeople = data.people.map(person => {
+    if (!isObject(person) || !validId(person.id) || typeof person.name !== 'string' || !person.name.trim() ||
+        typeof person.role !== 'string' || !isObject(person.assignments)) invalid();
+    ids.add(person.id);
+    const assignments = {};
+    Object.entries(person.assignments).forEach(([hour, taskId]) => {
+      if (!/^(8|9|1[0-7])$/.test(hour) || !taskIds.has(taskId)) invalid();
+      assignments[hour] = taskIds.get(taskId);
+    });
+    return { id: String(newId++), name: person.name, role: person.role, assignments };
+  });
+  return { date: data.date, people: restoredPeople, tasks: restoredTasks, nextId: newId };
+}
+
+async function loadJson(file) {
+  let imported;
+  try {
+    imported = parseSchedule(JSON.parse(await file.text()));
+  } catch (error) {
+    alert(error instanceof SyntaxError
+      ? 'Filen innehåller inte giltig JSON.'
+      : `Kunde inte läsa in schemat: ${error.message}`);
+    return;
+  }
+  if (!confirm('Det aktuella schemat ersätts. Vill du fortsätta?')) return;
+  people.length = 0;
+  tasks.length = 0;
+  imported.people.forEach(person => people.push(person));
+  imported.tasks.forEach(task => tasks.push(task));
+  nextId = imported.nextId;
+  dateInput.value = imported.date;
+  updateDateLabel();
+  render();
+}
+
+personForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const nameInput = document.getElementById('person-name');
+  const roleInput = document.getElementById('person-role');
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.setCustomValidity('Ange ett namn.');
+    nameInput.reportValidity();
+    return;
+  }
+  people.push({ id: String(nextId++), name, role: roleInput.value.trim(), assignments: {} });
+  personForm.reset();
+  render();
+  nameInput.focus();
+});
+
+taskForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const nameInput = document.getElementById('task-name');
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.setCustomValidity('Ange ett passnamn.');
+    nameInput.reportValidity();
+    return;
+  }
+  tasks.push({ id: String(nextId++), name, icon: document.getElementById('task-icon').value, color: document.getElementById('task-color').value });
+  taskForm.reset();
+  render();
+  nameInput.focus();
+});
+
+['person-name', 'task-name'].forEach(id => {
+  const input = document.getElementById(id);
+  input.addEventListener('input', () => input.setCustomValidity(''));
+});
+
+function showTab(showStats) {
+  schedulePanel.hidden = showStats;
+  statsPanel.hidden = !showStats;
+  scheduleTab.classList.toggle('active', !showStats);
+  statsTab.classList.toggle('active', showStats);
+  scheduleTab.setAttribute('aria-selected', String(!showStats));
+  statsTab.setAttribute('aria-selected', String(showStats));
+  scheduleTab.tabIndex = showStats ? -1 : 0;
+  statsTab.tabIndex = showStats ? 0 : -1;
+}
+
+scheduleTab.addEventListener('click', () => showTab(false));
+statsTab.addEventListener('click', () => showTab(true));
+[scheduleTab, statsTab].forEach(tab => {
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const showStats = event.key === 'End' || (event.key !== 'Home' && tab === scheduleTab);
+    showTab(showStats);
+    (showStats ? statsTab : scheduleTab).focus();
+  });
+});
+dateInput.addEventListener('change', updateDateLabel);
+document.getElementById('print-btn').addEventListener('click', () => window.print());
+document.getElementById('save-json-btn').addEventListener('click', saveJson);
+const loadJsonFile = document.getElementById('load-json-file');
+document.getElementById('load-json-btn').addEventListener('click', () => loadJsonFile.click());
+loadJsonFile.addEventListener('change', async () => {
+  const file = loadJsonFile.files[0];
+  if (file) await loadJson(file);
+  loadJsonFile.value = '';
+});
+
+const now = new Date();
+dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+updateDateLabel();
+render();

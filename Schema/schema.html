@@ -1,41 +1,136 @@
-
 <!DOCTYPE html>
 <html lang="sv">
 <head>
-<meta charset="UTF-8">
-<title>Dynamiskt Schema</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1b28">
+  <title>Dagsschema</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div style="flex: 1;">
-  <h1>Dynamiskt Schema</h1>
-  <table id="schedule">
-    <thead><tr><th>Tid</th></tr></thead>
-    <tbody></tbody>
-  </table>
-</div>
+  <header class="topbar">
+    <a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">▦</span> BimJ <span class="brand-separator">/</span> Dagsschema</a>
+    <a class="back-link" href="../index.html">← Till startsidan</a>
+  </header>
 
-<div id="settings">
-  <h2>Inställningar</h2>
-  <h3>Lägg till namn</h3>
-  <input type="text" id="newName" placeholder="Skriv namn..." />
-  <button id="addNameBtn">Lägg till namn</button>
-  <ul id="nameList"></ul>
+  <main class="app">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow"><span></span> PLANERA DAGEN</p>
+        <h1>Dagsschema<span>.</span></h1>
+        <p class="subtitle">Dagens bemanning och arbetspass i en tydlig överblick.</p>
+      </div>
+      <div class="heading-actions">
+        <label class="date-field" for="schedule-date">Datum
+          <input id="schedule-date" type="date">
+        </label>
+        <button id="save-json-btn" class="button button-secondary" type="button">Spara JSON</button>
+        <button id="load-json-btn" class="button button-secondary" type="button">Ladda JSON</button>
+        <input id="load-json-file" type="file" accept=".json,application/json" hidden>
+        <button id="print-btn" class="button button-primary" type="button"><span aria-hidden="true">↗</span> Skriv ut / Spara PDF</button>
+      </div>
+    </div>
+    <p class="storage-notice">Schemat sparas inte automatiskt. Spara som JSON för att kunna fortsätta senare, eller skriv ut som PDF.</p>
 
-  <h3>Lägg till pass</h3>
-  <input type="text" id="newTask" placeholder="Passnamn..." />
-  <select id="newColor">
-    <option value="#ff0000">Röd</option>
-    <option value="#1e88e5">Blå</option>
-    <option value="#43a047">Grön</option>
-    <option value="#fdd835">Gul</option>
-    <option value="#fb8c00">Orange</option>
-    <option value="#8e24aa">Lila</option>
-  </select>
-  <button id="addTaskBtn">Lägg till pass</button>
-  <ul id="taskList"></ul>
-</div>
+    <div class="tabs" role="tablist" aria-label="Välj vy">
+      <button id="schedule-tab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="schedule-panel">▦ <span>Dagsschema</span></button>
+      <button id="stats-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="stats-panel" tabindex="-1">▤ <span>Statistik</span></button>
+    </div>
 
-<script src="script.js"></script>
+    <section id="schedule-panel" role="tabpanel" aria-labelledby="schedule-tab">
+      <div class="schedule-layout">
+        <div class="card schedule-card">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">DAGENS PLANERING</p>
+              <h2>Överblick</h2>
+              <p id="schedule-date-label" class="section-description"></p>
+            </div>
+            <span class="count-badge" id="people-count">0 personer</span>
+          </div>
+          <p class="schedule-hint">Välj ett pass i rutorna för att planera dagen.</p>
+          <div id="empty-schedule" class="empty-state"><span aria-hidden="true">▦</span><strong>Börja planera din dag</strong><p>Lägg till en person och ett pass för att fylla i schemat.</p></div>
+          <div class="table-scroll">
+            <table id="schedule">
+              <thead><tr id="schedule-head"></tr></thead>
+              <tbody id="schedule-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="settings" aria-label="Inställningar för dagsschemat">
+          <div class="card settings-card">
+            <div class="card-title"><span class="card-icon" aria-hidden="true">♙</span><div><h2>Personer</h2><p>Namn och roll i schemat</p></div></div>
+            <form id="person-form">
+              <label for="person-name">Namn</label>
+              <input id="person-name" type="text" placeholder="Till exempel Anna" maxlength="80" required>
+              <label for="person-role">Roll <span class="optional">(valfritt)</span></label>
+              <input id="person-role" type="text" placeholder="Till exempel ansvarig" maxlength="80">
+              <button class="button button-outline" type="submit">＋ Lägg till person</button>
+            </form>
+            <ul id="person-list" class="item-list" aria-label="Tillagda personer"></ul>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-title"><span class="card-icon accent-icon" aria-hidden="true">✦</span><div><h2>Pass</h2><p>Skapa pass med färg och ikon</p></div></div>
+            <form id="task-form">
+              <label for="task-name">Passnamn</label>
+              <input id="task-name" type="text" placeholder="Till exempel Kundmöte" maxlength="80" required>
+              <div class="form-row">
+                <div>
+                  <label for="task-icon">Ikon</label>
+                  <select id="task-icon">
+                    <option value="💼">💼 Arbete</option>
+                    <option value="💬">💬 Chatt</option>
+                    <option value="☎️">☎️ Telefon</option>
+                    <option value="🤝">🤝 Möte</option>
+                    <option value="☕">☕ Paus</option>
+                    <option value="📦">📦 Lager</option>
+                    <option value="🚗">🚗 Resa</option>
+                    <option value="🧰">🧰 Praktiskt</option>
+                    <option value="💻">💻 Administration</option>
+                    <option value="📚">📚 Utbildning</option>
+                    <option value="⭐">⭐ Övrigt</option>
+                  </select>
+                </div>
+                <div class="color-field">
+                  <label for="task-color">Färg</label>
+                  <input id="task-color" type="color" value="#16877e">
+                </div>
+              </div>
+              <button class="button button-outline" type="submit">＋ Lägg till pass</button>
+            </form>
+            <ul id="task-list" class="item-list" aria-label="Tillagda pass"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="stats-panel" role="tabpanel" aria-labelledby="stats-tab" hidden>
+      <div class="stats-heading">
+        <div><p class="section-kicker">DAGENS SIFFROR</p><h2>Statistik</h2><p class="section-description">Beräknas automatiskt utifrån passen i dagsschemat.</p></div>
+      </div>
+      <div class="summary-grid">
+        <div class="card summary-card"><span>Personer</span><strong id="stat-people">0</strong><small>i schemat</small></div>
+        <div class="card summary-card"><span>Planerade timmar</span><strong id="stat-planned">0</strong><small>timmar med pass</small></div>
+        <div class="card summary-card"><span>Oplanerade timmar</span><strong id="stat-unplanned">0</strong><small>timmar utan pass</small></div>
+      </div>
+      <div class="stats-grid">
+        <div class="card chart-card">
+          <p class="section-kicker">FÖRDELNING</p>
+          <h3>Timmar per pass</h3>
+          <p class="section-description">En timme räknas för varje tilldelad ruta.</p>
+          <div id="task-stats" class="bar-list"></div>
+        </div>
+        <div class="card chart-card">
+          <p class="section-kicker">PERSONER</p>
+          <h3>Timmar per person</h3>
+          <p class="section-description">Planerad tid av dagens tio timmar.</p>
+          <div id="person-stats" class="bar-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
 </body>
 </html>
