@@ -217,6 +217,10 @@ const gearData = [
 ];
 
 // --- MODULDATA ---
+const module11CrossingDiagram = `<svg viewBox="0 0 300 100" role="img" aria-label="Två vågräta ledare korsar två lodräta ledare, utan fyllda punkter vid korsningarna"><g fill="none" stroke="#0f172a" stroke-width="3"><path d="M 25 35 H 275 M 25 75 H 275 M 95 10 V 90 M 205 10 V 90"/></g></svg>`;
+const module11CircuitDiagram = `<svg viewBox="0 0 400 110" role="img" aria-label="Fas L1 går genom en öppen brytarkontakt S1 och en lampa H1 till neutralledaren N"><g fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"><path d="M 28 60 H 75 M 75 60 L 118 39 M 125 60 H 220 M 260 60 H 365"/><circle cx="75" cy="60" r="3" fill="#0f172a"/><circle cx="125" cy="60" r="3" fill="#0f172a"/><circle cx="240" cy="60" r="20"/><path d="M 226 46 L 254 74 M 254 46 L 226 74"/></g><g fill="#0f172a" font-size="15" font-family="sans-serif"><text x="8" y="65">L1</text><text x="367" y="65">N</text><text x="90" y="95">S1</text><text x="230" y="105">H1</text></g></svg>`;
+const module11AnslutningDiagram = `<svg viewBox="0 0 400 225" role="img" aria-label="Anslutningsschema med plintarna K1 till K4 och deras förbindelser"><g fill="none" stroke="#0f172a" stroke-width="2"><path d="M 75 40 H 350 M 75 95 H 220 M 75 150 H 350 M 75 205 H 350"/></g><g fill="#0f172a" font-size="12" font-family="sans-serif" text-anchor="middle"><text x="30" y="44">K1</text><text x="100" y="27">Central L1</text><text x="220" y="27">S1 L</text><text x="340" y="27">Uttag L</text><text x="30" y="99">K2</text><text x="100" y="82">S1 T</text><text x="220" y="82">Lamputtag L</text><text x="30" y="154">K3</text><text x="100" y="137">Central N</text><text x="220" y="137">Lamputtag N</text><text x="340" y="137">Uttag N</text><text x="30" y="209">K4</text><text x="100" y="192">Central PE</text><text x="220" y="192">Lamputtag PE</text><text x="340" y="192">Uttag PE</text></g><g fill="#0f172a"><circle cx="100" cy="40" r="3.5"/><circle cx="220" cy="40" r="3.5"/><circle cx="340" cy="40" r="3.5"/><circle cx="100" cy="95" r="3.5"/><circle cx="220" cy="95" r="3.5"/><circle cx="100" cy="150" r="3.5"/><circle cx="220" cy="150" r="3.5"/><circle cx="340" cy="150" r="3.5"/><circle cx="100" cy="205" r="3.5"/><circle cx="220" cy="205" r="3.5"/><circle cx="340" cy="205" r="3.5"/></g></svg>`;
+const module11PlanDiagram = `<svg viewBox="0 0 400 210" role="img" aria-label="Planritning med dosa D, brytare S1, lamputtag och vägguttag U1"><g fill="none" stroke="#0f172a" stroke-width="2"><rect x="15" y="15" width="370" height="180"/><path d="M 95 60 V 150 M 95 60 H 210 M 95 60 H 305 V 145" stroke="#64748b" stroke-dasharray="5 5"/><circle cx="95" cy="60" r="13" fill="#fff"/><circle cx="95" cy="150" r="6" fill="#fff"/><path d="M 99 146 L 110 135 L 114 139"/><rect x="198" y="48" width="24" height="24" fill="#fff" stroke="none"/><path d="M 192 60 H 201 M 202 52 L 218 68 M 218 52 L 202 68"/><path d="M 297 151 A 8 8 0 0 1 313 151 M 297 151 V 155 H 293 M 313 151 V 155 H 317 M 305 143 V 135 M 293 143 H 317" fill="#fff"/></g><g fill="#0f172a" font-size="13" font-family="sans-serif"><text x="90" y="65">D</text><text x="61" y="40">Dosa D</text><text x="58" y="178">Brytare S1</text><text x="177" y="40">Lamputtag</text><text x="270" y="178">Vägguttag U1</text></g></svg>`;
 const modules = {
     mod1: {
         shortTag: "Modul 1 • Grund & Lag",
@@ -1546,6 +1550,7 @@ const modules = {
         quiz: [
             {
                 q: "Vad är huvudsyftet med ett kretsschema?",
+                diagram: module11CircuitDiagram,
                 options: ["Att ange apparaternas exakta mått i byggnaden", "Att visa kretsens elektriska funktion och förbindelser", "Att förteckna materialets inköpspriser", "Att dokumentera enbart kontrollmätningarnas resultat"],
                 correct: 1,
                 exp: "Kretsschemat visar funktion och elektriska förbindelser, inte nödvändigtvis komponenternas fysiska placering."
@@ -1566,42 +1571,49 @@ const modules = {
             },
             {
                 q: "Hur ska två korsande ledare utan punkt tolkas i modulens exempel?",
+                diagram: module11CrossingDiagram,
                 options: ["Som direkt förbundna vid korsningen", "Som inte förbundna", "Som ledare förenade via en dold plint", "Som ledare förenade via en sluten kontakt"],
                 correct: 1,
                 exp: "I exemplet är de inte förbundna. Andra ritningar kan ha andra konventioner, så kontrollera symbolförteckningen."
             },
             {
                 q: "Vad bör du kontrollera på en planritning innan du bestämmer ett uttags placering?",
+                diagram: module11PlanDiagram,
                 options: ["Endast gruppens säkringsstorlek", "Ritningens mått, skala och anvisningar", "Enbart apparatens artikelnummer", "Enbart färgen på ledarna i gruppen"],
                 correct: 1,
                 exp: "Planritningens mått, skala och anvisningar hjälper dig att bestämma placeringen. Kontrollera även symbolförteckningen."
             },
             {
                 q: "Vad visar anslutningsschemat framför allt?",
+                diagram: module11AnslutningDiagram,
                 options: ["Vilka plintar och anslutningar som ska förbindas", "Enbart komponenternas placering i rummet", "Enbart säkringarnas märkströmmar", "Vilka komponenter som ska beställas och deras antal"],
                 correct: 0,
                 exp: "Anslutningsschemat hjälper dig att följa enskilda märkta anslutningar och plintar."
             },
             {
                 q: "I anslutningsexemplet i faktadelen: vilken plint leder brytarens T till lamputtagets L?",
+                diagram: module11AnslutningDiagram,
                 options: ["K1", "K2", "K3", "K4"],
                 correct: 1,
                 exp: "K2 förbinder brytarens T med lamputtagets L. K1 matar brytarens L."
             },
             {
                 q: "I samma anslutningsexempel: vad får vägguttaget via K1?",
+                diagram: module11AnslutningDiagram,
                 options: ["Fas L1 från centralen", "Neutralledare N", "Skyddsledare PE", "Endast den brytarstyrda utgången T"],
                 correct: 0,
                 exp: "K1 förbinder centralens L1 med både vägguttagets L och brytarens L."
             },
             {
                 q: "Vad betecknar PE på en anslutning?",
+                diagram: module11AnslutningDiagram,
                 options: ["En fasledare", "En skyddsledare", "En styrd utgång", "En neutralledare"],
                 correct: 1,
                 exp: "PE betecknar skyddsledare. Följ alltid hela anslutningen och verifiera den verkliga anläggningen."
             },
             {
                 q: "Du möter en obekant symbol på en planritning. Vad gör du först?",
+                diagram: module11PlanDiagram,
                 options: ["Använder symbolens utseende utan att kontrollera ritningens förklaring", "Kontrollerar ritningens symbolförteckning och anvisningar", "Utgår från att symbolen betyder samma sak i alla projekt", "Bestämmer betydelsen enbart utifrån närmaste gruppnummer"],
                 correct: 1,
                 exp: "Symbolförteckningen och projektets anvisningar visar hur den aktuella ritningen ska tolkas."
