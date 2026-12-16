@@ -280,6 +280,191 @@
         }
     };
 
+    const switchedLampComponents = [
+        { key: "central", type: "panel", x: 25, y: 35 },
+        { key: "box", type: "box20", x: 235, y: 45 },
+        { key: "switch", type: "sw1", x: 440, y: 220 },
+        { key: "lamp", type: "lamp20", x: 690, y: 115 }
+    ];
+    const switchedLampConnections = [
+        { from: "central:L1", to: "box:K1", colorKey: "L1" },
+        { from: "box:K1", to: "switch:L", colorKey: "L1" },
+        { from: "switch:T", to: "box:K4", colorKey: "T" },
+        { from: "box:K4", to: "lamp:L", colorKey: "T" },
+        { from: "central:N", to: "box:K2", colorKey: "N" },
+        { from: "box:K2", to: "lamp:N", colorKey: "N" },
+        { from: "central:PE", to: "box:K3", colorKey: "PE" },
+        { from: "box:K3", to: "lamp:PE", colorKey: "PE" }
+    ];
+    const directSwitchComponents = [
+        { key: "central", type: "panel", x: 35, y: 35 },
+        { key: "switch", type: "sw1", x: 350, y: 190 },
+        { key: "lamp", type: "lamp20", x: 665, y: 115 }
+    ];
+    const directSwitchConnections = [
+        { from: "central:L1", to: "switch:L", colorKey: "L1" },
+        { from: "switch:T", to: "lamp:L", colorKey: "T" },
+        { from: "central:N", to: "lamp:N", colorKey: "N" },
+        { from: "central:PE", to: "lamp:PE", colorKey: "PE" }
+    ];
+    const WIRING_EXERCISES = [
+        {
+            title: "Övning 1: Koppla enpolig brytare",
+            goal: "Bygg en säker koppling där strömbrytaren styr taklampans fas. Använd kopplingsdosans separata plintar.",
+            components: switchedLampComponents,
+            connections: switchedLampConnections,
+            check: "Slut brytaren och välj Testa kopplingen. Lampan ska lysa; öppna brytaren igen så ska den slockna. Ett saknat N eller PE rapporteras som fel.",
+            initialStates: { switch: 1 }
+        },
+        {
+            title: "Övning 2: Hitta brytarfel på nollan",
+            goal: "Granska den förkopplade kretsen. Rätta felet så att brytaren bryter fasen och inte neutralledaren.",
+            components: switchedLampComponents,
+            connections: switchedLampConnections,
+            starterConnections: [
+                { from: "central:L1", to: "box:K1", colorKey: "L1" },
+                { from: "box:K1", to: "lamp:L", colorKey: "L1" },
+                { from: "central:N", to: "box:K2", colorKey: "N" },
+                { from: "box:K2", to: "switch:L", colorKey: "N" },
+                { from: "switch:T", to: "lamp:N", colorKey: "N" },
+                { from: "central:PE", to: "box:K3", colorKey: "PE" },
+                { from: "box:K3", to: "lamp:PE", colorKey: "PE" }
+            ],
+            check: "Testa den felkopplade kretsen: simulatorn varnar att brytaren bryter nollan. Efter rättning ska brytaren bryta fasen och lampan fungera normalt."
+        },
+        {
+            title: "Övning 3: Återställ skyddsjorden",
+            goal: "Hitta den saknade skyddsjordsförbindelsen och koppla PE från centralen till lampan via kopplingsdosan.",
+            components: switchedLampComponents,
+            connections: switchedLampConnections,
+            starterConnections: switchedLampConnections.filter(connection => connection.colorKey !== "PE"),
+            check: "Testa före rättning för att se varningen om saknad PE. När PE är obruten ska varningen försvinna och lampan kunna lysa."
+        },
+        {
+            title: "Övning 4: Koppla direkt från centralen",
+            goal: "Koppla en strömbrytare och taklampa utan kopplingsdosa. Neutralledaren och skyddsjorden ska gå direkt till lampan.",
+            components: directSwitchComponents,
+            connections: directSwitchConnections,
+            check: "Slut brytaren och testa. Lampan ska lysa; öppna brytaren och testa igen så ska den slockna.",
+            initialStates: { switch: 1 }
+        },
+        {
+            title: "Övning 5: Hitta förbikopplad brytare",
+            goal: "Lampan i startkopplingen har fast fas och påverkas inte av strömbrytaren. Koppla om så att brytaren styr lampan.",
+            components: switchedLampComponents,
+            connections: switchedLampConnections,
+            starterConnections: [
+                { from: "central:L1", to: "box:K1", colorKey: "L1" },
+                { from: "box:K1", to: "lamp:L", colorKey: "L1" },
+                { from: "central:N", to: "box:K2", colorKey: "N" },
+                { from: "box:K2", to: "lamp:N", colorKey: "N" },
+                { from: "central:PE", to: "box:K3", colorKey: "PE" },
+                { from: "box:K3", to: "lamp:PE", colorKey: "PE" }
+            ],
+            check: "Testa startkopplingen och växla brytaren: lampan ändras inte. Efter rättning ska den tändas och släckas med brytaren."
+        },
+        {
+            title: "Övning 6: Grenkoppla lampa och uttag",
+            goal: "Koppla ett konstant matat vägguttag och en separat brytarstyrd lampa. Förgrena N och PE till båda förbrukarna.",
+            components: [
+                switchedLampComponents[0],
+                switchedLampComponents[1],
+                switchedLampComponents[2],
+                switchedLampComponents[3],
+                { key: "socket", type: "socketSingle", x: 690, y: 295 }
+            ],
+            connections: [
+                { from: "central:L1", to: "box:K1", colorKey: "L1" },
+                { from: "box:K1", to: "switch:L", colorKey: "L1" },
+                { from: "box:K1", to: "socket:L", colorKey: "L1" },
+                { from: "switch:T", to: "box:K4", colorKey: "T" },
+                { from: "box:K4", to: "lamp:L", colorKey: "T" },
+                { from: "central:N", to: "box:K2", colorKey: "N" },
+                { from: "box:K2", to: "lamp:N", colorKey: "N" },
+                { from: "box:K2", to: "socket:N", colorKey: "N" },
+                { from: "central:PE", to: "box:K3", colorKey: "PE" },
+                { from: "box:K3", to: "lamp:PE", colorKey: "PE" },
+                { from: "box:K3", to: "socket:PE", colorKey: "PE" }
+            ],
+            check: "Testa kopplingen. Uttaget ska ha konstant L, N och PE; strömbrytaren ska bara påverka lampan. Saknad PE visas som fel.",
+            initialStates: { switch: 1 }
+        },
+        {
+            title: "Övning 7: Styr från två platser",
+            goal: "Koppla två trappbrytare så att samma lampa kan tändas och släckas från båda platserna.",
+            components: [
+                { key: "central", type: "panel", x: 30, y: 35 },
+                { key: "switchA", type: "sw6", x: 265, y: 55 },
+                { key: "switchB", type: "sw6", x: 510, y: 55 },
+                { key: "lamp", type: "lamp20", x: 710, y: 260 }
+            ],
+            connections: [
+                { from: "central:L1", to: "switchA:P", colorKey: "L1" },
+                { from: "switchA:M1", to: "switchB:M1", colorKey: "T" },
+                { from: "switchA:M2", to: "switchB:M2", colorKey: "T2" },
+                { from: "switchB:P", to: "lamp:L", colorKey: "T" },
+                { from: "central:N", to: "lamp:N", colorKey: "N" },
+                { from: "central:PE", to: "lamp:PE", colorKey: "PE" }
+            ],
+            check: "Testa med båda brytarna i olika lägen. Lampan ska växla läge när du trycker på endera brytaren."
+        },
+        {
+            title: "Övning 8: Styr två lampor var för sig",
+            goal: "Använd kronbrytarens två separata utgångar för att styra varsin lampa. Dela N och PE via kopplingsdosan.",
+            components: [
+                { key: "central", type: "panel", x: 25, y: 35 },
+                { key: "box", type: "box20", x: 225, y: 50 },
+                { key: "switch", type: "kron", x: 440, y: 120 },
+                { key: "lampA", type: "lamp20", x: 690, y: 35 },
+                { key: "lampB", type: "lamp20", x: 690, y: 285 }
+            ],
+            connections: [
+                { from: "central:L1", to: "box:K1", colorKey: "L1" },
+                { from: "box:K1", to: "switch:L", colorKey: "L1" },
+                { from: "switch:T1", to: "lampA:L", colorKey: "T" },
+                { from: "switch:T2", to: "lampB:L", colorKey: "T2" },
+                { from: "central:N", to: "box:K2", colorKey: "N" },
+                { from: "box:K2", to: "lampA:N", colorKey: "N" },
+                { from: "box:K2", to: "lampB:N", colorKey: "N" },
+                { from: "central:PE", to: "box:K3", colorKey: "PE" },
+                { from: "box:K3", to: "lampA:PE", colorKey: "PE" },
+                { from: "box:K3", to: "lampB:PE", colorKey: "PE" }
+            ],
+            check: "Testa och växla kronbrytarens två knappar var för sig. Varje knapp ska styra sin egen lampa.",
+            initialStates: { switch: 3 }
+        },
+        {
+            title: "Övning 9: Koppla dimmer och lampa",
+            goal: "Koppla dimmern i serie med lampans fas. Dra N och PE direkt från centralen till lampan.",
+            components: [
+                { key: "central", type: "panel", x: 35, y: 35 },
+                { key: "dimmer", type: "dimmer", x: 365, y: 170 },
+                { key: "lamp", type: "lamp20", x: 675, y: 115 }
+            ],
+            connections: [
+                { from: "central:L1", to: "dimmer:L", colorKey: "L1" },
+                { from: "dimmer:T", to: "lamp:L", colorKey: "T" },
+                { from: "central:N", to: "lamp:N", colorKey: "N" },
+                { from: "central:PE", to: "lamp:PE", colorKey: "PE" }
+            ],
+            check: "Testa med dimmerutgången på och av. Lampan ska få L via dimmern; N och PE ska vara obrutna.",
+            initialStates: { dimmer: 1 }
+        },
+        {
+            title: "Övning 10: Hitta fas mot skyddsjord",
+            goal: "Testa den förkopplade kretsen, lokalisera jordfelet och koppla om så fasen går via brytaren till lampan.",
+            components: directSwitchComponents,
+            connections: directSwitchConnections,
+            starterConnections: [
+                { from: "central:L1", to: "central:PE", colorKey: "L1" },
+                { from: "central:N", to: "lamp:N", colorKey: "N" },
+                { from: "central:PE", to: "lamp:PE", colorKey: "PE" }
+            ],
+            check: "Före rättning ska simulatorn visa jordfel/JFB-utlösning. Efter rättning ska felet försvinna och brytaren styra lampan.",
+            initialStates: { switch: 1 }
+        }
+    ];
+
     // Simulator-tillstånd
     let simItems = [];
     let simWires = [];
@@ -289,11 +474,13 @@
     let dragOffset = { x: 0, y: 0 };
     let isPowered = false;
     let eraserMode = false;
+    let currentExercise = null;
     const timerHandles = new Map();
     const TIMER_DURATION_MS = 10000;
 
     const svgEl = () => document.getElementById("sim-svg");
     const envSelect = () => document.getElementById("sim-env-select");
+    const exerciseSelect = () => document.getElementById("sim-exercise-select");
     const cableSelect = () => document.getElementById("sim-cable-select");
     const wireColorSelect = () => document.getElementById("sim-wire-color");
     const resultBox = () => document.getElementById("sim-feedback");
@@ -337,6 +524,9 @@
     }
 
     function loadPresetLampCircuit() {
+        currentExercise = null;
+        exerciseSelect().value = "free";
+        renderExerciseInstructions(null);
         simItems = [];
         simWires = [];
         nextUid = 1;
@@ -351,6 +541,136 @@
         addComponent("sw1", 265, 250);
         addComponent("lamp20", 520, 45);
         showFeedback("info", "📋 Mall laddad: Dra ledare mellan plintarna och välj sedan 'Testa kopplingen'.");
+    }
+
+    function renderExerciseInstructions(exercise) {
+        const container = document.getElementById("sim-exercise-instructions");
+        const title = document.getElementById("sim-exercise-title");
+        const goal = document.getElementById("sim-exercise-goal");
+        const connections = document.getElementById("sim-exercise-connections");
+        const check = document.getElementById("sim-exercise-check");
+        connections.innerHTML = "";
+        container.classList.toggle("hidden", !exercise);
+        if (!exercise) return;
+
+        title.textContent = exercise.title;
+        goal.textContent = exercise.goal;
+        check.textContent = exercise.check;
+        exercise.connections.forEach(connection => {
+            const item = document.createElement("li");
+            item.textContent = `${formatExerciseEndpoint(connection.from)} → ${formatExerciseEndpoint(connection.to)} (${WIRE_COLORS[connection.colorKey].label})`;
+            connections.appendChild(item);
+        });
+    }
+
+    function formatExerciseEndpoint(endpoint) {
+        if (!currentExercise) return endpoint;
+        const [componentKey, terminalId] = endpoint.split(":");
+        const component = currentExercise.components.find(item => item.key === componentKey);
+        if (!component) return endpoint;
+        const terminal = COMP_TEMPLATES[component.type].terminals.find(item => item.id === terminalId);
+        return `${COMP_TEMPLATES[component.type].title} · ${terminal ? terminal.label : terminalId}`;
+    }
+
+    function loadWiringExercise(index) {
+        const exercise = WIRING_EXERCISES[index - 1];
+        if (!exercise) return;
+
+        resetTimers();
+        currentExercise = exercise;
+        simItems = exercise.components.map((component, componentIndex) => ({
+            uid: `c${componentIndex + 1}`,
+            type: component.type,
+            x: component.x,
+            y: component.y,
+            state: exercise.initialStates && exercise.initialStates[component.key] !== undefined
+                ? exercise.initialStates[component.key]
+                : (component.type === "sw6" ? 1 : 0),
+            active: false
+        }));
+        nextUid = simItems.length + 1;
+        draggingWire = null;
+        draggingItem = null;
+        const uidByKey = new Map(exercise.components.map((component, componentIndex) => [
+            component.key,
+            simItems[componentIndex].uid
+        ]));
+        simWires = (exercise.starterConnections || []).map(connection => {
+            const [fromKey, fromTerm] = connection.from.split(":");
+            const [toKey, toTerm] = connection.to.split(":");
+            return {
+                fromUid: uidByKey.get(fromKey),
+                fromTerm,
+                toUid: uidByKey.get(toKey),
+                toTerm,
+                colorKey: connection.colorKey,
+                cableKey: cableSelect().value,
+                points: []
+            };
+        });
+        invalidateSimulation();
+        renderExerciseInstructions(exercise);
+        renderWorkspace();
+        showFeedback("info", `📋 ${exercise.title} är laddad. Läs målet och testa gärna startkopplingen innan du ändrar den.`);
+    }
+
+    function exerciseWireKey(from, to, colorKey) {
+        return `${[from, to].sort().join(" ↔ ")} | ${colorKey}`;
+    }
+
+    function getExerciseWireStatus(exercise) {
+        const expected = new Set(exercise.connections.map(connection => exerciseWireKey(connection.from, connection.to, connection.colorKey)));
+        const keyByUid = new Map(simItems.map((item, index) => [
+            item.uid,
+            exercise.components[index] && exercise.components[index].key
+        ]));
+        const actual = new Set(simWires.map(wire => {
+            const fromKey = keyByUid.get(wire.fromUid) || `extra-${wire.fromUid}`;
+            const toKey = keyByUid.get(wire.toUid) || `extra-${wire.toUid}`;
+            return exerciseWireKey(`${fromKey}:${wire.fromTerm}`, `${toKey}:${wire.toTerm}`, wire.colorKey);
+        }));
+        const missing = [...expected].filter(connection => !actual.has(connection));
+        const extra = [...actual].filter(connection => !expected.has(connection));
+        const componentsMatch = simItems.length === exercise.components.length
+            && simItems.every((item, index) => item.type === exercise.components[index].type);
+        return { missing, extra, componentsMatch, matches: componentsMatch && missing.length === 0 && extra.length === 0 };
+    }
+
+    function describeExerciseWireStatus(status) {
+        const messages = [];
+        if (!status.componentsMatch) {
+            messages.push("Arbetsytans komponenter skiljer sig från övningen. Välj övningen igen för att återställa startläget.");
+        }
+        if (status.missing.length) {
+            messages.push(`Saknas: ${status.missing.slice(0, 4).map(connection => {
+                const [pair, colorKey] = connection.split(" | ");
+                const [from, to] = pair.split(" ↔ ");
+                return `${formatExerciseEndpoint(from)} → ${formatExerciseEndpoint(to)} (${WIRE_COLORS[colorKey].label})`;
+            }).join("; ")}${status.missing.length > 4 ? " med flera" : ""}.`);
+        }
+        if (status.extra.length) {
+            messages.push(`Kontrollera eller ta bort felaktiga ledare (${status.extra.length} st).`);
+        }
+        return messages.join(" ");
+    }
+
+    function runExerciseTest() {
+        const exercise = currentExercise;
+        runSimulation(true);
+        if (!exercise) return;
+
+        const simulationMessage = resultBox().innerHTML;
+        const simulationFailed = resultBox().classList.contains("error");
+        const status = getExerciseWireStatus(exercise);
+        if (status.matches && resultBox().classList.contains("success")) {
+            showFeedback("success", `✅ <strong>${exercise.title} är godkänd!</strong> ${exercise.check}`);
+        } else if (status.matches) {
+            showFeedback("warn", `${simulationMessage}<hr><strong>Ledningarna följer uppgiftens kopplingslista.</strong> ${exercise.check}`);
+        } else if (simulationFailed) {
+            showFeedback("error", `${simulationMessage}<hr><strong>Övningen är inte klar.</strong> ${describeExerciseWireStatus(status)}`);
+        } else {
+            showFeedback("warn", `<strong>Övningen är inte klar.</strong> ${describeExerciseWireStatus(status)}<hr><strong>Simulatortest:</strong> ${simulationMessage}`);
+        }
     }
 
     function updateEnvInfo() {
@@ -1152,12 +1472,20 @@
             });
         });
 
+        exerciseSelect().addEventListener("change", () => {
+            if (exerciseSelect().value === "free") {
+                loadPresetLampCircuit();
+            } else {
+                loadWiringExercise(Number(exerciseSelect().value));
+            }
+        });
+
         envSelect().addEventListener("change", () => {
             updateEnvInfo();
             if (isPowered) runSimulation();
         });
 
-        document.getElementById("sim-test-btn").addEventListener("click", () => runSimulation(true));
+        document.getElementById("sim-test-btn").addEventListener("click", runExerciseTest);
         document.getElementById("sim-preset-btn").addEventListener("click", loadPresetLampCircuit);
         document.getElementById("sim-clear-btn").addEventListener("click", () => {
             simItems = [];

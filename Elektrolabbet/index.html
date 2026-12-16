@@ -172,6 +172,30 @@
                         </select>
                         <small id="sim-env-desc" class="sim-hint"></small>
                     </div>
+                    <div class="sim-control-group">
+                        <label for="sim-exercise-select">2. Kopplingsövning:</label>
+                        <select id="sim-exercise-select">
+                            <option value="free">Fri koppling – startmall</option>
+                            <option value="1">Övning 1: Koppla enpolig brytare</option>
+                            <option value="2">Övning 2: Hitta brytarfel på nollan</option>
+                            <option value="3">Övning 3: Återställ skyddsjorden</option>
+                            <option value="4">Övning 4: Koppla direkt från centralen</option>
+                            <option value="5">Övning 5: Hitta förbikopplad brytare</option>
+                            <option value="6">Övning 6: Grenkoppla lampa och uttag</option>
+                            <option value="7">Övning 7: Styr från två platser</option>
+                            <option value="8">Övning 8: Styr två lampor var för sig</option>
+                            <option value="9">Övning 9: Koppla dimmer och lampa</option>
+                            <option value="10">Övning 10: Hitta fas mot skyddsjord</option>
+                        </select>
+                        <small class="sim-hint">Övningarna laddar komponenter och eventuella felkopplingar på arbetsytan.</small>
+                    </div>
+                </div>
+                <div id="sim-exercise-instructions" class="instruction-box hidden" aria-live="polite">
+                    <h3 id="sim-exercise-title"></h3>
+                    <p><strong>Mål:</strong> <span id="sim-exercise-goal"></span></p>
+                    <p><strong>Koppla samman:</strong></p>
+                    <ul id="sim-exercise-connections"></ul>
+                    <p><strong>Kontroll:</strong> <span id="sim-exercise-check"></span></p>
                 </div>
 
 <!-- Arbetsyta + Kompakt rad för Kabel & Partfärg -->
@@ -188,7 +212,7 @@
 
                     <div class="sim-wire-bar">
                         <div class="sim-control-group">
-                            <label for="sim-cable-select">2. Kabeltyp:</label>
+                            <label for="sim-cable-select">3. Kabeltyp:</label>
                             <select id="sim-cable-select">
                                 <option value="fq">FQ 1,5 mm² (Enkelledare i rör)</option>
                                 <option value="eklk3" selected>EKLK / EXLQ 3G1,5 (Skärmad 3-ledare)</option>
@@ -200,7 +224,7 @@
                         </div>
 
                         <div class="sim-control-group">
-                            <label for="sim-wire-color">3. Partfärg / Funktion:</label>
+                            <label for="sim-wire-color">4. Partfärg / Funktion:</label>
                             <select id="sim-wire-color">
                                 <option value="L1">🟤 Fas (Brun)</option>
                                 <option value="N">🔵 N – Neutralledare (Blå)</option>
@@ -550,6 +574,6 @@
     </main>
 
     <script src="app.js?v=20261216-mod5"></script>
-    <script src="simulator.js?v=20261216-switchfix"></script>
+    <script src="simulator.js?v=20261216-exercises"></script>
 </body>
 </html>
