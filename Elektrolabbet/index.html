@@ -16,7 +16,7 @@
         <div class="header-actions">
             <button id="home-btn" class="btn secondary">🏠 Startsida</button>
             <button id="cheatsheet-btn" class="btn secondary">📖 Lathund &amp; Kalkylatorer</button>
-            <button id="simulator-page-btn" class="btn secondary">🎛️ Kopplingslekplats</button>
+            <button id="simulator-page-btn" class="btn secondary">🎛️ Kopplingsschema</button>
             <button id="gear-page-btn" class="btn secondary">🧰 Materiel &amp; Verktyg</button>
             <button id="links-page-btn" class="btn secondary">🔗 Länkar &amp; Regelverk</button>
 
@@ -144,15 +144,18 @@
                 <div id="glossary-grid" class="glossary-grid"></div>
             </div>
         </section>
-<!-- DEDIKERAD SIDA FÖR KOPPLINGSLEKPLATS / SIMULATOR -->
+<!-- DEDIKERAD SIDA FÖR KOPPLINGSSCHEMA -->
         <section id="simulator-view" class="hidden">
             <div class="hero-box">
                 <div class="links-page-header">
                     <div>
-                        <h2>🎛️ Kopplingslekplats &amp; Installationssimulator</h2>
-                        <p class="intro" style="margin-bottom: 0;">Välj miljö, placera ut komponenter, välj kabeltyp och koppla ihop kretsen. Testa sedan om din installation klarar elsäkerhetsbesiktningen!</p>
+                        <h2>🎛️ Kopplingsschema</h2>
+                        <p class="intro" style="margin-bottom: 0;">Placera komponenter och dra ledare mellan deras anslutningar. Testa sedan kopplingen i simulatorn.</p>
                     </div>
-                    <button id="sim-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
+                    <div class="sim-header-actions">
+                        <button id="sim-fullscreen-btn" class="btn secondary" aria-pressed="false">⛶ Helskärm</button>
+                        <button id="sim-back-btn" class="btn secondary">⬅ Tillbaka till Startsidan</button>
+                    </div>
                 </div>
 
                 <!-- Steg 1: Miljöval -->
@@ -168,26 +171,14 @@
                     </div>
                 </div>
 
-                <!-- Steg 2: Komponentpalett -->
-                <div class="sim-palette">
-                    <span class="sim-palette-title">➕ Lägg till komponent:</span>
-                    <button class="btn secondary sim-add-btn" data-add-comp="panel">⚡ Elcentral</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="box20">📦 Dosa IP20</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="box65">🛡️ Dosa IP65</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="sw1">🔘 Brytare 1-pol</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="sw6">🔀 Trappbrytare (6)</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="dimmer">🎛️ Vriddimmer</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="pir">👁️ Rörelsevakt IP44</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="lamp20">💡 Taklampa IP20</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="lamp44">🔦 Fasadlampa IP44</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="socket">🔌 Vägguttag IP44</button>
-                    <button class="btn secondary sim-add-btn" data-add-comp="cee16">🏭 CEE-uttag 400V</button>
-                </div>
-
 <!-- Arbetsyta + Kompakt rad för Kabel & Partfärg -->
                 <div class="workbench">
                     <div class="instruction-box">
-                        <p><strong>Så bygger du:</strong> Dra komponenterna med musen för att möblera. Välj kabeltyp och partfärg nedan, och klicka sedan på två plintar för att dra en ledare (klicka på ledaren för att ta bort den; dubbelklicka på en komponent för att radera den). Klicka direkt på en strömbrytare för att slå den <strong>PÅ/AV</strong>.</p>
+                        <p><strong>Så bygger du:</strong> Dra komponenterna för att placera dem. Välj kabeltyp och partfärg och dra från en anslutning. Varje sträcka låses vågrätt eller lodrätt. Släpp eller klicka för att sätta en brytpunkt och välj sedan en ny riktning. Brytpunkter nära en anslutning justeras till dess linje. Klicka på en anslutning som ligger i ledarens riktning för att koppla. Tryck Esc för att avbryta.</p>
+                        <p>Aktivera suddgummit och klicka på en ledare eller komponent för att ta bort den. Anslutna ledare tas också bort när en komponent raderas. Du kan även klicka på en ledare eller dubbelklicka på en komponent utan suddgummit.</p>
+                        <p>I simulatorn är alla fasledare bruna; följ ledaren till centralens L1, L2 eller L3 för att se vilken fas den tillhör. I verkliga installationer kan fasledare ha olika färger.</p>
+                        <p>Alla anslutningar i en kopplingsplint är elektriskt förbundna. Plintens placering i en lämplig kapsling kontrolleras inte i simulatorn.</p>
+                        <p>Testet är en förenklad simulering och ersätter inte kontroll eller besiktning av en verklig installation.</p>
                     </div>
 
                     <div class="sim-wire-bar">
@@ -206,38 +197,59 @@
                         <div class="sim-control-group">
                             <label for="sim-wire-color">3. Partfärg / Funktion:</label>
                             <select id="sim-wire-color">
-                                <option value="L1">🟤 L1 – Fas (Brun)</option>
+                                <option value="L1">🟤 Fas (Brun)</option>
                                 <option value="N">🔵 N – Neutralledare (Blå)</option>
                                 <option value="PE">🟢 PE – Skyddsjord (Gul/Grön)</option>
                                 <option value="T">🟠 Tändtråd / Mellantråd (Orange)</option>
-                                <option value="L2">⚫ L2 – Fas 2 (Svart)</option>
-                                <option value="L3">⚪ L3 – Fas 3 (Grå)</option>
+                                <option value="T2">⚫ Tändtråd / Mellantråd 2 (Svart)</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="canvas-wrapper">
-                        <svg id="sim-svg" viewBox="0 0 920 470"></svg>
+                    <div class="sim-tool-row">
+                        <button id="sim-eraser-btn" class="btn secondary" aria-pressed="false">🧽 Suddgummi: av</button>
+                        <span id="sim-eraser-hint">Aktivera för att radera ledare eller komponenter.</span>
                     </div>
+                    <div class="canvas-wrapper">
+                        <svg id="sim-svg" viewBox="0 0 920 470" aria-label="Kopplingsschema med komponenter och anslutningar"></svg>
+                    </div>
+                    <p id="sim-route-hint" class="sim-route-hint hidden" role="status" aria-live="polite"></p>
 
                     <div class="lab-controls">
-                        <button id="sim-test-btn" class="btn success">⚡ Spänningssätt &amp; Besiktiga</button>
+                        <button id="sim-test-btn" class="btn success">⚡ Testa kopplingen</button>
                         <button id="sim-preset-btn" class="btn primary">📋 Ladda startmall (Brytare + Lampa)</button>
                         <button id="sim-clear-btn" class="btn secondary">🗑️ Rensa arbetsyta</button>
                     </div>
 
                     <div id="sim-feedback" class="feedback hidden"></div>
+                    <div class="sim-palette">
+                        <span class="sim-palette-title">➕ Lägg till komponent:</span>
+                        <button class="btn secondary sim-add-btn" data-add-comp="panel">⚡ Elcentral</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="box20">📦 Dosa IP20</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="box65">🛡️ Dosa IP65</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="connector2">Kopplingsplint 2</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="connector3">Kopplingsplint 3</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="connector4">Kopplingsplint 4</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="sw1">🔘 Brytare 1-pol</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="sw6">🔀 Trappbrytare (6)</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="dimmer">🎛️ Vriddimmer</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="pir">👁️ Rörelsevakt IP44</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="lamp20">💡 Taklampa IP20</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="lamp44">🔦 Fasadlampa IP44</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="socket">🔌 Vägguttag IP44</button>
+                        <button class="btn secondary sim-add-btn" data-add-comp="cee16">🏭 CEE-uttag 400V</button>
+                    </div>
                 </div>
                             <div class="sim-side-tips">
                                 <strong>Snabbguide färger:</strong>
                                 <ul>
-                                    <li>🟤 <strong>Brun:</strong> Fast fas (L1)</li>
+                                    <li>🟤 <strong>Brun:</strong> Fas (L1, L2 eller L3)</li>
                                     <li>🟠 <strong>Orange:</strong> Tänd-/mellantråd</li>
+                                    <li>⚫ <strong>Svart:</strong> Tänd-/mellantråd 2</li>
                                     <li>🔵 <strong>Blå:</strong> Neutralledare (N)</li>
                                     <li>🟢 <strong>Gul/Grön:</strong> Skyddsjord (PE)</li>
                                 </ul>
                             </div>
-                        </aside>
                     </div>
         </section>
 

@@ -832,7 +832,93 @@ svg { width: 100%; height: auto; display: block; }
     line-height: 1.55;
     color: #cbd5e1;
 }
-/* --- KOPPLINGSLEKPLATS / SIMULATOR --- */
+/* --- KOPPLINGSSCHEMA / SIMULATOR --- */
+.sim-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+#simulator-view:fullscreen {
+    overflow: auto;
+    background: var(--bg-dark);
+    padding: 1rem;
+}
+
+#simulator-view:fullscreen .hero-box {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+#simulator-view .canvas-wrapper {
+    background: #fff;
+    border-color: #b6c4ce;
+    overflow: auto;
+}
+
+#sim-svg {
+    min-width: 700px;
+    touch-action: none;
+    user-select: none;
+}
+
+#sim-svg.eraser-mode,
+#sim-svg.eraser-mode * {
+    cursor: crosshair !important;
+}
+
+.sim-tool-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.sim-tool-row span {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.sim-route-hint {
+    color: #fde047;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+}
+
+#sim-eraser-btn[aria-pressed="true"] {
+    background: #fbbf24;
+    color: #172033;
+}
+
+#sim-svg .terminal {
+    cursor: crosshair;
+    transition: none;
+}
+
+#sim-svg .terminal:hover {
+    r: 10;
+    stroke: #0284c7;
+    stroke-width: 2;
+}
+
+#sim-svg .wire,
+#sim-svg .wire-display,
+#sim-svg .wire-preview {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+#sim-svg .wire-display,
+#sim-svg .wire-preview {
+    pointer-events: none;
+}
+
+#sim-svg .wire-preview {
+    opacity: 0.7;
+}
+
 .sim-toolbar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -876,7 +962,7 @@ svg { width: 100%; height: auto; display: block; }
     border: 1px solid #334155;
     border-radius: 10px;
     padding: 0.9rem 1.1rem;
-    margin-bottom: 1.2rem;
+    margin-top: 1.2rem;
 }
 
 .sim-palette-title {
