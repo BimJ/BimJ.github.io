@@ -200,16 +200,6 @@
 
 <!-- Arbetsyta + Kompakt rad för Kabel & Partfärg -->
                 <div class="workbench">
-                    <div class="instruction-box">
-                        <p><strong>Så bygger du:</strong> Dra komponenterna för att placera dem. Välj kabeltyp och partfärg och dra från en anslutning. Varje sträcka låses vågrätt eller lodrätt. Släpp eller klicka för att sätta en brytpunkt och välj sedan en ny riktning. Brytpunkter nära en anslutning justeras till dess linje. Klicka på målanslutningen för att koppla; om det behövs läggs en sista rät vinkel till automatiskt. Tryck Esc för att avbryta.</p>
-                        <p>Aktivera suddgummit och klicka på en ledare eller komponent för att ta bort den. Anslutna ledare tas också bort när en komponent raderas. Du kan även klicka på en ledare eller dubbelklicka på en komponent utan suddgummit.</p>
-                        <p>I simulatorn är alla fasledare bruna; följ ledaren till centralens L1, L2 eller L3 för att se vilken fas den tillhör. I verkliga installationer kan fasledare ha olika färger.</p>
-                        <p>Alla anslutningar i en kopplingsplint är elektriskt förbundna. Plintens placering i en lämplig kapsling kontrolleras inte i simulatorn.</p>
-                        <p>Dubbeltrappens två trappbrytare och kronbrytarens två utgångar styrs var för sig. Uttag och lamputtag visar om de har fas och nolla, inte någon ansluten apparat.</p>
-                        <p>Belysningstimern är en förenklad IP44-modell med fas L, nolla N och styrd fas L' ut. Testa först kopplingen och tryck sedan på timern för att aktivera utgången i 10 sekunder. Ett nytt tryck startar om tiden. IP-klass och anslutning kan skilja sig mellan verkliga produkter.</p>
-                        <p>Testet är en förenklad simulering och ersätter inte kontroll eller besiktning av en verklig installation.</p>
-                    </div>
-
                     <div class="sim-wire-bar">
                         <div class="sim-control-group">
                             <label for="sim-cable-select">3. Kabeltyp:</label>
@@ -248,6 +238,18 @@
                         <button id="sim-test-btn" class="btn success">⚡ Testa kopplingen</button>
                         <button id="sim-preset-btn" class="btn primary">📋 Ladda startmall (Brytare + Lampa)</button>
                         <button id="sim-clear-btn" class="btn secondary">🗑️ Rensa arbetsyta</button>
+                        <button id="sim-build-info-btn" class="btn secondary" aria-controls="sim-build-instructions" aria-expanded="false">ℹ️ Så bygger du</button>
+                    </div>
+
+                    <div id="sim-build-instructions" class="instruction-box hidden" aria-live="polite" aria-hidden="true">
+                        <h3>Så bygger du</h3>
+                        <p>Dra komponenterna för att placera dem. Välj kabeltyp och partfärg och dra från en anslutning. Varje sträcka låses vågrätt eller lodrätt. Släpp eller klicka för att sätta en brytpunkt och välj sedan en ny riktning. Brytpunkter nära en anslutning justeras till dess linje. Klicka på målanslutningen för att koppla; om det behövs läggs en sista rät vinkel till automatiskt. Tryck Esc för att avbryta.</p>
+                        <p>Aktivera suddgummit och klicka på en ledare eller komponent för att ta bort den. Anslutna ledare tas också bort när en komponent raderas. Du kan även klicka på en ledare eller dubbelklicka på en komponent utan suddgummit.</p>
+                        <p>I simulatorn är alla fasledare bruna; följ ledaren till centralens L1, L2 eller L3 för att se vilken fas den tillhör. I verkliga installationer kan fasledare ha olika färger.</p>
+                        <p>Alla anslutningar i en kopplingsplint är elektriskt förbundna. Plintens placering i en lämplig kapsling kontrolleras inte i simulatorn.</p>
+                        <p>Dubbeltrappens två trappbrytare och kronbrytarens två utgångar styrs var för sig. Uttag och lamputtag visar om de har fas och nolla, inte någon ansluten apparat.</p>
+                        <p>Belysningstimern är en förenklad IP44-modell med fas L, nolla N och styrd fas L' ut. Testa först kopplingen och tryck sedan på timern för att aktivera utgången i 10 sekunder. Ett nytt tryck startar om tiden. IP-klass och anslutning kan skilja sig mellan verkliga produkter.</p>
+                        <p>Testet är en förenklad simulering och ersätter inte kontroll eller besiktning av en verklig installation.</p>
                     </div>
 
                     <div id="sim-feedback" class="feedback hidden"></div>
@@ -574,6 +576,6 @@
     </main>
 
     <script src="app.js?v=20261216-mod5"></script>
-    <script src="simulator.js?v=20261216-exercises"></script>
+    <script src="simulator.js?v=20261216-build-info"></script>
 </body>
 </html>

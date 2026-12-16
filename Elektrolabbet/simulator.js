@@ -1494,6 +1494,15 @@
             invalidateSimulation();
             renderWorkspace();
         });
+        const buildInfoButton = document.getElementById("sim-build-info-btn");
+        const buildInfoPanel = document.getElementById("sim-build-instructions");
+        buildInfoButton.addEventListener("click", () => {
+            const expanded = buildInfoButton.getAttribute("aria-expanded") === "true";
+            buildInfoButton.setAttribute("aria-expanded", String(!expanded));
+            buildInfoButton.textContent = expanded ? "ℹ️ Så bygger du" : "ℹ️ Dölj bygginfo";
+            buildInfoPanel.classList.toggle("hidden", expanded);
+            buildInfoPanel.setAttribute("aria-hidden", String(expanded));
+        });
 
         const svg = svgEl();
         const eraserBtn = document.getElementById("sim-eraser-btn");
