@@ -605,6 +605,7 @@
             drawLoadArtwork(g, item, tpl);
             if (tpl.interactive) switchControls(item, tpl).forEach((control, index) => {
                 const swBtn = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                swBtn.classList.add("switch-control");
                 swBtn.setAttribute("x", control.x);
                 swBtn.setAttribute("y", tpl.h - 32);
                 swBtn.setAttribute("width", control.width);
@@ -639,6 +640,10 @@
                     } else {
                         renderWorkspace();
                     }
+                });
+                swBtn.addEventListener("dblclick", e => {
+                    e.preventDefault();
+                    e.stopPropagation();
                 });
 
                 g.appendChild(swBtn);
