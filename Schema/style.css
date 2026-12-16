@@ -78,6 +78,7 @@ tbody th { color: #71858d; font-size: .72rem; white-space: nowrap; font-weight: 
 .settings-card input, .settings-card select { margin-bottom: 14px; font-size: .83rem; }
 .optional { font-weight: 400; color: #91a1a7; }
 .form-row { display: grid; grid-template-columns: minmax(0, 1fr) 65px; gap: 12px; }
+.time-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .color-field input { padding: 4px; height: 43px; }
 .item-list { list-style: none; padding: 0; margin: 0; }
 .item-list:not(:empty) { border-top: 1px solid #edf2f2; margin-top: 15px; padding-top: 8px; }

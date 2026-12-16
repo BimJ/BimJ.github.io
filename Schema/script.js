@@ -1,10 +1,12 @@
-const startHour = 8;
-const endHour = 18;
+let startHour = 8;
+let endHour = 18;
 const people = [];
 const tasks = [];
 let nextId = 1;
 
 const dateInput = document.getElementById('schedule-date');
+const startHourInput = document.getElementById('start-hour');
+const endHourInput = document.getElementById('end-hour');
 const personForm = document.getElementById('person-form');
 const taskForm = document.getElementById('task-form');
 const personList = document.getElementById('person-list');
@@ -25,6 +27,11 @@ function element(tag, className, text) {
 
 function formatTime(hour) {
   return `${String(hour).padStart(2, '0')}:00`;
+}
+
+function updateTimeInputs() {
+  startHourInput.value = String(startHour);
+  endHourInput.value = String(endHour);
 }
 
 function updateDateLabel() {
@@ -214,7 +221,7 @@ function removeTask(id) {
 }
 
 function saveJson() {
-  const data = { format: 'dagsschema', version: 1, date: dateInput.value, people, tasks };
+  const data = { format: 'dagsschema', version: 2, date: dateInput.value, startHour, endHour, people, tasks };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -227,8 +234,13 @@ function saveJson() {
 function parseSchedule(data) {
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const invalid = () => { throw new Error('Filen är inte en giltig dagsschemafil eller använder en version som inte stöds.'); };
-  if (!isObject(data) || data.format !== 'dagsschema' || data.version !== 1 ||
+  if (!isObject(data) || data.format !== 'dagsschema' || ![1, 2].includes(data.version) ||
       typeof data.date !== 'string' || !Array.isArray(data.people) || !Array.isArray(data.tasks)) invalid();
+
+  const importedStart = data.version === 1 ? 8 : data.startHour;
+  const importedEnd = data.version === 1 ? 18 : data.endHour;
+  if (!Number.isInteger(importedStart) || !Number.isInteger(importedEnd) ||
+      importedStart < 0 || importedEnd > 24 || importedStart >= importedEnd) invalid();
 
   const dateCheck = document.createElement('input');
   dateCheck.type = 'date';
@@ -254,12 +266,13 @@ function parseSchedule(data) {
     ids.add(person.id);
     const assignments = {};
     Object.entries(person.assignments).forEach(([hour, taskId]) => {
-      if (!/^(8|9|1[0-7])$/.test(hour) || !taskIds.has(taskId)) invalid();
+      if (!/^(0|[1-9]\d*)$/.test(hour) || Number(hour) < importedStart ||
+          Number(hour) >= importedEnd || !taskIds.has(taskId)) invalid();
       assignments[hour] = taskIds.get(taskId);
     });
     return { id: String(newId++), name: person.name, role: person.role, assignments };
   });
-  return { date: data.date, people: restoredPeople, tasks: restoredTasks, nextId: newId };
+  return { date: data.date, startHour: importedStart, endHour: importedEnd, people: restoredPeople, tasks: restoredTasks, nextId: newId };
 }
 
 async function loadJson(file) {
@@ -278,10 +291,37 @@ async function loadJson(file) {
   imported.people.forEach(person => people.push(person));
   imported.tasks.forEach(task => tasks.push(task));
   nextId = imported.nextId;
+  startHour = imported.startHour;
+  endHour = imported.endHour;
+  updateTimeInputs();
   dateInput.value = imported.date;
   updateDateLabel();
   render();
 }
+
+document.getElementById('time-range-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const newStart = Number(startHourInput.value);
+  const newEnd = Number(endHourInput.value);
+  if (newStart >= newEnd) {
+    alert('Starttiden måste vara tidigare än sluttiden.');
+    return;
+  }
+  const outsideRange = hour => Number(hour) < newStart || Number(hour) >= newEnd;
+  if (people.some(person => Object.keys(person.assignments).some(outsideRange)) &&
+      !confirm('Pass utanför det nya tidsintervallet tas bort. Vill du fortsätta?')) {
+    updateTimeInputs();
+    return;
+  }
+  people.forEach(person => {
+    Object.keys(person.assignments).forEach(hour => {
+      if (outsideRange(hour)) delete person.assignments[hour];
+    });
+  });
+  startHour = newStart;
+  endHour = newEnd;
+  render();
+});
 
 personForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -353,6 +393,19 @@ loadJsonFile.addEventListener('change', async () => {
 });
 
 const now = new Date();
+for (let hour = 0; hour <= 24; hour++) {
+  if (hour < 24) {
+    const option = element('option', '', formatTime(hour));
+    option.value = String(hour);
+    startHourInput.append(option);
+  }
+  if (hour > 0) {
+    const option = element('option', '', formatTime(hour));
+    option.value = String(hour);
+    endHourInput.append(option);
+  }
+}
+updateTimeInputs();
 dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 updateDateLabel();
 render();

@@ -60,6 +60,17 @@
 
         <aside class="settings" aria-label="Inställningar för dagsschemat">
           <div class="card settings-card">
+            <div class="card-title"><span class="card-icon" aria-hidden="true">◷</span><div><h2>Arbetstider</h2><p>Hela timmar inom samma dygn</p></div></div>
+            <form id="time-range-form">
+              <div class="time-range-fields">
+                <div><label for="start-hour">Från</label><select id="start-hour"></select></div>
+                <div><label for="end-hour">Till</label><select id="end-hour"></select></div>
+              </div>
+              <button class="button button-outline" type="submit">Uppdatera tider</button>
+            </form>
+          </div>
+
+          <div class="card settings-card">
             <div class="card-title"><span class="card-icon" aria-hidden="true">♙</span><div><h2>Personer</h2><p>Namn och roll i schemat</p></div></div>
             <form id="person-form">
               <label for="person-name">Namn</label>
@@ -125,7 +136,7 @@
         <div class="card chart-card">
           <p class="section-kicker">PERSONER</p>
           <h3>Timmar per person</h3>
-          <p class="section-description">Planerad tid av dagens tio timmar, fördelad per pass.</p>
+          <p class="section-description">Planerad tid inom valt tidsintervall, fördelad per pass.</p>
           <div id="person-stats" class="bar-list"></div>
         </div>
       </div>
