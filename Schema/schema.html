@@ -10,14 +10,17 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">▦</span> BimJ <span class="brand-separator">/</span> Dagsschema</a>
-    <a class="back-link" href="../index.html">← Till startsidan</a>
+    <div class="topbar-actions">
+      <a class="back-link" href="../index.html">← Till startsidan</a>
+      <button id="demo-btn" class="demo-button" type="button">Demo</button>
+    </div>
   </header>
 
   <main class="app">
     <div class="page-heading">
       <div>
         <p class="eyebrow"><span></span> PLANERA DAGEN</p>
-        <h1>Dagsschema<span>.</span></h1>
+        <h1>Dagsschema<span class="heading-dot">.</span><span id="print-department" class="print-department"></span></h1>
         <p class="subtitle">Dagens bemanning och arbetspass i en tydlig överblick.</p>
       </div>
       <div class="heading-actions">
@@ -30,12 +33,29 @@
         <button id="print-btn" class="button button-primary" type="button"><span aria-hidden="true">↗</span> Skriv ut / Spara PDF</button>
       </div>
     </div>
-    <p class="storage-notice">Schemat sparas inte automatiskt. Spara som JSON för att kunna fortsätta senare, eller skriv ut som PDF.</p>
+    <p class="storage-notice">Schemat sparas inte automatiskt. Spara alla avdelningar som JSON, eller skriv ut den valda avdelningen som PDF.</p>
 
     <div class="tabs" role="tablist" aria-label="Välj vy">
       <button id="schedule-tab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="schedule-panel">▦ <span>Dagsschema</span></button>
       <button id="stats-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="stats-panel" tabindex="-1">▤ <span>Statistik</span></button>
     </div>
+
+    <div class="department-bar" aria-label="Avdelningar">
+      <div id="department-list" class="department-list" role="group" aria-label="Välj avdelning"></div>
+      <button id="rename-department" class="department-action" type="button" aria-label="Döp om vald avdelning" title="Döp om vald avdelning">✎</button>
+      <button id="add-department" class="department-action" type="button" aria-label="Lägg till avdelning" title="Lägg till avdelning">＋</button>
+    </div>
+    <dialog id="department-dialog" aria-labelledby="department-dialog-heading">
+      <form id="department-form">
+        <h2 id="department-dialog-heading"></h2>
+        <label for="department-name">Avdelningens namn</label>
+        <input id="department-name" type="text" maxlength="80" required>
+        <div class="dialog-actions">
+          <button id="department-cancel" class="button button-secondary" type="button">Avbryt</button>
+          <button class="button button-primary" type="submit">Spara</button>
+        </div>
+      </form>
+    </dialog>
 
     <section id="schedule-panel" role="tabpanel" aria-labelledby="schedule-tab">
       <div class="schedule-layout">
@@ -48,14 +68,28 @@
             </div>
             <span class="count-badge" id="people-count">0 personer</span>
           </div>
-          <p class="schedule-hint">Välj ett pass i rutorna för att planera dagen.</p>
+          <p class="schedule-hint">Välj ett pass i en ruta. Använd ↕ för att utöka passet till fler timmar.</p>
           <div id="empty-schedule" class="empty-state"><span aria-hidden="true">▦</span><strong>Börja planera din dag</strong><p>Lägg till en person och ett pass för att fylla i schemat.</p></div>
           <div class="table-scroll">
             <table id="schedule">
               <thead><tr id="schedule-head"></tr></thead>
               <tbody id="schedule-body"></tbody>
             </table>
+            <table id="print-schedule" class="print-table"></table>
           </div>
+          <section class="important-points" aria-labelledby="important-points-heading">
+            <h2 id="important-points-heading">Viktiga punkter</h2>
+            <p class="section-description">Att göra idag eller hålla koll på framöver.</p>
+            <form id="important-point-form">
+              <label for="important-point-input">Ny punkt</label>
+              <div class="important-point-fields">
+                <input id="important-point-input" type="text" placeholder="Skriv en viktig punkt" maxlength="300" required>
+                <button class="button button-secondary" type="submit">＋ Lägg till punkt</button>
+              </div>
+            </form>
+            <p id="important-points-empty" class="section-description">Inga punkter tillagda.</p>
+            <ul id="important-point-list"></ul>
+          </section>
         </div>
 
         <aside class="settings" aria-label="Inställningar för dagsschemat">
@@ -173,6 +207,8 @@
                     <option value="🏭">🏭</option>
                     <option value="🏥">🏥</option>
                     <option value="🏫">🏫</option>
+                    <option value="🏖️">🏖️</option>
+                    <option value="🤒">🤒</option>
                     <option value="🚪">🚪</option>
                     <option value="🚚">🚚</option>
                     <option value="🚲">🚲</option>
@@ -206,6 +242,18 @@
           </div>
         </aside>
       </div>
+      <dialog id="extend-dialog" aria-labelledby="extend-heading" aria-describedby="extend-description">
+        <form id="extend-form">
+          <h2 id="extend-heading">Utöka passet</h2>
+          <p id="extend-description" class="section-description"></p>
+          <label for="extend-end">Till</label>
+          <select id="extend-end"></select>
+          <div class="dialog-actions">
+            <button id="extend-cancel" class="button button-secondary" type="button">Avbryt</button>
+            <button class="button button-primary" type="submit">Fyll timmar</button>
+          </div>
+        </form>
+      </dialog>
     </section>
 
     <section id="stats-panel" role="tabpanel" aria-labelledby="stats-tab" hidden>
@@ -227,7 +275,7 @@
         <div class="card chart-card">
           <p class="section-kicker">PERSONER</p>
           <h3>Timmar per person</h3>
-          <p class="section-description">Planerad tid inom valt tidsintervall, fördelad per pass.</p>
+          <p class="section-description">Planerad tid inom valt tidsintervall, fördelad per pass. Staplarna visar andelen av tidsintervallet.</p>
           <div id="person-stats" class="bar-list"></div>
         </div>
       </div>
