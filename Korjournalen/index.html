@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Registrera tjänsteresor och skapa underlag för milersättning.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Körjournalen – Kontorslådan</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">K</span> Körjournalen</a>
+      <a class="back-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">EN DEL AV KONTORSLÅDAN</p>
+        <h1>Res smartare med <span>Körjournalen.</span></h1>
+        <p>Samla dina tjänsteresor och skapa ett tydligt underlag för milersättning.</p>
+      </div>
+      <span class="local-badge">● Sparas på din enhet</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <section class="card editor" aria-labelledby="form-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">＋</span>
+          <div><h2 id="form-title">Registrera en resa</h2><p>Fyll i uppgifterna för din tjänsteresa.</p></div>
+        </div>
+        <form id="trip-form">
+          <div class="fields">
+            <label>Datum <span class="required">*</span><input name="date" type="date" required></label>
+            <label>Fordon <span class="required">*</span>
+              <select name="vehicle">
+                <option value="private">Egen bil</option>
+                <option value="benefit">Förmånsbil – inte helt eldriven</option>
+                <option value="electric">Förmånsbil – helt eldriven</option>
+              </select>
+            </label>
+            <label class="wide">Startadress <span class="required">*</span><input name="start" maxlength="200" required placeholder="Var startade resan?"></label>
+            <label class="wide">Destination <span class="required">*</span><input name="destination" maxlength="200" required placeholder="Vart reste du?"></label>
+            <label class="wide">Ärende / syfte <span class="required">*</span><input name="purpose" maxlength="200" required placeholder="Till exempel kundmöte"></label>
+            <label>Sträcka i mil <span class="required">*</span><input name="distance" type="text" inputmode="decimal" required placeholder="Till exempel 2,5" aria-describedby="distance-help"></label>
+            <div class="roundtrip-field">
+              <label class="check"><input name="roundTrip" type="checkbox"> Tur och retur</label>
+              <p id="distance-help" class="field-note">Ange enkel sträcka om du väljer tur och retur.</p>
+            </div>
+            <label>Registreringsnummer <span class="optional">valfritt</span><input name="registration" maxlength="30" placeholder="ABC123"></label>
+            <label>Besökt kund / kontakt <span class="optional">valfritt</span><input name="contact" maxlength="200"></label>
+            <label>Mätarställning start, km <span class="optional">valfritt</span><input name="odometerStart" type="text" inputmode="decimal" placeholder="Till exempel 15 000"></label>
+            <label>Mätarställning slut, km <span class="optional">valfritt</span><input name="odometerEnd" type="text" inputmode="decimal"></label>
+          </div>
+          <div class="estimate" aria-live="polite">
+            <div><span>Beräknat schablonbelopp</span><strong id="estimate-amount">0,00 kr</strong></div>
+            <p id="estimate-detail">Ange datum och sträcka för att beräkna.</p>
+          </div>
+          <p class="field-note conditions">Beloppet är skattefritt endast om villkoren är uppfyllda. För förmånsbil gäller särskilda drivmedelsvillkor. <a href="https://www.skatteverket.se/foretag/arbetsgivare/lonochersattning/traktamenteochbilersattning.4.361dc8c15312eff6fd1703e.html" target="_blank" rel="noopener noreferrer">Se Skatteverkets regler ↗</a></p>
+          <button class="button primary save-button" type="submit">＋ Spara resa</button>
+        </form>
+      </section>
+
+      <section class="card journal" aria-labelledby="journal-title">
+        <div class="journal-heading">
+          <div class="section-heading">
+            <span class="section-icon" aria-hidden="true">≡</span>
+            <div><h2 id="journal-title">Dina resor</h2><p>Sparade lokalt i den här webbläsaren.</p></div>
+          </div>
+          <label class="year-filter">Visa år<select id="year-filter"><option value="all">Alla år</option></select></label>
+        </div>
+        <div class="summary">
+          <div><span>Resor</span><strong id="trip-count">0</strong></div>
+          <div><span>Totalt antal mil</span><strong id="total-distance">0 mil</strong></div>
+          <div><span>Schablonbelopp</span><strong id="total-amount">0,00 kr</strong></div>
+        </div>
+        <div class="journal-actions">
+          <button id="export-button" class="button secondary" type="button">Exportera CSV</button>
+          <button id="print-button" class="button secondary" type="button">Skriv ut / Spara som PDF</button>
+        </div>
+        <p class="field-note">Export och utskrift omfattar de resor som visas för valt år.</p>
+        <div id="trip-list" class="trip-list"></div>
+        <p id="empty-state" class="empty-state">Inga resor att visa ännu. Registrera din första resa för att komma igång.</p>
+      </section>
+    </div>
+    <aside class="notice">
+      <strong>Bra att veta</strong>
+      <p>Resorna finns bara i den här webbläsaren och kan försvinna om webbläsardata rensas. Exportera regelbundet. Verktyget registrerar tjänsteresor; en fullständig körjournal för förmånsbil kan även behöva privata resor och andra uppgifter. <a href="https://www.skatteverket.se/foretag/arbetsgivare/lonochersattning/formaner/bilforman/korjournal.4.3016b5d91791bf546791a00.html" target="_blank" rel="noopener noreferrer">Läs mer hos Skatteverket ↗</a></p>
+    </aside>
+  </main>
+  <section class="print-sheet" aria-labelledby="print-title">
+    <h1 id="print-title">Körjournal – tjänsteresor</h1>
+    <p id="print-period"></p>
+    <p id="print-summary"></p>
+    <table>
+      <thead><tr><th>Datum / fordon</th><th>Resa / ärende</th><th>Mil</th><th>Kr/mil</th><th>Belopp</th></tr></thead>
+      <tbody id="print-rows"></tbody>
+    </table>
+    <p class="print-note">Schablonbeloppen förutsätter att villkoren för skattefri ersättning är uppfyllda. Komplettera underlaget vid behov.</p>
+  </section>
+</body>
+</html>
