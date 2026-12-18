@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kontorslådan samlar kostnadsfria verktyg för småföretagare och enskilda firmor.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Kontorslådan – Smarta verktyg för företagare</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17352f;
+      --muted: #58716a;
+      --green: #176d5e;
+      --line: #dcebe3;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #f4f8f6; color: var(--ink); font: 16px/1.6 "Segoe UI", Arial, sans-serif; }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid #1b8c76; outline-offset: 4px; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .site-header { background: rgba(255, 255, 255, .88); border-bottom: 1px solid var(--line); }
+    .header-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 1.15rem; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; color: #fff; background: var(--green); border-radius: 11px; }
+    .brand-mark svg, .tool-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .back-link { color: var(--muted); font-size: .88rem; font-weight: 700; text-decoration: none; }
+    .back-link:hover { color: var(--green); }
+    .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(125deg, #f8fcf9, #eaf5ed); }
+    .hero::after { content: ""; position: absolute; right: -80px; bottom: -180px; width: 430px; height: 430px; border: 1px solid #cfe7d8; border-radius: 50%; box-shadow: 0 0 0 65px rgba(205, 231, 214, .25), 0 0 0 130px rgba(205, 231, 214, .15); pointer-events: none; }
+    .hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; gap: 60px; padding-block: 90px; }
+    .eyebrow { margin: 0 0 12px; color: var(--green); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2.8rem, 6vw, 4.8rem); line-height: 1.04; letter-spacing: -.065em; }
+    h1 span { color: var(--green); }
+    .lead { max-width: 620px; margin-top: 21px; color: #4a665d; font-size: clamp(1.05rem, 2vw, 1.25rem); }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 29px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 48px; padding: 11px 18px; border: 1px solid transparent; border-radius: 9px; text-decoration: none; font-size: .88rem; font-weight: 700; transition: transform .2s, background .2s; }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--green); color: #fff; }
+    .button-primary:hover { background: #10584c; }
+    .hero-note { color: var(--muted); font-size: .78rem; }
+    .illustration { position: relative; height: 260px; }
+    .illustration-card { position: absolute; inset: 20px 12px 10px 24px; padding: 26px; border: 1px solid #d5e9dd; border-radius: 20px; background: #fff; box-shadow: 0 18px 50px rgba(35, 91, 67, .1); transform: rotate(4deg); }
+    .illustration-card::before { content: ""; display: block; width: 42px; height: 42px; border-radius: 12px; background: #dff3e8; }
+    .illustration-line { height: 8px; margin-top: 17px; border-radius: 9px; background: #e7f1eb; }
+    .illustration-line.short { width: 55%; }
+    .illustration-line.accent { width: 74%; background: #a7d8c0; }
+    .illustration-badge { position: absolute; right: -8px; bottom: 1px; display: grid; place-items: center; width: 68px; height: 68px; border: 6px solid #eaf5ed; border-radius: 22px; background: var(--green); color: #fff; font-size: 1.6rem; font-weight: 700; }
+    main { padding-block: 64px 84px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .section-heading h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.04em; line-height: 1.2; }
+    .section-heading p:not(.eyebrow) { margin-top: 6px; color: var(--muted); }
+    .tool-count { color: #70877d; font-size: .78rem; white-space: nowrap; }
+    .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .tool-card { display: flex; flex-direction: column; min-height: 245px; padding: 25px; border: 1px solid var(--line); border-radius: 15px; background: #fff; }
+    a.tool-card { color: inherit; text-decoration: none; box-shadow: 0 8px 26px rgba(37, 76, 57, .04); transition: transform .2s, border-color .2s, box-shadow .2s; }
+    a.tool-card:hover { transform: translateY(-4px); border-color: #9dcbb2; box-shadow: 0 14px 30px rgba(37, 76, 57, .1); }
+    .tool-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tool-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; color: var(--green); background: #e5f5ec; }
+    .tag { padding: 5px 9px; border-radius: 20px; color: #22705d; background: #eaf7ef; font-size: .68rem; font-weight: 800; }
+    .tool-card h3 { margin-top: 22px; font-size: 1.2rem; letter-spacing: -.025em; }
+    .tool-card p { margin-top: 7px; color: var(--muted); font-size: .91rem; }
+    .tool-action { margin-top: auto; padding-top: 20px; color: var(--green); font-size: .85rem; font-weight: 800; }
+    .coming { border-style: dashed; background: rgba(255, 255, 255, .55); }
+    .coming .tool-icon { color: #758b80; background: #eaf1ed; font-size: 1.5rem; }
+    .coming .tag { color: #647d70; background: #edf3ef; }
+    .privacy { display: flex; align-items: flex-start; gap: 14px; margin-top: 30px; padding: 19px 21px; border: 1px solid var(--line); border-radius: 12px; background: #eaf4ed; }
+    .privacy-icon { color: var(--green); font-weight: 800; }
+    .privacy strong { display: block; font-size: .88rem; }
+    .privacy p { margin-top: 3px; color: var(--muted); font-size: .82rem; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-block: 23px; }
+    .footer-inner a { color: var(--green); font-weight: 700; text-decoration: none; }
+    @media (max-width: 760px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 25px; padding-block: 60px; }
+      .illustration { display: none; }
+      .tools { grid-template-columns: 1fr; }
+      .tool-card { min-height: 220px; }
+    }
+    @media (max-width: 480px) {
+      .wrap { width: calc(100% - 32px); }
+      .header-inner { min-height: 68px; }
+      .brand { font-size: 1rem; }
+      .back-link { font-size: .78rem; }
+      .hero-inner { padding-block: 48px; }
+      main { padding-block: 46px 60px; }
+      .tool-count { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0s !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 6h18v4H3zM9 14h6M8 3h8v3H8z"/></svg></span>
+        Kontorslådan
+      </a>
+      <a class="back-link" href="../index.html">← Till BimJs startsida</a>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="eyebrow">Lite enklare företagande</p>
+        <h1>Välkommen till <span>Kontorslådan.</span></h1>
+        <p class="lead">Smarta, kostnadsfria verktyg för småföretagare och enskilda firmor – direkt i webbläsaren.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#verktyg">Utforska verktygen <span aria-hidden="true">↓</span></a>
+          <span class="hero-note">Enkelt att komma igång</span>
+        </div>
+      </div>
+      <div class="illustration" aria-hidden="true">
+        <div class="illustration-card">
+          <div class="illustration-line accent"></div>
+          <div class="illustration-line"></div>
+          <div class="illustration-line"></div>
+          <div class="illustration-line short"></div>
+        </div>
+        <div class="illustration-badge">✓</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap" id="verktyg">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Allt på ett ställe</p>
+        <h2>Verktyg för din vardag</h2>
+        <p>Välj ett verktyg och kom igång direkt.</p>
+      </div>
+      <span class="tool-count">FLER VERKTYG PÅ VÄG</span>
+    </div>
+    <div class="tools">
+      <a class="tool-card" href="../FakturaPortalen/index.html">
+        <div class="tool-top">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg></span>
+          <span class="tag">TILLGÄNGLIGT</span>
+        </div>
+        <h3>FakturaPortalen</h3>
+        <p>Skapa professionella fakturor, se dem direkt och spara som PDF eller JSON.</p>
+        <span class="tool-action">Öppna FakturaPortalen <span aria-hidden="true">→</span></span>
+      </a>
+      <div class="tool-card coming">
+        <div class="tool-top">
+          <span class="tool-icon" aria-hidden="true">＋</span>
+          <span class="tag">KOMMER FRAMÖVER</span>
+        </div>
+        <h3>Fler verktyg på väg</h3>
+        <p>Kontorslådan växer med fler hjälpmedel för ditt företagande.</p>
+      </div>
+    </div>
+    <div class="privacy">
+      <span class="privacy-icon" aria-hidden="true">●</span>
+      <div><strong>På din egen enhet</strong><p>Fakturor du väljer att spara finns lokalt i din webbläsare.</p></div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap footer-inner"><span>© BimJ · Kontorslådan</span><a href="../index.html">Tillbaka till startsidan →</a></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Skapa och skriv ut svenska fakturor direkt i webbläsaren.">
+  <title>FakturaPortalen</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">F</span><span>Faktura<span>Portalen</span></span></a>
+    <div class="top-actions">
+      <a class="button secondary portal-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+      <button id="theme-button" class="button secondary" type="button" aria-pressed="false">☾ Mörkt läge</button>
+      <button id="new-button" class="button secondary" type="button">＋ Ny faktura</button>
+      <button id="save-button" class="button secondary" type="button">Spara faktura</button>
+      <button id="export-button" class="button secondary" type="button">Exportera JSON</button>
+      <button id="print-button" class="button primary" type="button">Skriv ut / Spara som PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="intro">
+      <div><p class="eyebrow">FAKTURERING, UTAN KRÅNGEL</p><h1>Skapa en faktura</h1><p>Fyll i uppgifterna och se fakturan ta form direkt.</p></div>
+      <span class="local-badge">◉ Spara fakturan lokalt när du är klar</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <div class="editor-column">
+        <form id="invoice-form" novalidate>
+          <section class="card">
+            <div class="section-title"><span class="step">01</span><div><h2>Säljare &amp; varumärke</h2><p>Dina uppgifter sparas automatiskt i webbläsaren.</p></div></div>
+            <div class="fields">
+              <label class="wide">Företagsnamn<input name="sellerName" autocomplete="organization" placeholder="Ditt företagsnamn"></label>
+              <label class="wide">Adress<input name="sellerAddress" autocomplete="street-address" placeholder="Gatuadress"></label>
+              <label>Postnummer<input name="sellerPostal" autocomplete="postal-code" placeholder="123 45"></label>
+              <label>Ort<input name="sellerCity" autocomplete="address-level2" placeholder="Stockholm"></label>
+              <label>Organisationsnummer<input name="sellerOrg" placeholder="XXXXXX-XXXX"></label>
+              <label>Momsreg.nr (VAT)<input name="sellerVat" placeholder="SEXXXXXXXXXXXX"></label>
+              <label>Bankgiro / Plusgiro<input name="sellerGiro" placeholder="123-4567"></label>
+              <label><span>IBAN <span class="optional">valfritt</span></span><input name="sellerIban"></label>
+              <label><span>BIC <span class="optional">valfritt</span></span><input name="sellerBic"></label>
+              <label>E-post<input name="sellerEmail" type="email" autocomplete="email" placeholder="hej@foretag.se"></label>
+              <label>Telefon<input name="sellerPhone" type="tel" autocomplete="tel"></label>
+              <label>Webbplats<input name="sellerWeb" placeholder="www.foretag.se"></label>
+              <label class="check wide"><input name="fTax" type="checkbox"> Godkänd för F-skatt</label>
+              <div class="wide brand-settings">
+                <label><span>Logotyp <span class="optional">bildfil, max 2 MB</span></span><input id="logo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+                <button id="remove-logo" class="text-button" type="button">Ta bort logotyp</button>
+                <label class="color-field">Accentfärg<input name="accent" type="color" value="#176d65"></label>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span class="step">02</span><div><h2>Fakturauppgifter</h2><p>Nummer, datum och betalningsvillkor.</p></div></div>
+            <div class="fields">
+              <label><span>Fakturanummer <span class="required">*</span></span><span class="input-action"><input name="number" value="1001" required><button id="next-number" class="inline-button" type="button">Nästa nummer</button></span></label>
+              <label>OCR / betalningsreferens<span class="input-action"><input name="reference"><button id="reference-button" class="inline-button" type="button">Generera</button></span></label>
+              <p class="field-note wide">Genererad referens är fakturanumret. Kontrollera med banken om ett giltigt OCR-nummer krävs.</p>
+              <label><span>Fakturadatum <span class="required">*</span></span><input name="date" type="date" required></label>
+              <label>Betalningsvillkor<select name="terms"><option value="10">10 dagar netto</option><option value="14">14 dagar netto</option><option value="20">20 dagar netto</option><option value="30" selected>30 dagar netto</option><option value="custom">Eget antal dagar</option></select></label>
+              <label id="custom-days-field" hidden><span>Eget antal dagar <span class="required">*</span></span><input name="customDays" type="number" min="0" max="3650" step="1" value="30"></label>
+              <label>Förfallodatum<input name="dueDate" type="date" readonly></label>
+              <label>Vår referens<input name="ourReference"></label>
+              <label>Er referens<input name="yourReference"></label>
+              <label class="wide">Utförd period / leveransdatum<input name="servicePeriod" placeholder="Till exempel 2026-03-01 – 2026-03-31"></label>
+              <label class="wide">Dröjsmålsränta<input name="interest" value="Enligt räntelagen"></label>
+              <label class="wide">Meddelande till kund<textarea name="message" rows="3" placeholder="Tack för ert förtroende!"></textarea></label>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span class="step">03</span><div><h2>Mottagare</h2><p>Vem ska fakturan skickas till?</p></div></div>
+            <div class="fields">
+              <label class="wide"><span>Kundnamn / företag <span class="required">*</span></span><input name="customerName" required></label>
+              <label class="wide">Adress<input name="customerAddress"></label>
+              <label>Postnummer<input name="customerPostal"></label>
+              <label>Ort<input name="customerCity"></label>
+              <label class="wide">Org.nr / kundnummer<input name="customerId"></label>
+              <label id="customer-vat-field" class="wide" hidden><span>Kundens momsregistreringsnummer (VAT-nr) <span class="required">*</span></span><input name="customerVat"></label>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span class="step">04</span><div><h2>Skattereduktion &amp; moms</h2><p>Välj det som gäller för tjänsten och kunden.</p></div></div>
+            <div class="fields">
+              <label class="wide">Skattereduktion<select name="reduction"><option value="none">Ingen</option><option value="rot">ROT</option><option value="rut">RUT</option></select></label>
+              <label id="personal-number-field" class="wide" hidden><span>Kundens personnummer <span class="required">*</span></span><input name="personalNumber" placeholder="ÅÅÅÅMMDD-XXXX"></label>
+              <label id="property-type-field" class="wide" hidden>Typ av bostad<select name="propertyType"><option value="property">Fastighet / småhus</option><option value="apartment">Bostadsrätt</option></select></label>
+              <label id="property-field" class="wide" hidden><span>Fastighetsbeteckning <span class="required">*</span></span><input name="propertyDesignation"></label>
+              <label id="apartment-field" hidden><span>Bostadsrättsnummer <span class="required">*</span></span><input name="apartmentNumber"></label>
+              <label id="association-field" hidden><span>Föreningens organisationsnummer <span class="required">*</span></span><input name="associationOrg"></label>
+              <label class="check wide"><input name="reverseVat" type="checkbox"> Omvänd betalningsskyldighet (byggtjänster)</label>
+              <p class="field-note wide">ROT/RUT för privatpersoner kan inte kombineras med omvänd betalningsskyldighet. Avdraget är preliminärt och tar inte hänsyn till kundens avdragsutrymme eller övriga villkor.</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span class="step">05</span><div><h2>Fakturarader</h2><p>Priser anges exklusive moms.</p></div></div>
+            <div id="line-editor" class="line-editor"></div>
+            <button id="add-line" class="button add-button" type="button">＋ Lägg till rad</button>
+            <p class="field-note">Ange antal och pris med punkt eller komma. Moms avrundas per momssats och totalsumman till hela kronor.</p>
+          </section>
+        </form>
+
+        <section class="card history-card">
+          <div class="section-title"><span class="step">↺</span><div><h2>Sparade fakturor</h2><p>Finns bara på den här enheten och i den här webbläsaren.</p></div></div>
+          <div id="history"></div>
+        </section>
+      </div>
+
+      <section class="preview-column" aria-labelledby="preview-title">
+        <div class="preview-heading"><div><p class="eyebrow">LIVE-FÖRHANDSGRANSKNING</p><h2 id="preview-title">Din faktura</h2></div><span>A4 · PDF</span></div>
+        <article class="invoice-paper" id="invoice-paper" aria-label="Förhandsgranskning av fakturan">
+          <div class="paper-top">
+            <div class="seller-heading"><img id="preview-logo" alt="Företagets logotyp" hidden><strong id="preview-seller-name">Ditt företag</strong><div id="preview-seller-address"></div></div>
+            <div class="invoice-title"><span>FAKTURA</span><strong id="preview-number">1001</strong></div>
+          </div>
+          <div class="paper-rule"></div>
+          <div class="paper-meta">
+            <div><span class="paper-label">FAKTURERAS TILL</span><strong id="preview-customer">Kundnamn</strong><div id="preview-customer-address"></div><div id="preview-customer-id"></div><div id="preview-service-details"></div></div>
+            <dl id="preview-meta" class="meta-list"></dl>
+          </div>
+          <div class="table-wrap">
+            <table class="invoice-table">
+              <thead><tr><th>Beskrivning</th><th>Antal</th><th>Enhet</th><th>Á-pris</th><th>Moms</th><th>Belopp</th></tr></thead>
+              <tbody id="preview-lines"></tbody>
+            </table>
+          </div>
+          <p id="preview-reverse-notice" class="invoice-notice" hidden>Omvänd betalningsskyldighet</p>
+          <div class="totals-wrap"><dl id="preview-totals" class="totals"></dl></div>
+          <p id="preview-reduction-notice" class="invoice-notice" hidden></p>
+          <div id="preview-message" class="paper-message" hidden></div>
+          <footer class="paper-footer" id="preview-footer"></footer>
+        </article>
+        <p class="preview-note">Längre fakturor kan fortsätta på fler utskriftssidor. Kontrollera att fakturan uppfyller gällande regler.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
