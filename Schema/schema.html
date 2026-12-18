@@ -87,27 +87,118 @@
             <form id="task-form">
               <label for="task-name">Passnamn</label>
               <input id="task-name" type="text" placeholder="Till exempel Kundmöte" maxlength="80" required>
-              <div class="form-row">
+              <div class="form-row icon-form-row">
                 <div>
-                  <label for="task-icon">Ikon</label>
+                  <label id="task-icon-label" for="task-icon">Ikon</label>
+                  <button id="task-icon-toggle" class="icon-toggle" type="button" aria-label="Välj ikon" aria-expanded="false" aria-controls="task-icon-grid" hidden><span id="task-icon-preview"></span><span aria-hidden="true">▾</span></button>
                   <select id="task-icon">
-                    <option value="💼">💼 Arbete</option>
-                    <option value="💬">💬 Chatt</option>
-                    <option value="☎️">☎️ Telefon</option>
-                    <option value="🤝">🤝 Möte</option>
-                    <option value="☕">☕ Paus</option>
-                    <option value="📦">📦 Lager</option>
-                    <option value="🚗">🚗 Resa</option>
-                    <option value="🧰">🧰 Praktiskt</option>
-                    <option value="💻">💻 Administration</option>
-                    <option value="📚">📚 Utbildning</option>
-                    <option value="⭐">⭐ Övrigt</option>
+                    <option value="💼">💼</option>
+                    <option value="💬">💬</option>
+                    <option value="☎️">☎️</option>
+                    <option value="🤝">🤝</option>
+                    <option value="☕">☕</option>
+                    <option value="📦">📦</option>
+                    <option value="🚗">🚗</option>
+                    <option value="🧰">🧰</option>
+                    <option value="💻">💻</option>
+                    <option value="📚">📚</option>
+                    <option value="⭐">⭐</option>
+                    <option value="📞">📞</option>
+                    <option value="📱">📱</option>
+                    <option value="📧">📧</option>
+                    <option value="✉️">✉️</option>
+                    <option value="📨">📨</option>
+                    <option value="📣">📣</option>
+                    <option value="🎧">🎧</option>
+                    <option value="🎙️">🎙️</option>
+                    <option value="📷">📷</option>
+                    <option value="🎥">🎥</option>
+                    <option value="🖥️">🖥️</option>
+                    <option value="⌨️">⌨️</option>
+                    <option value="🖨️">🖨️</option>
+                    <option value="🖱️">🖱️</option>
+                    <option value="📡">📡</option>
+                    <option value="🔋">🔋</option>
+                    <option value="🔌">🔌</option>
+                    <option value="💡">💡</option>
+                    <option value="🔧">🔧</option>
+                    <option value="🔨">🔨</option>
+                    <option value="🪛">🪛</option>
+                    <option value="🔩">🔩</option>
+                    <option value="⚙️">⚙️</option>
+                    <option value="🛠️">🛠️</option>
+                    <option value="🪜">🪜</option>
+                    <option value="🦺">🦺</option>
+                    <option value="🧹">🧹</option>
+                    <option value="🧽">🧽</option>
+                    <option value="🗑️">🗑️</option>
+                    <option value="🧺">🧺</option>
+                    <option value="🛒">🛒</option>
+                    <option value="🛍️">🛍️</option>
+                    <option value="🏷️">🏷️</option>
+                    <option value="💳">💳</option>
+                    <option value="💰">💰</option>
+                    <option value="🧾">🧾</option>
+                    <option value="📋">📋</option>
+                    <option value="📝">📝</option>
+                    <option value="📄">📄</option>
+                    <option value="📁">📁</option>
+                    <option value="📂">📂</option>
+                    <option value="📌">📌</option>
+                    <option value="📎">📎</option>
+                    <option value="✏️">✏️</option>
+                    <option value="📐">📐</option>
+                    <option value="📊">📊</option>
+                    <option value="📈">📈</option>
+                    <option value="📅">📅</option>
+                    <option value="⏰">⏰</option>
+                    <option value="⏱️">⏱️</option>
+                    <option value="🔍">🔍</option>
+                    <option value="🔑">🔑</option>
+                    <option value="🔒">🔒</option>
+                    <option value="✅">✅</option>
+                    <option value="⚠️">⚠️</option>
+                    <option value="❗">❗</option>
+                    <option value="❓">❓</option>
+                    <option value="🚩">🚩</option>
+                    <option value="🎯">🎯</option>
+                    <option value="🏆">🏆</option>
+                    <option value="👤">👤</option>
+                    <option value="👥">👥</option>
+                    <option value="👋">👋</option>
+                    <option value="👍">👍</option>
+                    <option value="❤️">❤️</option>
+                    <option value="🏠">🏠</option>
+                    <option value="🏢">🏢</option>
+                    <option value="🏭">🏭</option>
+                    <option value="🏥">🏥</option>
+                    <option value="🏫">🏫</option>
+                    <option value="🚪">🚪</option>
+                    <option value="🚚">🚚</option>
+                    <option value="🚲">🚲</option>
+                    <option value="🚌">🚌</option>
+                    <option value="🚆">🚆</option>
+                    <option value="✈️">✈️</option>
+                    <option value="🗺️">🗺️</option>
+                    <option value="📍">📍</option>
+                    <option value="🍽️">🍽️</option>
+                    <option value="🥪">🥪</option>
+                    <option value="🍎">🍎</option>
+                    <option value="🥤">🥤</option>
+                    <option value="💧">💧</option>
+                    <option value="🌱">🌱</option>
+                    <option value="🌳">🌳</option>
+                    <option value="☀️">☀️</option>
+                    <option value="🌙">🌙</option>
+                    <option value="🔥">🔥</option>
+                    <option value="🎉">🎉</option>
                   </select>
                 </div>
                 <div class="color-field">
                   <label for="task-color">Färg</label>
                   <input id="task-color" type="color" value="#16877e">
                 </div>
+                <div id="task-icon-grid" class="icon-grid" role="radiogroup" aria-labelledby="task-icon-label" hidden></div>
               </div>
               <button class="button button-outline" type="submit">＋ Lägg till pass</button>
             </form>

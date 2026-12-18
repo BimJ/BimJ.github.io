@@ -17,6 +17,11 @@ const schedulePanel = document.getElementById('schedule-panel');
 const statsPanel = document.getElementById('stats-panel');
 const scheduleTab = document.getElementById('schedule-tab');
 const statsTab = document.getElementById('stats-tab');
+const taskIcon = document.getElementById('task-icon');
+const taskIconToggle = document.getElementById('task-icon-toggle');
+const taskIconGrid = document.getElementById('task-icon-grid');
+const taskIconPreview = document.getElementById('task-icon-preview');
+let iconArrowKeyDown = false;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -24,6 +29,70 @@ function element(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+function updateIconPreview() {
+  taskIconPreview.textContent = taskIcon.value;
+  taskIconToggle.setAttribute('aria-label', `Välj ikon, vald ${taskIcon.value}`);
+}
+
+function closeIconGrid() {
+  taskIconGrid.hidden = true;
+  taskIconToggle.setAttribute('aria-expanded', 'false');
+  iconArrowKeyDown = false;
+}
+
+Array.from(taskIcon.options).forEach(option => {
+  const label = element('label', 'icon-choice');
+  const radio = element('input');
+  radio.type = 'radio';
+  radio.name = 'task-icon-choice';
+  radio.value = option.value;
+  radio.defaultChecked = option.defaultSelected || option === taskIcon.options[0];
+  radio.addEventListener('change', () => {
+    taskIcon.value = radio.value;
+    updateIconPreview();
+  });
+  radio.addEventListener('click', () => {
+    if (iconArrowKeyDown) return;
+    closeIconGrid();
+    taskIconToggle.focus();
+  });
+  label.append(radio, document.createTextNode(option.textContent));
+  taskIconGrid.append(label);
+});
+document.getElementById('task-icon-label').htmlFor = 'task-icon-toggle';
+taskIcon.hidden = true;
+taskIconToggle.hidden = false;
+updateIconPreview();
+
+taskIconGrid.addEventListener('keydown', event => {
+  iconArrowKeyDown = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key);
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    closeIconGrid();
+    taskIconToggle.focus();
+  }
+});
+taskIconGrid.addEventListener('keyup', () => { iconArrowKeyDown = false; });
+taskIconGrid.addEventListener('pointerdown', () => { iconArrowKeyDown = false; });
+taskIconToggle.addEventListener('click', () => {
+  if (!taskIconGrid.hidden) {
+    closeIconGrid();
+    return;
+  }
+  taskIconGrid.hidden = false;
+  taskIconToggle.setAttribute('aria-expanded', 'true');
+  taskIconGrid.querySelector('input:checked').focus();
+});
+document.addEventListener('click', event => {
+  if (!taskIconGrid.hidden && !taskIconGrid.contains(event.target) && !taskIconToggle.contains(event.target)) closeIconGrid();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !taskIconGrid.hidden) {
+    closeIconGrid();
+    taskIconToggle.focus();
+  }
+});
 
 function formatTime(hour) {
   return `${String(hour).padStart(2, '0')}:00`;
@@ -348,8 +417,10 @@ taskForm.addEventListener('submit', event => {
     nameInput.reportValidity();
     return;
   }
-  tasks.push({ id: String(nextId++), name, icon: document.getElementById('task-icon').value, color: document.getElementById('task-color').value });
+  tasks.push({ id: String(nextId++), name, icon: taskIcon.value, color: document.getElementById('task-color').value });
   taskForm.reset();
+  closeIconGrid();
+  updateIconPreview();
   render();
   nameInput.focus();
 });
