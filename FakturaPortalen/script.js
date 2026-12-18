@@ -1,18 +1,21 @@
 'use strict';
 
+const isQuote = document.documentElement.dataset.document === 'quote';
 const keys = {
   seller: 'fakturaportalen.seller.v1',
-  history: 'fakturaportalen.history.v1',
+  history: isQuote ? 'offertportalen.history.v1' : 'fakturaportalen.history.v1',
   theme: 'fakturaportalen.theme.v1'
 };
 const blockedStorage = new Set();
 const sellerFields = ['sellerName', 'sellerAddress', 'sellerPostal', 'sellerCity', 'sellerOrg', 'sellerVat', 'sellerGiro', 'sellerIban', 'sellerBic', 'sellerEmail', 'sellerPhone', 'sellerWeb', 'fTax', 'accent'];
 const legacyInvoiceFields = ['number', 'reference', 'date', 'terms', 'customDays', 'ourReference', 'yourReference', 'interest', 'message', 'customerName', 'customerAddress', 'customerPostal', 'customerCity', 'customerId'];
-const serviceDefaults = { servicePeriod: '', customerVat: '', reduction: 'none', personalNumber: '', propertyType: 'property', propertyDesignation: '', apartmentNumber: '', associationOrg: '', reverseVat: false };
-const invoiceFields = [...legacyInvoiceFields, ...Object.keys(serviceDefaults)];
+const serviceDefaults = { servicePeriod: '', customerVat: '', reduction: 'none', personalNumber: '', propertyType: 'property', propertyDesignation: '', apartmentNumber: '', associationOrg: '', reverseVat: false, quoteNumber: '' };
+const quoteDefaults = { validUntil: '', acceptedDate: '', quoteTerms: '', approved: false };
+const baseInvoiceFields = [...legacyInvoiceFields, ...Object.keys(serviceDefaults)];
+const invoiceFields = isQuote ? [...baseInvoiceFields, ...Object.keys(quoteDefaults)] : baseInvoiceFields;
 const lineDefaults = { description: '', details: '', kind: 'other', quantity: '1', unit: 'st', price: '0', vat: '25' };
 const reductionRates = { none: 0, rot: 30, rut: 50 };
-const checkboxFields = new Set(['fTax', 'reverseVat']);
+const checkboxFields = new Set(['fTax', 'reverseVat', 'approved']);
 const form = document.getElementById('invoice-form');
 const lineEditor = document.getElementById('line-editor');
 const status = document.getElementById('status');
@@ -81,10 +84,11 @@ function validSeller(value) {
   return validFields(value, sellerFields) && /^#[0-9a-f]{6}$/i.test(value.accent) &&
     typeof value.logo === 'string' && (!value.logo || /^data:image\/(png|jpeg|webp|gif);base64,/i.test(value.logo));
 }
-function validInvoice(value) {
+function validInvoice(value, quote = isQuote) {
   if (!validFields(value, legacyInvoiceFields)) return false;
   const invoice = { ...serviceDefaults, ...value };
-  return validFields(invoice, invoiceFields) && ['10', '14', '20', '30', 'custom'].includes(invoice.terms) &&
+  const requiredFields = quote ? [...baseInvoiceFields, ...Object.keys(quoteDefaults)] : baseInvoiceFields;
+  return validFields(invoice, requiredFields) && ['10', '14', '20', '30', 'custom'].includes(invoice.terms) &&
     ['none', 'rot', 'rut'].includes(invoice.reduction) && ['property', 'apartment'].includes(invoice.propertyType) &&
     !(invoice.reverseVat && invoice.reduction !== 'none') &&
     Array.isArray(value.lines) && value.lines.every(line => isRecord(line) &&
@@ -167,6 +171,12 @@ function calculate(lines, reduction = 'none', reverseVat = false) {
   return { results, subtotal, vat, laborGross, reductionAmount, rounding: total - beforeRounding, total };
 }
 function money(ore) { return `${moneyFormatter.format(Number(ore) / 100)} kr`; }
+function invalidateApproval() {
+  if (!isQuote || !field('approved').checked) return;
+  field('approved').checked = false;
+  field('acceptedDate').value = '';
+  showStatus('Offerten har ändrats. Markera den som godkänd på nytt när kunden har accepterat ändringarna.');
+}
 function lineLabel(text, control) {
   const label = element('label', '', text);
   label.append(control);
@@ -179,7 +189,7 @@ function addLine(values = {}) {
   const title = element('strong', 'line-title');
   const remove = element('button', 'remove-line', 'Ta bort');
   remove.type = 'button';
-  remove.addEventListener('click', () => { card.remove(); updateLineTitles(); render(); });
+  remove.addEventListener('click', () => { invalidateApproval(); card.remove(); updateLineTitles(); render(); });
   top.append(title, remove);
   const fields = element('div', 'line-fields');
   const makeInput = (name, value, mode) => {
@@ -259,6 +269,7 @@ function render() {
   const due = dueDate(invoice.date, invoice.terms, invoice.customDays);
   field('dueDate').value = due;
   document.getElementById('custom-days-field').hidden = invoice.terms !== 'custom';
+  if (isQuote) document.getElementById('accepted-date-field').hidden = !invoice.approved;
   const hasReduction = invoice.reduction !== 'none';
   const isRot = invoice.reduction === 'rot';
   document.getElementById('personal-number-field').hidden = !hasReduction;
@@ -289,14 +300,20 @@ function render() {
   ]);
   const meta = document.getElementById('preview-meta');
   meta.replaceChildren();
-  appendDetail(meta, 'Fakturadatum', invoice.date || '—');
-  appendDetail(meta, 'Förfallodatum', due || '—');
+  appendDetail(meta, isQuote ? 'Offertdatum' : 'Fakturadatum', invoice.date || '—');
+  if (isQuote) {
+    appendDetail(meta, 'Acceptera senast', invoice.validUntil || '—');
+    if (invoice.approved) appendDetail(meta, 'Godkänd', invoice.acceptedDate || '—');
+  } else {
+    appendDetail(meta, 'Förfallodatum', due || '—');
+    appendDetail(meta, 'Offertreferens', invoice.quoteNumber);
+  }
   appendDetail(meta, 'Betalningsvillkor', `${invoice.terms === 'custom' ? invoice.customDays : invoice.terms} dagar netto`);
-  appendDetail(meta, 'OCR / betalningsreferens', invoice.reference);
+  if (!isQuote) appendDetail(meta, 'OCR / betalningsreferens', invoice.reference);
   appendDetail(meta, 'Vår referens', invoice.ourReference);
   appendDetail(meta, 'Er referens', invoice.yourReference);
-  appendDetail(meta, 'Utförd period / leveransdatum', invoice.servicePeriod);
-  appendDetail(meta, 'Dröjsmålsränta', invoice.interest);
+  appendDetail(meta, isQuote ? 'Planerad period / leverans' : 'Utförd period / leveransdatum', invoice.servicePeriod);
+  if (!isQuote) appendDetail(meta, 'Dröjsmålsränta', invoice.interest);
   const body = document.getElementById('preview-lines');
   body.replaceChildren();
   invoice.lines.forEach((line, index) => {
@@ -329,10 +346,15 @@ function render() {
     }
     if (calculated.rounding !== 0n) appendDetail(totals, 'Öresavrundning', money(calculated.rounding));
   }
-  appendDetail(totals, 'Att betala', calculated ? money(calculated.total) : '—', 'total-final');
+  appendDetail(totals, isQuote ? (invoice.reverseVat ? 'Totalt' : 'Totalt inkl. moms') : 'Att betala', calculated ? money(calculated.total) : '—', 'total-final');
   const reductionNotice = document.getElementById('preview-reduction-notice');
   reductionNotice.hidden = !hasReduction;
-  reductionNotice.textContent = hasReduction ? `${invoice.reduction.toUpperCase()}-avdraget är preliminärt. Ansökan om utbetalning görs hos Skatteverket.` : '';
+  reductionNotice.textContent = hasReduction ? `${invoice.reduction.toUpperCase()}-avdraget är preliminärt. ${isQuote ? 'Ansökan om utbetalning görs vid fakturering hos Skatteverket.' : 'Ansökan om utbetalning görs hos Skatteverket.'}` : '';
+  if (isQuote) {
+    const terms = document.getElementById('preview-terms');
+    terms.textContent = invoice.quoteTerms.trim() ? `Offertvillkor\n${invoice.quoteTerms}` : '';
+    terms.hidden = !invoice.quoteTerms.trim();
+  }
   const message = document.getElementById('preview-message');
   message.textContent = invoice.message;
   message.hidden = !invoice.message.trim();
@@ -351,42 +373,46 @@ function render() {
   });
 }
 
-function validate() {
-  const invoice = invoiceData();
+function validationError(invoice, quote) {
   if (!invoice.number.trim() || !invoice.customerName.trim()) {
-    showStatus('Fyll i fakturanummer och kundnamn innan du fortsätter.', true);
-    return false;
+    return `Fyll i ${quote ? 'offertnummer' : 'fakturanummer'} och kundnamn innan du fortsätter.`;
   }
   if (!dueDate(invoice.date, invoice.terms, invoice.customDays)) {
-    showStatus('Ange ett giltigt fakturadatum och betalningsvillkor på 0–3650 hela dagar.', true);
-    return false;
+    return `Ange ett giltigt ${quote ? 'offertdatum' : 'fakturadatum'} och betalningsvillkor på 0–3650 hela dagar.`;
+  }
+  if (quote && (!dueDate(invoice.validUntil, '0', '') || invoice.validUntil < invoice.date)) {
+    return 'Ange en giltig sista svarsdag som inte är före offertdatumet.';
+  }
+  if (quote && invoice.approved && (!dueDate(invoice.acceptedDate, '0', '') || invoice.acceptedDate < invoice.date)) {
+    return 'Ange ett giltigt datum för godkännande som inte är före offertdatumet.';
   }
   if (invoice.reverseVat && !invoice.customerVat.trim()) {
-    showStatus('Ange kundens momsregistreringsnummer vid omvänd betalningsskyldighet.', true);
-    return false;
+    return 'Ange kundens momsregistreringsnummer vid omvänd betalningsskyldighet.';
   }
   if (invoice.reduction !== 'none' && !invoice.personalNumber.trim()) {
-    showStatus('Ange kundens personnummer för ROT eller RUT.', true);
-    return false;
+    return 'Ange kundens personnummer för ROT eller RUT.';
   }
   if (invoice.reduction === 'rot' && (invoice.propertyType === 'property'
     ? !invoice.propertyDesignation.trim()
     : !invoice.apartmentNumber.trim() || !invoice.associationOrg.trim())) {
-    showStatus('Ange fastighetsbeteckning eller bostadsrättsnummer och föreningens organisationsnummer för ROT.', true);
-    return false;
+    return 'Ange fastighetsbeteckning eller bostadsrättsnummer och föreningens organisationsnummer för ROT.';
   }
   if (!calculate(invoice.lines, invoice.reduction, invoice.reverseVat)) {
-    showStatus('Kontrollera fakturaraderna: lägg till minst en rad och ange titel, giltigt antal och pris.', true);
-    return false;
+    return `Kontrollera ${quote ? 'offertraderna' : 'fakturaraderna'}: lägg till minst en rad och ange titel, giltigt antal och pris.`;
   }
-  return true;
+  return '';
+}
+function validate() {
+  const error = validationError(invoiceData(), isQuote);
+  if (error) showStatus(error, true);
+  return !error;
 }
 function saveSeller() { writeStorage(keys.seller, sellerData()); }
 function renderHistory() {
   const container = document.getElementById('history');
   container.replaceChildren();
   if (!history.length) {
-    container.append(element('p', 'history-empty', 'Inga sparade fakturor ännu.'));
+    container.append(element('p', 'history-empty', isQuote ? 'Inga sparade offerter ännu.' : 'Inga sparade fakturor ännu.'));
     return;
   }
   history.forEach(item => {
@@ -397,9 +423,9 @@ function renderHistory() {
     const actions = element('div', 'history-actions');
     const open = element('button', 'text-button', 'Öppna');
     open.type = 'button';
-    open.setAttribute('aria-label', `Öppna faktura ${item.invoice.number}`);
+    open.setAttribute('aria-label', `Öppna ${isQuote ? 'offert' : 'faktura'} ${item.invoice.number}`);
     open.addEventListener('click', () => {
-      if (!confirm('Öppna fakturan? Nuvarande faktura och säljaruppgifter ersätts.')) return;
+      if (!confirm(isQuote ? 'Öppna offerten? Nuvarande offert och säljaruppgifter ersätts.' : 'Öppna fakturan? Nuvarande faktura och säljaruppgifter ersätts.')) return;
       logoRequest++;
       setFields(item.seller, sellerFields);
       logo = item.seller.logo;
@@ -408,15 +434,15 @@ function renderHistory() {
       item.invoice.lines.forEach(addLine);
       document.getElementById('logo-input').value = '';
       render();
-      if (writeStorage(keys.seller, sellerData())) showStatus('Fakturan har öppnats.');
+      if (writeStorage(keys.seller, sellerData())) showStatus(isQuote ? 'Offerten har öppnats.' : 'Fakturan har öppnats.');
     });
     const remove = element('button', 'remove-line', 'Radera');
     remove.type = 'button';
-    remove.setAttribute('aria-label', `Radera faktura ${item.invoice.number}`);
+    remove.setAttribute('aria-label', `Radera ${isQuote ? 'offert' : 'faktura'} ${item.invoice.number}`);
     remove.addEventListener('click', () => {
-      if (!confirm(`Radera sparad faktura ${item.invoice.number}?`)) return;
+      if (!confirm(`Radera sparad ${isQuote ? 'offert' : 'faktura'} ${item.invoice.number}?`)) return;
       const updated = history.filter(entry => entry.id !== item.id);
-      if (writeStorage(keys.history, updated)) { history = updated; renderHistory(); showStatus('Fakturan har raderats.'); }
+      if (writeStorage(keys.history, updated)) { history = updated; renderHistory(); showStatus(isQuote ? 'Offerten har raderats.' : 'Fakturan har raderats.'); }
     });
     actions.append(open, remove);
     row.append(info, actions);
@@ -441,6 +467,7 @@ renderHistory();
 render();
 
 form.addEventListener('input', event => {
+  if (isQuote && !['approved', 'acceptedDate'].includes(event.target.name)) invalidateApproval();
   if (sellerFields.includes(event.target.name)) saveSeller();
   if (event.target.name === 'reverseVat' && field('reverseVat').checked && field('reduction').value !== 'none') {
     field('reverseVat').checked = false;
@@ -453,14 +480,15 @@ form.addEventListener('input', event => {
 });
 form.addEventListener('change', render);
 form.addEventListener('submit', event => event.preventDefault());
-document.getElementById('add-line').addEventListener('click', () => { addLine(); render(); });
+document.getElementById('add-line').addEventListener('click', () => { invalidateApproval(); addLine(); render(); });
 document.getElementById('next-number').addEventListener('click', () => {
   const next = nextNumber(field('number').value);
-  if (next === null) { showStatus('Fakturanumret måste sluta med en siffra för att kunna räknas upp.', true); return; }
+  if (next === null) { showStatus(`${isQuote ? 'Offertnumret' : 'Fakturanumret'} måste sluta med en siffra för att kunna räknas upp.`, true); return; }
+  invalidateApproval();
   field('number').value = next;
   render();
 });
-document.getElementById('reference-button').addEventListener('click', () => {
+if (!isQuote) document.getElementById('reference-button').addEventListener('click', () => {
   if (!field('number').value.trim()) { showStatus('Ange ett fakturanummer först.', true); return; }
   field('reference').value = field('number').value.trim();
   render();
@@ -481,6 +509,7 @@ document.getElementById('logo-input').addEventListener('change', event => {
     const image = new Image();
     image.onload = () => {
       if (request !== logoRequest) return;
+      invalidateApproval();
       logo = reader.result;
       render();
       if (writeStorage(keys.seller, sellerData())) showStatus('Logotypen har sparats lokalt.');
@@ -496,6 +525,7 @@ document.getElementById('logo-input').addEventListener('change', event => {
   reader.readAsDataURL(file);
 });
 document.getElementById('remove-logo').addEventListener('click', () => {
+  invalidateApproval();
   logoRequest++;
   logo = '';
   document.getElementById('logo-input').value = '';
@@ -511,12 +541,12 @@ document.getElementById('save-button').addEventListener('click', () => {
   if (!validate()) return;
   const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, savedAt: new Date().toISOString(), seller: sellerData(), invoice: invoiceData() };
   const updated = [entry, ...history];
-  if (writeStorage(keys.history, updated)) { history = updated; renderHistory(); showStatus('Fakturan har sparats lokalt.'); }
+  if (writeStorage(keys.history, updated)) { history = updated; renderHistory(); showStatus(isQuote ? 'Offerten har sparats lokalt.' : 'Fakturan har sparats lokalt.'); }
 });
 document.getElementById('new-button').addEventListener('click', () => {
   const next = nextNumber(field('number').value);
-  if (next === null) { showStatus('Fakturanumret måste sluta med en siffra för att kunna räknas upp.', true); return; }
-  if (!confirm('Skapa en ny faktura? Nuvarande fakturauppgifter rensas.')) return;
+  if (next === null) { showStatus(`${isQuote ? 'Offertnumret' : 'Fakturanumret'} måste sluta med en siffra för att kunna räknas upp.`, true); return; }
+  if (!confirm(isQuote ? 'Skapa en ny offert? Nuvarande offertuppgifter rensas.' : 'Skapa en ny faktura? Nuvarande fakturauppgifter rensas.')) return;
   const seller = sellerData();
   form.reset();
   setFields(seller, sellerFields);
@@ -525,10 +555,45 @@ document.getElementById('new-button').addEventListener('click', () => {
   lineEditor.replaceChildren();
   addLine();
   render();
-  showStatus('En ny faktura har skapats. Säljaruppgifterna är kvar.');
+  showStatus(isQuote ? 'En ny offert har skapats. Säljaruppgifterna är kvar.' : 'En ny faktura har skapats. Säljaruppgifterna är kvar.');
 });
 document.getElementById('print-button').addEventListener('click', () => { if (validate()) window.print(); });
+function downloadJson(data, filename) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = element('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function quoteExport() {
+  const quote = invoiceData();
+  const calculated = calculate(quote.lines, quote.reduction, quote.reverseVat);
+  return {
+    format: 'offertportalen', version: 1, currency: 'SEK', seller: sellerData(), quote,
+    totals: {
+      subtotalExcludingVat: Number(calculated.subtotal) / 100,
+      vat: calculated.vat.map(item => ({ rate: item.rate, taxableAmount: Number(item.base) / 100, amount: Number(item.amount) / 100 })),
+      laborCostIncludingVat: Number(calculated.laborGross) / 100,
+      taxReduction: { type: quote.reduction, percentage: reductionRates[quote.reduction], amount: Number(calculated.reductionAmount) / 100 },
+      rounding: Number(calculated.rounding) / 100, total: Number(calculated.total) / 100
+    }
+  };
+}
+function exportQuote(converting) {
+  if (!validate()) return;
+  const quote = invoiceData();
+  if (converting && !quote.approved) {
+    showStatus('Markera offerten som godkänd och ange datumet för godkännandet innan den omvandlas.', true);
+    return;
+  }
+  downloadJson(quoteExport(), `offert-${quote.number.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
+  showStatus(converting
+    ? 'Godkänd offert har exporterats. Öppna FakturaPortalen och välj Importera offert-JSON för att skapa fakturan.'
+    : 'Offertdata har exporterats som JSON.');
+}
 document.getElementById('export-button').addEventListener('click', () => {
+  if (isQuote) { exportQuote(false); return; }
   if (!validate()) return;
   const invoice = invoiceData();
   const calculated = calculate(invoice.lines, invoice.reduction, invoice.reverseVat);
@@ -550,11 +615,52 @@ document.getElementById('export-button').addEventListener('click', () => {
       rounding: Number(calculated.rounding) / 100, total: Number(calculated.total) / 100
     }
   };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const link = element('a');
-  link.href = url;
-  link.download = `faktura-${invoice.number.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadJson(data, `faktura-${invoice.number.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
   showStatus('Fakturadata har exporterats som JSON.');
 });
+if (isQuote) {
+  document.getElementById('convert-button').addEventListener('click', () => exportQuote(true));
+} else {
+  const importFile = document.getElementById('import-file');
+  document.getElementById('import-button').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showStatus('JSON-filen är för stor. Välj en offertfil på högst 5 MB.', true);
+      return;
+    }
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (error) {
+      showStatus('Kunde inte läsa JSON-filen. Välj en giltig offertfil.', true);
+      return;
+    }
+    if (!isRecord(data) || data.format !== 'offertportalen' || data.version !== 1 ||
+        data.currency !== 'SEK' || !validSeller(data.seller) || !validInvoice(data.quote, true)) {
+      showStatus('Filen är inte en giltig offert från Offertportalen.', true);
+      return;
+    }
+    const quote = { ...serviceDefaults, ...data.quote };
+    const error = validationError(quote, true);
+    if (error || !quote.approved) {
+      showStatus(error || 'Endast en offert markerad som godkänd kan importeras till en faktura.', true);
+      return;
+    }
+    if (!confirm('Importera offerten? Nuvarande fakturauppgifter och säljare i formuläret ersätts. Fakturanummer och fakturadatum behålls.')) return;
+    const number = field('number').value;
+    const date = field('date').value;
+    const message = [quote.message, quote.quoteTerms.trim() && `Offertvillkor:\n${quote.quoteTerms}`].filter(Boolean).join('\n\n');
+    logoRequest++;
+    setFields(data.seller, sellerFields);
+    logo = data.seller.logo;
+    setFields({ ...quote, number, date, reference: '', quoteNumber: quote.number, message }, invoiceFields);
+    lineEditor.replaceChildren();
+    quote.lines.forEach(addLine);
+    document.getElementById('logo-input').value = '';
+    render();
+    showStatus('Offerten har importerats. Kontrollera fakturanummer, datum, leveransperiod och villkor innan fakturan sparas eller skickas.');
+  });
+}

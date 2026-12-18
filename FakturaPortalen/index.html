@@ -16,6 +16,8 @@
       <button id="theme-button" class="button secondary" type="button" aria-pressed="false">☾ Mörkt läge</button>
       <button id="new-button" class="button secondary" type="button">＋ Ny faktura</button>
       <button id="save-button" class="button secondary" type="button">Spara faktura</button>
+      <button id="import-button" class="button secondary" type="button">Importera offert-JSON</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
       <button id="export-button" class="button secondary" type="button">Exportera JSON</button>
       <button id="print-button" class="button primary" type="button">Skriv ut / Spara som PDF</button>
     </div>
@@ -67,6 +69,7 @@
               <label>Förfallodatum<input name="dueDate" type="date" readonly></label>
               <label>Vår referens<input name="ourReference"></label>
               <label>Er referens<input name="yourReference"></label>
+              <label class="wide">Offertreferens<input name="quoteNumber"></label>
               <label class="wide">Utförd period / leveransdatum<input name="servicePeriod" placeholder="Till exempel 2026-03-01 – 2026-03-31"></label>
               <label class="wide">Dröjsmålsränta<input name="interest" value="Enligt räntelagen"></label>
               <label class="wide">Meddelande till kund<textarea name="message" rows="3" placeholder="Tack för ert förtroende!"></textarea></label>
