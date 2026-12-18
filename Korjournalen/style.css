@@ -37,6 +37,7 @@ label { display: block; min-width: 0; font-size: .82rem; font-weight: 700; }
 .required { color: #a73535; }
 .optional { color: #82948c; font-size: .72rem; font-weight: 400; }
 input:not([type="checkbox"]), select { display: block; width: 100%; min-width: 0; height: 44px; margin-top: 6px; padding: 0 11px; border: 1px solid #cdded5; border-radius: 8px; background: #fff; color: var(--ink); }
+#restore-file[hidden] { display: none; }
 input::placeholder { color: #93a69c; }
 input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--green); }
 .check { display: flex; align-items: center; gap: 8px; }
@@ -66,7 +67,11 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--green); 
 .summary strong { margin-top: 5px; overflow-wrap: anywhere; font-size: 1.07rem; }
 .summary div:last-child strong { color: var(--green); }
 .journal-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 20px 0 8px; }
-.trip-list { display: grid; gap: 10px; margin-top: 18px; }
+.trip-list { display: grid; gap: 22px; margin-top: 18px; }
+.month-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+.month-title { margin: 0; font-size: .96rem; text-transform: capitalize; }
+.month-summary { color: var(--muted); font-size: .78rem; }
+.month-trips { display: grid; gap: 10px; }
 .trip { padding: 16px; border: 1px solid var(--line); border-radius: 11px; overflow-wrap: anywhere; }
 .trip-top, .trip-bottom { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .trip-top strong { font-size: .95rem; }

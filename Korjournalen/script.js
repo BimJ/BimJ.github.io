@@ -17,8 +17,11 @@ const yearFilter = document.querySelector("#year-filter");
 const tripList = document.querySelector("#trip-list");
 const exportButton = document.querySelector("#export-button");
 const printButton = document.querySelector("#print-button");
+const backupButton = document.querySelector("#backup-button");
+const restoreFile = document.querySelector("#restore-file");
 const moneyFormat = new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const distanceFormat = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 3 });
+const monthFormat = new Intl.DateTimeFormat("sv-SE", { month: "long", year: "numeric", timeZone: "UTC" });
 let trips = [];
 let storageAvailable = true;
 
@@ -62,14 +65,26 @@ function updateEstimate() {
   }
 }
 
-function saveTrips(updated) {
-  if (!storageAvailable) {
+function validTrips(value) {
+  return Array.isArray(value) && value.every(trip =>
+    trip && typeof trip.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(trip.date) &&
+    typeof trip.vehicle === "string" && Object.hasOwn(VEHICLES, trip.vehicle) &&
+    ["start", "destination", "purpose", "contact", "registration"].every(key => typeof trip[key] === "string") &&
+    typeof trip.roundTrip === "boolean" &&
+    ["distance", "rate", "amount"].every(key => typeof trip[key] === "number" && Number.isFinite(trip[key]) && trip[key] >= 0) &&
+    ["odometerStart", "odometerEnd"].every(key => trip[key] === null || (typeof trip[key] === "number" && Number.isFinite(trip[key]) && trip[key] >= 0))
+  );
+}
+
+function saveTrips(updated, allowReplaceUnreadable = false) {
+  if (!storageAvailable && !allowReplaceUnreadable) {
     showStatus("Resorna kunde inte läsas från webbläsarens lagring. Inga ändringar har sparats; kontrollera lagringen innan du fortsätter.", true);
     return false;
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     trips = updated;
+    storageAvailable = true;
     return true;
   } catch (error) {
     showStatus("Kunde inte spara i webbläsaren. Kontrollera lagringsutrymme och webbläsarinställningar; ändringen har inte sparats.", true);
@@ -112,32 +127,53 @@ function render() {
   document.querySelector("#total-amount").textContent = `${moneyFormat.format(amount)} kr`;
   exportButton.disabled = visible.length === 0;
   printButton.disabled = visible.length === 0;
+  backupButton.disabled = !storageAvailable;
   document.querySelector("#empty-state").hidden = visible.length > 0;
   tripList.replaceChildren();
 
+  const months = new Map();
   visible.forEach(trip => {
-    const card = document.createElement("article");
-    card.className = "trip";
-    const top = appendText(card, "div", "", "trip-top");
-    appendText(top, "strong", `${trip.start} → ${trip.destination}${trip.roundTrip ? " → tillbaka" : ""}`);
-    appendText(top, "span", trip.date, "trip-date");
-    appendText(card, "p", trip.purpose, "trip-detail");
-    appendText(card, "p", `${VEHICLES[trip.vehicle]} · ${distanceFormat.format(trip.distance)} mil · ${moneyFormat.format(trip.rate)} kr/mil`, "trip-detail");
-    const details = detailsFor(trip);
-    if (details.length) appendText(card, "p", details.join(" · "), "trip-detail");
-    const bottom = appendText(card, "div", "", "trip-bottom");
-    appendText(bottom, "span", `${moneyFormat.format(trip.amount)} kr`, "trip-amount");
-    const remove = appendText(bottom, "button", "Ta bort", "delete-button");
-    remove.type = "button";
-    remove.setAttribute("aria-label", `Ta bort resan ${trip.date} till ${trip.destination}`);
-    remove.addEventListener("click", () => {
-      if (!window.confirm(`Vill du ta bort resan till ${trip.destination} den ${trip.date}?`)) return;
-      if (saveTrips(trips.filter(item => item !== trip))) {
-        render();
-        showStatus("Resan har tagits bort.");
-      }
+    const key = trip.date.slice(0, 7);
+    if (!months.has(key)) months.set(key, []);
+    months.get(key).push(trip);
+  });
+
+  months.forEach((monthTrips, key) => {
+    const month = document.createElement("section");
+    month.className = "trip-month";
+    const date = new Date(`${key}-01T00:00:00Z`);
+    const heading = appendText(month, "div", "", "month-heading");
+    appendText(heading, "h3", Number.isNaN(date.getTime()) ? key : monthFormat.format(date), "month-title");
+    const monthDistance = monthTrips.reduce((sum, trip) => sum + trip.distance, 0);
+    const monthAmount = monthTrips.reduce((sum, trip) => sum + Math.round(trip.amount * 100), 0) / 100;
+    appendText(heading, "p", `${monthTrips.length} ${monthTrips.length === 1 ? "resa" : "resor"} · ${distanceFormat.format(monthDistance)} mil · ${moneyFormat.format(monthAmount)} kr`, "month-summary");
+    const cards = appendText(month, "div", "", "month-trips");
+
+    monthTrips.forEach(trip => {
+      const card = document.createElement("article");
+      card.className = "trip";
+      const top = appendText(card, "div", "", "trip-top");
+      appendText(top, "strong", `${trip.start} → ${trip.destination}${trip.roundTrip ? " → tillbaka" : ""}`);
+      appendText(top, "span", trip.date, "trip-date");
+      appendText(card, "p", trip.purpose, "trip-detail");
+      appendText(card, "p", `${VEHICLES[trip.vehicle]} · ${distanceFormat.format(trip.distance)} mil · ${moneyFormat.format(trip.rate)} kr/mil`, "trip-detail");
+      const details = detailsFor(trip);
+      if (details.length) appendText(card, "p", details.join(" · "), "trip-detail");
+      const bottom = appendText(card, "div", "", "trip-bottom");
+      appendText(bottom, "span", `${moneyFormat.format(trip.amount)} kr`, "trip-amount");
+      const remove = appendText(bottom, "button", "Ta bort", "delete-button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Ta bort resan ${trip.date} till ${trip.destination}`);
+      remove.addEventListener("click", () => {
+        if (!window.confirm(`Vill du ta bort resan till ${trip.destination} den ${trip.date}?`)) return;
+        if (saveTrips(trips.filter(item => item !== trip))) {
+          render();
+          showStatus("Resan har tagits bort.");
+        }
+      });
+      cards.appendChild(card);
     });
-    tripList.appendChild(card);
+    tripList.appendChild(month);
   });
   renderPrint(visible, distance, amount);
 }
@@ -189,6 +225,42 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function exportBackup() {
+  const backup = { format: "korjournalen", version: 1, exportedAt: new Date().toISOString(), trips };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "korjournalen-sakerhetskopia.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatus("Säkerhetskopian med alla sparade resor har laddats ner. Förvara filen säkert.");
+}
+
+async function restoreBackup() {
+  const file = restoreFile.files[0];
+  restoreFile.value = "";
+  if (!file) return;
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+  } catch (error) {
+    showStatus("Kunde inte läsa JSON-filen. Inga resor har ändrats.", true);
+    return;
+  }
+  if (!backup || typeof backup !== "object" || backup.format !== "korjournalen" ||
+      backup.version !== 1 || !validTrips(backup.trips)) {
+    showStatus("Filen är inte en giltig säkerhetskopia från Körjournalen. Inga resor har ändrats.", true);
+    return;
+  }
+  const count = backup.trips.length;
+  if (!window.confirm(`Läs in säkerhetskopian med ${count} ${count === 1 ? "resa" : "resor"}? Alla befintliga sparade resor, även från andra år, ersätts. Detta kan inte ångras.`)) return;
+  if (saveTrips(backup.trips, true)) {
+    yearFilter.value = "all";
+    render();
+    showStatus(`${count} ${count === 1 ? "resa har" : "resor har"} återställts från säkerhetskopian.`);
+  }
+}
+
 form.addEventListener("input", updateEstimate);
 form.addEventListener("change", updateEstimate);
 form.addEventListener("submit", event => {
@@ -233,19 +305,15 @@ form.addEventListener("submit", event => {
 yearFilter.addEventListener("change", render);
 exportButton.addEventListener("click", exportCsv);
 printButton.addEventListener("click", () => window.print());
+backupButton.addEventListener("click", exportBackup);
+document.querySelector("#restore-button").addEventListener("click", () => restoreFile.click());
+restoreFile.addEventListener("change", restoreBackup);
 
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved !== null) {
     const parsed = JSON.parse(saved);
-    if (!Array.isArray(parsed) || !parsed.every(trip =>
-      trip && typeof trip.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(trip.date) &&
-      Object.hasOwn(VEHICLES, trip.vehicle) &&
-      ["start", "destination", "purpose", "contact", "registration"].every(key => typeof trip[key] === "string") &&
-      typeof trip.roundTrip === "boolean" &&
-      ["distance", "rate", "amount"].every(key => typeof trip[key] === "number" && Number.isFinite(trip[key]) && trip[key] >= 0) &&
-      ["odometerStart", "odometerEnd"].every(key => trip[key] === null || (typeof trip[key] === "number" && Number.isFinite(trip[key]) && trip[key] >= 0))
-    )) throw new Error("Ogiltigt lagringsformat");
+    if (!validTrips(parsed)) throw new Error("Ogiltigt lagringsformat");
     trips = parsed;
   }
 } catch (error) {

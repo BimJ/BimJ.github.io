@@ -82,8 +82,11 @@
         <div class="journal-actions">
           <button id="export-button" class="button secondary" type="button">Exportera CSV</button>
           <button id="print-button" class="button secondary" type="button">Skriv ut / Spara som PDF</button>
+          <button id="backup-button" class="button secondary" type="button">Spara säkerhetskopia (JSON)</button>
+          <button id="restore-button" class="button secondary" type="button">Läs in säkerhetskopia</button>
+          <input id="restore-file" type="file" accept=".json,application/json" hidden>
         </div>
-        <p class="field-note">Export och utskrift omfattar de resor som visas för valt år.</p>
+        <p class="field-note">CSV och utskrift omfattar valt år. JSON-säkerhetskopian innehåller alla sparade resor och kan användas för att återställa dem på den här eller en annan dator.</p>
         <div id="trip-list" class="trip-list"></div>
         <p id="empty-state" class="empty-state">Inga resor att visa ännu. Registrera din första resa för att komma igång.</p>
       </section>
