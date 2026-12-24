@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Slå ihop PDF-filer, dela upp sidor och rotera skanningar direkt i webbläsaren.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>PDF-verkstaden – Kontorslådan</title>
+  <link rel="stylesheet" href="../Korjournalen/style.css">
+  <style>
+    .layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+    .mode-panel[hidden] { display: none; }
+    .fields select, .fields input[type="file"], .fields input[type="text"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 6px;
+      padding: 10px 11px;
+      border: 1px solid #cdded5;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    .fields input[type="file"] { padding: 9px; }
+    .fields select { height: 44px; padding-block: 0; }
+    .file-list { display: grid; gap: 9px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .file-item { display: flex; align-items: center; gap: 9px; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: #f8fbf9; }
+    .file-name { min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: .82rem; font-weight: 700; }
+    .file-size { display: block; color: var(--muted); font-size: .72rem; font-weight: 400; }
+    .file-actions { display: flex; flex: none; gap: 3px; }
+    .icon-button { min-width: 34px; min-height: 34px; border: 1px solid #cdded5; border-radius: 7px; background: #fff; color: var(--green); cursor: pointer; font-weight: 700; }
+    .icon-button:disabled { opacity: .45; cursor: not-allowed; }
+    .field-note { margin-top: 9px; }
+    .page-count { margin-top: 7px; color: var(--green); font-size: .8rem; font-weight: 700; }
+    .panel-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+    .panel-actions .button { flex: 1 1 180px; }
+    .results { margin-top: 20px; }
+    .results h2 { font-size: 1.1rem; }
+    .results p { margin-top: 5px; color: var(--muted); font-size: .82rem; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .result-actions .button { flex: 1 1 190px; }
+    .result-actions .button[hidden] { display: none; }
+    .notice { margin-top: 20px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) {
+      .file-item { align-items: flex-start; }
+      .file-actions { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../Kontorsladan/index.html"><span class="brand-mark" aria-hidden="true">PDF</span> PDF-verkstaden</a>
+      <a class="back-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">EN DEL AV KONTORSLÅDAN</p>
+        <h1>Fixa dina PDF:er med <span>PDF-verkstaden.</span></h1>
+        <p>Slå ihop dokument, plocka ut sidor eller rätta till roterade skanningar.</p>
+      </div>
+      <span class="local-badge">● Filerna lämnar inte din enhet</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <section class="card editor" aria-labelledby="form-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">PDF</span>
+          <div><h2 id="form-title">Välj en åtgärd</h2><p>Bearbetningen sker lokalt i webbläsaren.</p></div>
+        </div>
+
+        <div class="fields">
+          <label class="wide" for="operation">Åtgärd
+            <select id="operation" name="operation">
+              <option value="merge">Slå ihop flera PDF:er</option>
+              <option value="split">Extrahera sidor / dela upp PDF</option>
+              <option value="rotate">Rotera sidor</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="merge-panel" class="mode-panel">
+          <div class="fields">
+            <label class="wide" for="merge-files">Välj minst två PDF-filer
+              <input id="merge-files" type="file" accept=".pdf,application/pdf" multiple>
+            </label>
+          </div>
+          <p class="field-note">Filerna slås ihop i listordning. Använd pilarna för att ändra ordningen.</p>
+          <ol id="file-list" class="file-list" aria-label="PDF-filer i sammanslagning"></ol>
+          <div class="panel-actions">
+            <button id="process-merge" class="button primary" type="button" disabled>Slå ihop PDF-filer</button>
+          </div>
+        </div>
+
+        <div id="single-panel" class="mode-panel" hidden>
+          <div class="fields">
+            <label class="wide" for="single-file">Välj en PDF-fil
+              <input id="single-file" type="file" accept=".pdf,application/pdf">
+            </label>
+          </div>
+          <p id="page-count" class="page-count" aria-live="polite"></p>
+          <div id="split-options" class="fields mode-panel" hidden>
+            <label class="wide" for="split-pages">Sidor att extrahera
+              <input id="split-pages" type="text" inputmode="numeric" placeholder="Till exempel 1, 3-5">
+            </label>
+            <p class="field-note wide">Ange sidnummer eller intervall separerade med kommatecken. Du kan även ladda ner en PDF med resterande sidor.</p>
+          </div>
+          <div id="rotate-options" class="fields mode-panel" hidden>
+            <label for="rotate-pages">Sidor att rotera <span class="optional">valfritt</span>
+              <input id="rotate-pages" type="text" inputmode="numeric" placeholder="Alla sidor">
+            </label>
+            <label for="rotation">Rotation
+              <select id="rotation">
+                <option value="90">90° medurs</option>
+                <option value="180">180°</option>
+                <option value="270">270° medurs</option>
+              </select>
+            </label>
+            <p class="field-note wide">Lämna sidfältet tomt för att rotera alla sidor.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="process-single" class="button primary" type="button" disabled>Skapa PDF</button>
+          </div>
+        </div>
+
+        <section id="results" class="results" aria-labelledby="results-title" hidden>
+          <h2 id="results-title">PDF klar</h2>
+          <p id="result-summary"></p>
+          <div class="result-actions">
+            <button id="download-main" class="button secondary" type="button">Ladda ner PDF</button>
+            <button id="download-rest" class="button secondary" type="button" hidden>Ladda ner resterande sidor</button>
+          </div>
+        </section>
+      </section>
+
+      <aside class="card">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">✓</span>
+          <div><h2>Enkelt och privat</h2><p>Inga konton eller uppladdningar.</p></div>
+        </div>
+        <div class="notice">
+          <strong>Så fungerar det</strong>
+          <p>PDF-filer läses och bearbetas i din webbläsare. De skickas inte till någon server. När du är klar laddar du själv ner den nya filen.</p>
+        </div>
+        <div class="notice">
+          <strong>Bra att veta</strong>
+          <p>Lösenordsskyddade eller skadade PDF:er kan inte bearbetas här. Kontrollera alltid den färdiga filen efteråt, särskilt sidordning och rotation.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="pdf-lib.min.js"></script>
+  <script>
+    (() => {
+      const { PDFDocument, degrees } = PDFLib;
+      const operation = document.getElementById("operation");
+      const status = document.getElementById("status");
+      const mergeInput = document.getElementById("merge-files");
+      const singleInput = document.getElementById("single-file");
+      const fileList = document.getElementById("file-list");
+      const pageCount = document.getElementById("page-count");
+      const processMerge = document.getElementById("process-merge");
+      const processSingle = document.getElementById("process-single");
+      const results = document.getElementById("results");
+      const resultSummary = document.getElementById("result-summary");
+      const downloadMain = document.getElementById("download-main");
+      const downloadRest = document.getElementById("download-rest");
+      let mergeFiles = [];
+      let singleFile = null;
+      let singleBytes = null;
+      let resultBytes = null;
+      let restBytes = null;
+      let singleReadId = 0;
+      let busy = false;
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+        status.hidden = !message;
+      }
+
+      function clearResults() {
+        resultBytes = null;
+        restBytes = null;
+        results.hidden = true;
+        downloadRest.hidden = true;
+      }
+
+      function formatSize(size) {
+        if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} kB`;
+        return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function renderFileList() {
+        fileList.replaceChildren();
+        mergeFiles.forEach((file, index) => {
+          const item = document.createElement("li");
+          item.className = "file-item";
+          const name = document.createElement("span");
+          name.className = "file-name";
+          name.textContent = file.name;
+          const size = document.createElement("span");
+          size.className = "file-size";
+          size.textContent = formatSize(file.size);
+          name.appendChild(size);
+          const actions = document.createElement("span");
+          actions.className = "file-actions";
+          [
+            { action: "up", label: "Flytta upp", text: "↑", disabled: busy || index === 0 },
+            { action: "down", label: "Flytta ner", text: "↓", disabled: busy || index === mergeFiles.length - 1 },
+            { action: "remove", label: "Ta bort", text: "×", disabled: busy }
+          ].forEach((config) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "icon-button";
+            button.dataset.action = config.action;
+            button.dataset.index = String(index);
+            button.setAttribute("aria-label", `${config.label}: ${file.name}`);
+            button.textContent = config.text;
+            button.disabled = config.disabled;
+            actions.appendChild(button);
+          });
+          item.append(name, actions);
+          fileList.appendChild(item);
+        });
+        processMerge.disabled = busy || mergeFiles.length < 2;
+      }
+
+      function setBusy(value) {
+        busy = value;
+        operation.disabled = value;
+        mergeInput.disabled = value;
+        singleInput.disabled = value;
+        document.getElementById("split-pages").disabled = value;
+        document.getElementById("rotate-pages").disabled = value;
+        document.getElementById("rotation").disabled = value;
+        processMerge.disabled = value || mergeFiles.length < 2;
+        processSingle.disabled = value || !singleFile || !singleBytes;
+      }
+
+      function updateMode() {
+        const isMerge = operation.value === "merge";
+        document.getElementById("merge-panel").hidden = !isMerge;
+        document.getElementById("single-panel").hidden = isMerge;
+        document.getElementById("split-options").hidden = operation.value !== "split";
+        document.getElementById("rotate-options").hidden = operation.value !== "rotate";
+        processSingle.textContent = operation.value === "split" ? "Dela upp PDF" : "Rotera PDF";
+        processMerge.disabled = busy || mergeFiles.length < 2;
+        processSingle.disabled = busy || !singleFile || !singleBytes;
+        clearResults();
+        setStatus("", false);
+      }
+
+      function isPdf(file) {
+        return file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+      }
+
+      mergeInput.addEventListener("change", () => {
+        const incoming = Array.from(mergeInput.files || []);
+        const invalid = incoming.find((file) => !isPdf(file));
+        if (invalid) {
+          setStatus(`"${invalid.name}" verkar inte vara en PDF-fil.`, true);
+          mergeInput.value = "";
+          return;
+        }
+        mergeFiles = mergeFiles.concat(incoming);
+        mergeInput.value = "";
+        clearResults();
+        setStatus("", false);
+        renderFileList();
+      });
+
+      fileList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button || button.disabled) return;
+        const index = Number(button.dataset.index);
+        if (button.dataset.action === "remove") {
+          mergeFiles.splice(index, 1);
+        } else {
+          const nextIndex = button.dataset.action === "up" ? index - 1 : index + 1;
+          [mergeFiles[index], mergeFiles[nextIndex]] = [mergeFiles[nextIndex], mergeFiles[index]];
+        }
+        clearResults();
+        renderFileList();
+      });
+
+      singleInput.addEventListener("change", async () => {
+        const readId = ++singleReadId;
+        singleFile = singleInput.files && singleInput.files[0] ? singleInput.files[0] : null;
+        singleBytes = null;
+        clearResults();
+        pageCount.textContent = "";
+        processSingle.disabled = true;
+        if (!singleFile) return;
+        if (!isPdf(singleFile)) {
+          setStatus(`"${singleFile.name}" verkar inte vara en PDF-fil.`, true);
+          singleInput.value = "";
+          singleFile = null;
+          return;
+        }
+        setStatus("Läser PDF-filen lokalt…", false);
+        try {
+          const bytes = new Uint8Array(await singleFile.arrayBuffer());
+          const document = await PDFDocument.load(bytes.slice());
+          if (readId !== singleReadId) return;
+          singleBytes = bytes;
+          pageCount.textContent = `${document.getPageCount()} sidor`;
+          processSingle.disabled = busy;
+          setStatus("", false);
+        } catch (error) {
+          if (readId !== singleReadId) return;
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`PDF-filen kunde inte läsas: ${reason}`, true);
+          pageCount.textContent = "";
+        }
+      });
+
+      function parsePages(value, count, allowEmpty) {
+        const input = value.trim();
+        if (!input) {
+          if (allowEmpty) return Array.from({ length: count }, (_, index) => index);
+          throw new Error("Ange minst ett sidnummer eller intervall, till exempel 1, 3-5.");
+        }
+        const pages = [];
+        const seen = new Set();
+        for (const part of input.split(",")) {
+          const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+          if (!match) throw new Error(`Ogiltigt sidnummer eller intervall: "${part.trim()}".`);
+          const first = Number(match[1]);
+          const last = match[2] ? Number(match[2]) : first;
+          if (first < 1 || last < first || last > count) {
+            throw new Error(`Sidintervallet "${part.trim()}" ligger utanför dokumentets 1–${count} sidor.`);
+          }
+          for (let page = first; page <= last; page += 1) {
+            if (seen.has(page)) throw new Error(`Sida ${page} anges mer än en gång.`);
+            seen.add(page);
+            pages.push(page - 1);
+          }
+        }
+        return pages;
+      }
+
+      function safeBaseName(file) {
+        return file.name.replace(/\.pdf$/i, "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").slice(0, 80) || "dokument";
+      }
+
+      function downloadPdf(bytes, filename) {
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function loadPdf(fileBytes) {
+        return PDFDocument.load(fileBytes.slice());
+      }
+
+      async function mergePdfs() {
+        if (mergeFiles.length < 2) throw new Error("Välj minst två PDF-filer att slå ihop.");
+        const merged = await PDFDocument.create();
+        for (const file of mergeFiles) {
+          const source = await loadPdf(new Uint8Array(await file.arrayBuffer()));
+          const pages = await merged.copyPages(source, source.getPageIndices());
+          pages.forEach((page) => merged.addPage(page));
+        }
+        resultBytes = await merged.save();
+        restBytes = null;
+        resultSummary.textContent = `${mergeFiles.length} PDF-filer har slagits ihop i listordning.`;
+      }
+
+      async function splitPdf() {
+        if (!singleBytes) throw new Error("Välj en PDF-fil först.");
+        const source = await loadPdf(singleBytes);
+        const indices = parsePages(document.getElementById("split-pages").value, source.getPageCount(), false);
+        const selected = await PDFDocument.create();
+        const selectedPages = await selected.copyPages(source, indices);
+        selectedPages.forEach((page) => selected.addPage(page));
+        resultBytes = await selected.save();
+
+        const selectedSet = new Set(indices);
+        const remainingIndices = source.getPageIndices().filter((index) => !selectedSet.has(index));
+        restBytes = null;
+        if (remainingIndices.length) {
+          const remaining = await PDFDocument.create();
+          const remainingPages = await remaining.copyPages(source, remainingIndices);
+          remainingPages.forEach((page) => remaining.addPage(page));
+          restBytes = await remaining.save();
+        }
+        resultSummary.textContent = restBytes
+          ? `${indices.length} valda sidor har sparats. Du kan även ladda ner de ${remainingIndices.length} sidor som blev kvar.`
+          : `Alla ${indices.length} sidor har sparats i den nya PDF-filen.`;
+      }
+
+      async function rotatePdf() {
+        if (!singleBytes) throw new Error("Välj en PDF-fil först.");
+        const pdfDocument = await loadPdf(singleBytes);
+        const indices = parsePages(document.getElementById("rotate-pages").value, pdfDocument.getPageCount(), true);
+        const rotation = Number(document.getElementById("rotation").value);
+        indices.forEach((index) => {
+          const page = pdfDocument.getPage(index);
+          const current = page.getRotation().angle;
+          page.setRotation(degrees((current + rotation) % 360));
+        });
+        resultBytes = await pdfDocument.save();
+        restBytes = null;
+        resultSummary.textContent = `${indices.length} ${indices.length === 1 ? "sida har roterats" : "sidor har roterats"} ${rotation}° medurs.`;
+      }
+
+      async function processPdf() {
+        if (busy) return;
+        setBusy(true);
+        clearResults();
+        setStatus("Bearbetar PDF lokalt…", false);
+        try {
+          if (operation.value === "merge") {
+            await mergePdfs();
+          } else if (operation.value === "split") {
+            await splitPdf();
+          } else {
+            await rotatePdf();
+          }
+          results.hidden = false;
+          downloadRest.hidden = !restBytes;
+          setStatus("Klart. Ladda ner den nya PDF-filen nedan.", false);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`PDF: ${reason}`, true);
+        } finally {
+          setBusy(false);
+          renderFileList();
+        }
+      }
+
+      operation.addEventListener("change", updateMode);
+      processMerge.addEventListener("click", processPdf);
+      processSingle.addEventListener("click", processPdf);
+      downloadMain.addEventListener("click", () => {
+        if (!resultBytes) return;
+        const filename = operation.value === "merge"
+          ? "sammanslagen.pdf"
+          : operation.value === "split"
+            ? `${safeBaseName(singleFile)}-valda-sidor.pdf`
+            : `${safeBaseName(singleFile)}-roterad.pdf`;
+        downloadPdf(resultBytes, filename);
+      });
+      downloadRest.addEventListener("click", () => {
+        if (restBytes && singleFile) downloadPdf(restBytes, `${safeBaseName(singleFile)}-resterande-sidor.pdf`);
+      });
+
+      updateMode();
+      renderFileList();
+    })();
+  </script>
+</body>
+</html>
