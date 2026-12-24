@@ -88,6 +88,11 @@ input[type="color"] { width: 58px; height: 38px; padding: 3px; border: 1px solid
 .history-item small { display: block; color: var(--muted); }
 .history-actions { display: flex; flex-shrink: 0; gap: 10px; }
 .history-empty { color: var(--muted); font-size: .8rem; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sie-settings { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--border); }
+.sie-settings summary { color: var(--accent); cursor: pointer; font-size: .8rem; font-weight: 700; }
+.sie-settings > .field-note { margin: 10px 0; }
+.sie-settings form > .button { margin-top: 12px; }
 .preview-column { min-width: 0; }
 .preview-heading { margin: 0 0 14px; }
 .preview-heading > span { color: var(--muted); font-size: .72rem; font-weight: 700; }

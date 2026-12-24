@@ -110,6 +110,40 @@
           </section>
         </form>
 
+        <section class="card" aria-labelledby="accounting-export-title">
+          <div class="section-title">
+            <span class="step" aria-hidden="true">⇧</span>
+            <div>
+              <h2 id="accounting-export-title">Exportera till bokföring</h2>
+              <p>Skapa en CSV-översikt eller en SIE 4i-verifikation för fakturan.</p>
+            </div>
+          </div>
+          <div class="export-actions">
+            <button id="export-csv-button" class="button secondary" type="button">Exportera faktura som CSV</button>
+            <button id="export-sie-button" class="button primary" type="button">Exportera SIE 4i</button>
+          </div>
+          <p class="field-note">SIE 4i innehåller ett verifikat, inte fakturans PDF. Första versionen stöder vanliga fakturor med 0, 6, 12 eller 25 % moms; 0 % kräver ett eget försäljningskonto. ROT/RUT och omvänd betalningsskyldighet behöver särskild bokföringsmappning. Kontrollera alltid konton och verifikat innan import, och importera varje SIE-fil endast en gång.</p>
+
+          <details class="sie-settings">
+            <summary>Kontomappning för SIE 4i</summary>
+            <p class="field-note">Förvalen är vanliga BAS-konton. Ändra dem så att de stämmer med kontoplanen i ditt bokföringsprogram. Konton som du anger själv måste redan finnas där.</p>
+            <form id="sie-account-form">
+              <div class="fields">
+                <label>Kundfordringar<input name="receivable" data-sie-account type="text" inputmode="numeric" maxlength="8" value="1510" required></label>
+                <label>Försäljning 25 % moms<input name="sales25" data-sie-account type="text" inputmode="numeric" maxlength="8" value="3001" required></label>
+                <label>Utgående moms 25 %<input name="vat25" data-sie-account type="text" inputmode="numeric" maxlength="8" value="2611" required></label>
+                <label>Försäljning 12 % moms<input name="sales12" data-sie-account type="text" inputmode="numeric" maxlength="8" value="3002" required></label>
+                <label>Utgående moms 12 %<input name="vat12" data-sie-account type="text" inputmode="numeric" maxlength="8" value="2621" required></label>
+                <label>Försäljning 6 % moms<input name="sales6" data-sie-account type="text" inputmode="numeric" maxlength="8" value="3003" required></label>
+                <label>Utgående moms 6 %<input name="vat6" data-sie-account type="text" inputmode="numeric" maxlength="8" value="2631" required></label>
+                <label>Försäljning 0 % moms <span class="optional">valfritt tills det används</span><input name="sales0" data-sie-account type="text" inputmode="numeric" maxlength="8"></label>
+                <label>Öres- och kronutjämning<input name="rounding" data-sie-account type="text" inputmode="numeric" maxlength="8" value="3740" required></label>
+              </div>
+              <button class="button secondary" type="submit">Spara kontomappning</button>
+            </form>
+          </details>
+        </section>
+
         <section class="card history-card">
           <div class="section-title"><span class="step">↺</span><div><h2>Sparade fakturor</h2><p>Finns bara på den här enheten och i den här webbläsaren.</p></div></div>
           <div id="history"></div>

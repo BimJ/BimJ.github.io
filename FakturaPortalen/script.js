@@ -4,10 +4,17 @@ const isQuote = document.documentElement.dataset.document === 'quote';
 const keys = {
   seller: 'fakturaportalen.seller.v1',
   history: isQuote ? 'offertportalen.history.v1' : 'fakturaportalen.history.v1',
-  theme: 'fakturaportalen.theme.v1'
+  theme: 'fakturaportalen.theme.v1',
+  sieAccounts: 'fakturaportalen.sie-accounts.v1'
 };
 const blockedStorage = new Set();
 const sellerFields = ['sellerName', 'sellerAddress', 'sellerPostal', 'sellerCity', 'sellerOrg', 'sellerVat', 'sellerGiro', 'sellerIban', 'sellerBic', 'sellerEmail', 'sellerPhone', 'sellerWeb', 'fTax', 'accent'];
+const defaultSieAccounts = {
+  receivable: '1510', sales25: '3001', vat25: '2611', sales12: '3002', vat12: '2621',
+  sales6: '3003', vat6: '2631', sales0: '', rounding: '3740'
+};
+const sieAccountFields = Object.keys(defaultSieAccounts);
+const siePc8Extended = '\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00a2\u00a3\u00a5\u20a7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u2310\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255d\u255c\u255b\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u255e\u255f\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u2567\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256b\u256a\u2518\u250c\u2588\u2584\u258c\u2590\u2580\u03b1\u00df\u0393\u03c0\u03a3\u03c3\u00b5\u03c4\u03a6\u0398\u03a9\u03b4\u221e\u03c6\u03b5\u2229\u2261\u00b1\u2265\u2264\u2320\u2321\u00f7\u2248\u00b0\u2219\u00b7\u221a\u207f\u00b2\u25a0\u00a0';
 const legacyInvoiceFields = ['number', 'reference', 'date', 'terms', 'customDays', 'ourReference', 'yourReference', 'interest', 'message', 'customerName', 'customerAddress', 'customerPostal', 'customerCity', 'customerId'];
 const serviceDefaults = { servicePeriod: '', customerVat: '', reduction: 'none', personalNumber: '', propertyType: 'property', propertyDesignation: '', apartmentNumber: '', associationOrg: '', reverseVat: false, quoteNumber: '' };
 const quoteDefaults = { validUntil: '', acceptedDate: '', quoteTerms: '', approved: false };
@@ -24,6 +31,7 @@ const quantityFormatter = new Intl.NumberFormat('sv-SE', { maximumFractionDigits
 let logo = '';
 let logoRequest = 0;
 let history = [];
+let sieAccounts = { ...defaultSieAccounts };
 
 function showStatus(message, isError = false) {
   status.textContent = message;
@@ -83,6 +91,10 @@ function validFields(value, names) {
 function validSeller(value) {
   return validFields(value, sellerFields) && /^#[0-9a-f]{6}$/i.test(value.accent) &&
     typeof value.logo === 'string' && (!value.logo || /^data:image\/(png|jpeg|webp|gif);base64,/i.test(value.logo));
+}
+function validSieAccounts(value) {
+  return isRecord(value) && sieAccountFields.every(name => typeof value[name] === 'string' &&
+    (name === 'sales0' && value[name] === '' || /^\d{1,8}$/.test(value[name])));
 }
 function validInvoice(value, quote = isQuote) {
   if (!validFields(value, legacyInvoiceFields)) return false;
@@ -457,10 +469,225 @@ function setTheme(theme) {
   button.setAttribute('aria-pressed', String(theme === 'dark'));
 }
 
+function sieAccountsFromForm() {
+  return Object.fromEntries(sieAccountFields.map(name => [
+    name,
+    document.querySelector(`[data-sie-account][name="${name}"]`).value.trim()
+  ]));
+}
+function sieAccountError(accounts) {
+  if (!validSieAccounts(accounts)) return 'Ange giltiga kontonummer med högst åtta siffror i kontomappningen.';
+  return '';
+}
+function saveSieAccountSettings(event) {
+  event.preventDefault();
+  const accounts = sieAccountsFromForm();
+  const error = sieAccountError(accounts);
+  if (error) { showStatus(error, true); return; }
+  if (writeStorage(keys.sieAccounts, accounts)) {
+    sieAccounts = accounts;
+    showStatus('Kontomappningen för SIE 4i har sparats lokalt.');
+  }
+}
+
+function csvCell(value, protectFormula = true) {
+  let text = String(value);
+  if (protectFormula && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+function decimalComma(cents) {
+  const negative = cents < 0n;
+  const absolute = negative ? -cents : cents;
+  return `${negative ? '-' : ''}${absolute / 100n},${String(absolute % 100n).padStart(2, '0')}`;
+}
+function csvFilename(invoice) {
+  const safeNumber = invoice.number.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'faktura';
+  return `faktura-${safeNumber}`;
+}
+function exportInvoiceCsv() {
+  if (!validate()) return;
+  const invoice = invoiceData();
+  const seller = sellerData();
+  const calculated = calculate(invoice.lines, invoice.reduction, invoice.reverseVat);
+  const vatByRate = new Map(calculated.vat.map(item => [item.rate, item.amount]));
+  const vatTotal = calculated.vat.reduce((sum, item) => sum + item.amount, 0n);
+  const beforeReduction = calculated.subtotal + vatTotal;
+  const header = [
+    'Fakturadatum', 'Förfallodatum', 'Fakturanummer', 'Kund', 'Kundens org.nr',
+    'Kundens momsregistreringsnummer', 'Företag', 'Org.nr', 'Valuta', 'Netto',
+    'Moms 25 %', 'Moms 12 %', 'Moms 6 %', 'Moms 0 %', 'Moms totalt',
+    'Skattereduktion', 'Omvänd betalningsskyldighet', 'Brutto före avdrag',
+    'Avrundning', 'ROT/RUT-avdrag', 'Att betala'
+  ];
+  const row = [
+    invoice.date, dueDate(invoice.date, invoice.terms, invoice.customDays), invoice.number,
+    invoice.customerName, invoice.customerId, invoice.customerVat, seller.sellerName,
+    seller.sellerOrg, 'SEK', decimalComma(calculated.subtotal),
+    decimalComma(vatByRate.get(25) || 0n), decimalComma(vatByRate.get(12) || 0n),
+    decimalComma(vatByRate.get(6) || 0n), decimalComma(vatByRate.get(0) || 0n),
+    decimalComma(vatTotal), invoice.reduction === 'none' ? 'Ingen' : invoice.reduction.toUpperCase(),
+    invoice.reverseVat ? 'Ja' : 'Nej',
+    decimalComma(beforeReduction), decimalComma(calculated.rounding),
+    decimalComma(calculated.reductionAmount), decimalComma(calculated.total)
+  ];
+  const csv = '\ufeff' + [header, row].map(values => values.map((value, index) =>
+    csvCell(value, index < 9 || index === 15 || index === 16)).join(';')).join('\r\n') + '\r\n';
+  downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${csvFilename(invoice)}.csv`);
+  showStatus('Fakturaöversikten har exporterats som CSV.');
+}
+
+function sieQuoted(value) {
+  const text = String(value).replace(/[\u0000-\u001f\u007f]/g, ' ');
+  return `"${text.replace(/"/g, '\\"')}"`;
+}
+function encodeSiePc8(text) {
+  const bytes = [];
+  for (const character of text) {
+    const code = character.codePointAt(0);
+    if (code <= 0x7f) {
+      bytes.push(code);
+      continue;
+    }
+    const index = siePc8Extended.indexOf(character);
+    if (index < 0) throw new Error('Unsupported PC8 character');
+    bytes.push(index + 0x80);
+  }
+  return new Uint8Array(bytes);
+}
+function sieAmount(cents) {
+  const negative = cents < 0n;
+  const absolute = negative ? -cents : cents;
+  return `${negative ? '-' : ''}${absolute / 100n}.${String(absolute % 100n).padStart(2, '0')}`;
+}
+function sieAccountDeclarations(accounts, used) {
+  const labels = {
+    receivable: 'Kundfordringar',
+    sales25: 'Försäljning inom Sverige, 25% moms',
+    vat25: 'Utgående moms på försäljning inom Sverige, 25%',
+    sales12: 'Försäljning inom Sverige, 12% moms',
+    vat12: 'Utgående moms på försäljning inom Sverige, 12%',
+    sales6: 'Försäljning inom Sverige, 6% moms',
+    vat6: 'Utgående moms på försäljning inom Sverige, 6%',
+    rounding: 'Öres- och kronutjämning'
+  };
+  return used.filter(name => defaultSieAccounts[name] && accounts[name] === defaultSieAccounts[name])
+    .map(name => `#KONTO ${accounts[name]} ${sieQuoted(labels[name])}`);
+}
+function exportSie4i() {
+  if (!validate()) return;
+  if (blockedStorage.has(keys.sieAccounts)) {
+    showStatus('SIE-kontomappningen kunde inte läsas från webbläsarens lagring. Kontrollera lagringen innan du exporterar.', true);
+    return;
+  }
+  const invoice = invoiceData();
+  const seller = sellerData();
+  if (!seller.sellerName.trim()) {
+    showStatus('Ange företagets namn innan du exporterar en SIE 4i-verifikation.', true);
+    return;
+  }
+  const rawOrganizationNumber = seller.sellerOrg.trim();
+  const organizationDigits = rawOrganizationNumber.replace(/[\s-]/g, '');
+  if (rawOrganizationNumber && (!/^[\d\s-]+$/.test(rawOrganizationNumber) || !/^\d{10}$/.test(organizationDigits))) {
+    showStatus('Ange ett giltigt svenskt organisationsnummer med tio siffror, eller lämna fältet tomt.', true);
+    return;
+  }
+  if (invoice.reduction !== 'none') {
+    showStatus('SIE 4i-export av ROT/RUT-fakturor kräver särskild kontomappning och stöds inte ännu.', true);
+    return;
+  }
+  if (invoice.reverseVat) {
+    showStatus('SIE 4i-export av fakturor med omvänd betalningsskyldighet kräver särskild kontomappning och stöds inte ännu.', true);
+    return;
+  }
+  const calculated = calculate(invoice.lines, invoice.reduction, invoice.reverseVat);
+  if (calculated.total <= 0n) {
+    showStatus('Fakturan måste ha ett belopp större än noll för att skapa ett bokföringsverifikat.', true);
+    return;
+  }
+  const accounts = sieAccountsFromForm();
+  const accountError = sieAccountError(accounts);
+  if (accountError) { showStatus(accountError, true); return; }
+
+  const salesAccounts = [];
+  const vatAccounts = [];
+  const usedAccountRoles = ['receivable'];
+  const transactions = [{ account: accounts.receivable, amount: calculated.total }];
+  for (const vat of calculated.vat) {
+    if (vat.base === 0n) continue;
+    const salesAccount = accounts[`sales${vat.rate}`];
+    if (!salesAccount) {
+      showStatus(`Ange ett försäljningskonto för fakturarader med ${vat.rate} % moms innan du exporterar.`, true);
+      return;
+    }
+    salesAccounts.push(salesAccount);
+    usedAccountRoles.push(`sales${vat.rate}`);
+    transactions.push({ account: salesAccount, amount: -vat.base });
+    if (vat.amount > 0n) {
+      const vatAccount = accounts[`vat${vat.rate}`];
+      if (!vatAccount) {
+        showStatus(`Ange ett momskonto för fakturarader med ${vat.rate} % moms innan du exporterar.`, true);
+        return;
+      }
+      vatAccounts.push(vatAccount);
+      usedAccountRoles.push(`vat${vat.rate}`);
+      transactions.push({ account: vatAccount, amount: -vat.amount });
+    }
+  }
+  if (calculated.rounding !== 0n) {
+    transactions.push({ account: accounts.rounding, amount: -calculated.rounding });
+    usedAccountRoles.push('rounding');
+  }
+  const protectedAccounts = [accounts.receivable, ...vatAccounts];
+  if (calculated.rounding !== 0n) protectedAccounts.push(accounts.rounding);
+  if (new Set(protectedAccounts).size !== protectedAccounts.length ||
+      salesAccounts.some(account => protectedAccounts.includes(account))) {
+    showStatus('Konton för kundfordringar, försäljning, moms och avrundning måste vara separata i SIE-mappningen.', true);
+    return;
+  }
+  const balance = transactions.reduce((sum, transaction) => sum + transaction.amount, 0n);
+  if (balance !== 0n) {
+    showStatus('SIE-verifikationen balanserar inte. Kontrollera fakturarader och kontomappning.', true);
+    return;
+  }
+
+  const todayDate = today().replace(/-/g, '');
+  const invoiceDate = invoice.date.replace(/-/g, '');
+  const lines = [
+    '#FLAGGA 0',
+    '#PROGRAM "FakturaPortalen" "1.0"',
+    '#FORMAT PC8',
+    `#GEN ${todayDate} FakturaPortalen`,
+    '#SIETYP 4',
+    `#FNAMN ${sieQuoted(seller.sellerName.trim())}`
+  ];
+  if (organizationDigits) lines.push(`#ORGNR ${organizationDigits.slice(0, 6)}-${organizationDigits.slice(6)}`);
+  lines.push('#VALUTA SEK', ...sieAccountDeclarations(accounts, [...new Set(usedAccountRoles)]));
+  lines.push(
+    `#VER "" "" ${invoiceDate} ${sieQuoted(`Faktura ${invoice.number.trim()} - ${invoice.customerName.trim()}`)} {`,
+    ...transactions.map(transaction => `#TRANS ${transaction.account} {} ${sieAmount(transaction.amount)}`),
+    '}'
+  );
+  let bytes;
+  try {
+    bytes = encodeSiePc8(lines.join('\r\n') + '\r\n');
+  } catch (error) {
+    showStatus('SIE 4i kräver PC8-teckenuppsättning. Ta bort tecken som inte stöds, till exempel emoji, och försök igen.', true);
+    return;
+  }
+  downloadFile(new Blob([bytes], { type: 'application/octet-stream' }), `${csvFilename(invoice)}.se`);
+  showStatus('SIE 4i-verifikationen har exporterats. Kontrollera den och importera den i bokföringsprogrammet.');
+}
+
 const savedSeller = readStorage(keys.seller, null, validSeller);
 if (savedSeller) { setFields(savedSeller, sellerFields); logo = savedSeller.logo; }
 history = readStorage(keys.history, [], validHistory);
 setTheme(readStorage(keys.theme, 'light', value => value === 'light' || value === 'dark'));
+if (!isQuote) {
+  sieAccounts = readStorage(keys.sieAccounts, { ...defaultSieAccounts }, validSieAccounts);
+  sieAccountFields.forEach(name => {
+    document.querySelector(`[data-sie-account][name="${name}"]`).value = sieAccounts[name];
+  });
+}
 field('date').value = today();
 addLine();
 renderHistory();
@@ -558,13 +785,16 @@ document.getElementById('new-button').addEventListener('click', () => {
   showStatus(isQuote ? 'En ny offert har skapats. Säljaruppgifterna är kvar.' : 'En ny faktura har skapats. Säljaruppgifterna är kvar.');
 });
 document.getElementById('print-button').addEventListener('click', () => { if (validate()) window.print(); });
-function downloadJson(data, filename) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
   const link = element('a');
   link.href = url;
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadJson(data, filename) {
+  downloadFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename);
 }
 function quoteExport() {
   const quote = invoiceData();
@@ -621,6 +851,9 @@ document.getElementById('export-button').addEventListener('click', () => {
 if (isQuote) {
   document.getElementById('convert-button').addEventListener('click', () => exportQuote(true));
 } else {
+  document.getElementById('sie-account-form').addEventListener('submit', saveSieAccountSettings);
+  document.getElementById('export-csv-button').addEventListener('click', exportInvoiceCsv);
+  document.getElementById('export-sie-button').addEventListener('click', exportSie4i);
   const importFile = document.getElementById('import-file');
   document.getElementById('import-button').addEventListener('click', () => importFile.click());
   importFile.addEventListener('change', async () => {
