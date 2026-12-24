@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Skriv eller rita en signatur på en PDF direkt i webbläsaren.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Signeringsbordet – Kontorslådan</title>
+  <link rel="stylesheet" href="../Korjournalen/style.css">
+  <style>
+    .layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+    .editor-column { display: grid; gap: 18px; }
+    .fields select, .fields input[type="file"], .fields input[type="text"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 6px;
+      padding: 10px 11px;
+      border: 1px solid #cdded5;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    .fields select { height: 44px; padding-block: 0; }
+    .fields input[type="file"] { padding: 9px; }
+    .wide { grid-column: 1 / -1; }
+    .signature-modes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .signature-modes label { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f8fbf9; cursor: pointer; }
+    .signature-modes input { accent-color: var(--green); }
+    .signature-mode[hidden] { display: none; }
+    .signature-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 10px;
+      border: 1px solid #cdded5;
+      border-radius: 9px;
+      background: #fff;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .signature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+    .signature-actions input[type="range"] { flex: 1 1 150px; accent-color: var(--green); }
+    .signature-actions label { display: flex; flex: 1 1 240px; align-items: center; gap: 8px; }
+    .signature-actions output { min-width: 45px; color: var(--muted); font-size: .78rem; }
+    .page-count { margin-top: 8px; color: var(--green); font-size: .8rem; font-weight: 700; }
+    .preview-card { min-width: 0; padding: 22px; }
+    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .preview-head h2 { font-size: 1.2rem; }
+    .page-navigation { display: flex; align-items: center; gap: 6px; }
+    .page-navigation .icon-button { min-width: 38px; min-height: 38px; }
+    .preview-note { margin-top: 8px; color: var(--muted); font-size: .78rem; }
+    .page-scroll { max-height: 72vh; min-height: 380px; margin-top: 14px; padding: 14px; overflow: auto; border: 1px solid var(--line); border-radius: 11px; background: #e8efeb; text-align: center; }
+    .page-stage { position: relative; display: inline-block; vertical-align: top; background: #fff; box-shadow: 0 3px 14px rgba(20, 45, 35, .14); }
+    .page-stage[hidden] { display: none; }
+    #pdf-canvas { display: block; }
+    #signature-preview {
+      position: absolute;
+      z-index: 1;
+      max-width: 55%;
+      height: auto;
+      cursor: move;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    #signature-preview[hidden] { display: none; }
+    .empty-preview { display: grid; place-items: center; min-height: 350px; color: var(--muted); font-size: .9rem; }
+    .place-active { cursor: crosshair; touch-action: none; }
+    .place-button { width: 100%; margin-top: 14px; }
+    .field-note { margin-top: 8px; }
+    .warning { margin-top: 14px; padding: 13px 15px; border: 1px solid #ead9ad; border-radius: 9px; background: #fff9eb; color: #66551d; font-size: .78rem; }
+    .warning strong { display: block; margin-bottom: 3px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) {
+      .preview-card { padding: 16px; }
+      .page-scroll { max-height: 65vh; min-height: 280px; padding: 8px; }
+      .page-navigation { gap: 3px; }
+      .page-navigation .icon-button { min-width: 34px; min-height: 34px; }
+    }
+    @media print {
+      @page { size: A4; margin: 15mm; }
+      body { background: #fff; }
+      .topbar, main > .intro, main > .status, .editor-column, .preview-head, .preview-note, .place-button, .warning { display: none !important; }
+      main { display: block; width: auto; margin: 0; padding: 0; }
+      .layout { display: block; }
+      .preview-card { padding: 0; border: 0; box-shadow: none; }
+      .page-scroll { max-height: none; min-height: 0; margin: 0; padding: 0; overflow: visible; border: 0; background: #fff; }
+      .page-stage { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../Kontorsladan/index.html"><span class="brand-mark" aria-hidden="true">S</span> Signeringsbordet</a>
+      <a class="back-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">EN DEL AV KONTORSLÅDAN</p>
+        <h1>Skriv under enkelt med <span>Signeringsbordet.</span></h1>
+        <p>Rita med mus, finger eller penna – eller skriv namnet direkt på PDF:en.</p>
+      </div>
+      <span class="local-badge">● Dokumentet stannar på din enhet</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <div class="editor-column">
+        <section class="card" aria-labelledby="file-title">
+          <div class="section-heading">
+            <span class="section-icon" aria-hidden="true">1</span>
+            <div><h2 id="file-title">Öppna ett dokument</h2><p>Välj en PDF-fil från din enhet.</p></div>
+          </div>
+          <div class="fields">
+            <label class="wide" for="pdf-file">PDF-fil
+              <input id="pdf-file" type="file" accept=".pdf,application/pdf">
+            </label>
+          </div>
+          <p id="page-count" class="page-count" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-labelledby="signature-title">
+          <div class="section-heading">
+            <span class="section-icon" aria-hidden="true">2</span>
+            <div><h2 id="signature-title">Skapa din signatur</h2><p>Rita eller skriv ditt namn.</p></div>
+          </div>
+          <div class="signature-modes" role="radiogroup" aria-label="Typ av signatur">
+            <label><input type="radio" name="signature-mode" value="draw" checked> Rita</label>
+            <label><input type="radio" name="signature-mode" value="type"> Skriv namn</label>
+          </div>
+          <div id="draw-mode" class="signature-mode">
+            <canvas id="signature-canvas" class="signature-canvas" width="1200" height="300" aria-label="Rityta för signatur"></canvas>
+            <p class="field-note">Rita i rutan med mus, finger eller penna. Den fungerar även på surfplatta.</p>
+            <button id="clear-signature" class="button secondary" type="button">Rensa signaturen</button>
+          </div>
+          <div id="type-mode" class="signature-mode" hidden>
+            <div class="fields">
+              <label class="wide" for="typed-name">Namn
+                <input id="typed-name" type="text" maxlength="80" autocomplete="name" placeholder="Skriv ditt namn">
+              </label>
+              <label class="wide" for="signature-style">Stil
+                <select id="signature-style">
+                  <option value="Segoe Script, Brush Script MT, cursive">Handskrift</option>
+                  <option value="Brush Script MT, Segoe Script, cursive">Klassisk</option>
+                  <option value="cursive">Enkel</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="signature-actions">
+            <label for="signature-width">Signaturens bredd
+              <input id="signature-width" type="range" min="90" max="300" value="190">
+              <output id="signature-width-value" for="signature-width">190 px</output>
+            </label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="place-title">
+          <div class="section-heading">
+            <span class="section-icon" aria-hidden="true">3</span>
+            <div><h2 id="place-title">Placera och spara</h2><p>Välj sida, placera signaturen och ladda ner.</p></div>
+          </div>
+          <button id="place-button" class="button secondary place-button" type="button" disabled>Placera signatur på sidan</button>
+          <button id="download-button" class="button primary place-button" type="button" disabled>Ladda ner signerad PDF</button>
+          <div class="warning">
+            <strong>För vanliga dokument</strong>
+            Den här funktionen lägger till en visuell signatur. Den verifierar inte identitet och ersätter inte BankID eller en avancerad elektronisk signering.
+          </div>
+        </section>
+      </div>
+
+      <section class="card preview-card" aria-labelledby="preview-title">
+        <div class="preview-head">
+          <div>
+            <p class="eyebrow">DOKUMENTFÖRHANDSVISNING</p>
+            <h2 id="preview-title">Placera signaturen</h2>
+          </div>
+          <div class="page-navigation">
+            <button id="previous-page" class="icon-button" type="button" aria-label="Föregående sida" disabled>←</button>
+            <label class="sr-only" for="page-select">Välj sida</label>
+            <select id="page-select" aria-label="Välj sida" disabled></select>
+            <button id="next-page" class="icon-button" type="button" aria-label="Nästa sida" disabled>→</button>
+          </div>
+        </div>
+        <p class="preview-note">Välj en sida. Tryck sedan på sidan för att placera signaturen. Dra signaturen för att justera läget.</p>
+        <div class="page-scroll">
+          <div id="empty-preview" class="empty-preview">Ladda upp en PDF för att visa sidorna här.</div>
+          <div id="page-stage" class="page-stage" hidden>
+            <canvas id="pdf-canvas" aria-label="PDF-sida"></canvas>
+            <img id="signature-preview" alt="Förhandsvisning av signaturen" draggable="false" hidden>
+          </div>
+        </div>
+        <button id="place-button-preview" class="button secondary place-button" type="button" disabled>Placera signatur på sidan</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="../PDFverkstaden/pdf-lib.min.js"></script>
+  <script src="pdf.min.js"></script>
+  <script>
+    (() => {
+      const { PDFDocument, degrees } = PDFLib;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.js", document.baseURI).toString();
+
+      const fileInput = document.getElementById("pdf-file");
+      const pageCountLabel = document.getElementById("page-count");
+      const pageSelect = document.getElementById("page-select");
+      const pageStage = document.getElementById("page-stage");
+      const emptyPreview = document.getElementById("empty-preview");
+      const pdfCanvas = document.getElementById("pdf-canvas");
+      const signatureCanvas = document.getElementById("signature-canvas");
+      const signatureImage = document.getElementById("signature-preview");
+      const widthInput = document.getElementById("signature-width");
+      const widthOutput = document.getElementById("signature-width-value");
+      const placeButton = document.getElementById("place-button");
+      const previewPlaceButton = document.getElementById("place-button-preview");
+      const downloadButton = document.getElementById("download-button");
+      const status = document.getElementById("status");
+      const drawContext = signatureCanvas.getContext("2d");
+      let pdfBytes = null;
+      let pdfDocument = null;
+      let pdfJsDocument = null;
+      let currentViewport = null;
+      let signatureBytes = null;
+      let signatureUrl = "";
+      let placement = null;
+      let signatureReady = false;
+      let isDrawing = false;
+      let hasInk = false;
+      let placing = false;
+      let dragOffset = null;
+      let renderId = 0;
+      let loadId = 0;
+      let signatureId = 0;
+      let activeRenderTask = null;
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+        status.hidden = !message;
+      }
+
+      function updateButtons() {
+        const pageLoaded = !!pdfDocument && !!pdfJsDocument;
+        const onCurrentPage = placement && placement.pageIndex === Number(pageSelect.value);
+        const canPlace = signatureReady && pageLoaded;
+        placeButton.disabled = !canPlace;
+        previewPlaceButton.disabled = !canPlace;
+        downloadButton.disabled = !signatureReady || !pdfDocument || !placement;
+        pageSelect.disabled = !pageLoaded;
+        document.getElementById("previous-page").disabled = !pageLoaded || Number(pageSelect.value) <= 0;
+        document.getElementById("next-page").disabled = !pageLoaded || Number(pageSelect.value) >= pdfJsDocument.numPages - 1;
+        signatureImage.hidden = !onCurrentPage;
+      }
+
+      function clampPlacement() {
+        if (!placement || !currentViewport || placement.pageIndex !== Number(pageSelect.value)) return;
+        placement.width = Math.min(placement.width, currentViewport.width);
+        const imageHeight = placement.width * (signatureCanvas.height / signatureCanvas.width);
+        placement.x = Math.max(0, Math.min(placement.x, currentViewport.width - placement.width));
+        placement.y = Math.max(0, Math.min(placement.y, currentViewport.height - imageHeight));
+        signatureImage.style.left = `${placement.x}px`;
+        signatureImage.style.top = `${placement.y}px`;
+        signatureImage.style.width = `${placement.width}px`;
+      }
+
+      function updatePlacementView() {
+        if (!placement || placement.pageIndex !== Number(pageSelect.value)) {
+          signatureImage.hidden = true;
+          updateButtons();
+          return;
+        }
+        placement.viewport = currentViewport;
+        signatureImage.src = signatureUrl;
+        clampPlacement();
+        signatureImage.hidden = false;
+        updateButtons();
+      }
+
+      function setSignature(blob) {
+        const id = ++signatureId;
+        if (signatureUrl) URL.revokeObjectURL(signatureUrl);
+        signatureBytes = null;
+        signatureUrl = "";
+        signatureReady = false;
+        placement = null;
+        if (!blob) {
+          updatePlacementView();
+          return;
+        }
+        signatureUrl = URL.createObjectURL(blob);
+        signatureBytes = null;
+        blob.arrayBuffer().then((buffer) => {
+          if (id !== signatureId) return;
+          signatureBytes = new Uint8Array(buffer);
+          signatureReady = true;
+          signatureImage.src = signatureUrl;
+          updatePlacementView();
+          setStatus("Signaturen är klar. Välj var den ska placeras på sidan.", false);
+        }).catch((error) => {
+          if (id !== signatureId) return;
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`Signaturbilden kunde inte läsas: ${reason}`, true);
+        });
+      }
+
+      function clearSignature() {
+        hasInk = false;
+        drawContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+        setSignature(null);
+        setStatus("Signaturen har rensats.", false);
+      }
+
+      function updateDrawSignature() {
+        if (!hasInk) {
+          setSignature(null);
+          return;
+        }
+        const id = ++signatureId;
+        signatureCanvas.toBlob((blob) => {
+          if (id !== signatureId) return;
+          if (!blob) {
+            setStatus("Signaturen kunde inte göras till en bild. Försök igen.", true);
+            return;
+          }
+          setSignature(blob);
+        }, "image/png");
+      }
+
+      function drawTextSignature() {
+        const name = document.getElementById("typed-name").value.trim();
+        if (!name) {
+          setSignature(null);
+          return;
+        }
+        drawContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+        const style = document.getElementById("signature-style").value;
+        let fontSize = 100;
+        drawContext.textAlign = "center";
+        drawContext.textBaseline = "middle";
+        drawContext.fillStyle = "#17352f";
+        drawContext.font = `${fontSize}px ${style}`;
+        while (drawContext.measureText(name).width > signatureCanvas.width - 80 && fontSize > 24) {
+          fontSize -= 4;
+          drawContext.font = `${fontSize}px ${style}`;
+        }
+        drawContext.fillText(name, signatureCanvas.width / 2, signatureCanvas.height / 2);
+        hasInk = true;
+        updateDrawSignature();
+      }
+
+      async function renderPage(pageNumber) {
+        if (activeRenderTask) {
+          activeRenderTask.cancel();
+          activeRenderTask = null;
+        }
+        const id = ++renderId;
+        let task = null;
+        try {
+          const page = await pdfJsDocument.getPage(pageNumber);
+          if (id !== renderId) return false;
+          const scale = Math.min(1.25, 780 / (page.view[2] - page.view[0]));
+          const viewport = page.getViewport({ scale });
+          const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          pdfCanvas.width = Math.ceil(viewport.width * pixelRatio);
+          pdfCanvas.height = Math.ceil(viewport.height * pixelRatio);
+          pdfCanvas.style.width = `${viewport.width}px`;
+          pdfCanvas.style.height = `${viewport.height}px`;
+          pageStage.style.width = `${viewport.width}px`;
+          pageStage.style.height = `${viewport.height}px`;
+          currentViewport = viewport;
+          const context = pdfCanvas.getContext("2d");
+          const transform = pixelRatio === 1 ? null : [pixelRatio, 0, 0, pixelRatio, 0, 0];
+          task = page.render({ canvasContext: context, viewport, transform });
+          activeRenderTask = task;
+          await task.promise;
+          if (activeRenderTask === task) activeRenderTask = null;
+          if (id !== renderId) return false;
+          emptyPreview.hidden = true;
+          pageStage.hidden = false;
+          updatePlacementView();
+          return true;
+        } catch (error) {
+          if (task && activeRenderTask === task) activeRenderTask = null;
+          if (id !== renderId) return false;
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`PDF-sidan kunde inte visas: ${reason}`, true);
+          return false;
+        }
+      }
+
+      async function loadPdf(file) {
+        const id = ++loadId;
+        renderId += 1;
+        if (activeRenderTask) {
+          activeRenderTask.cancel();
+          activeRenderTask = null;
+        }
+        const previousPdfJsDocument = pdfJsDocument;
+        pdfDocument = null;
+        pdfJsDocument = null;
+        pdfBytes = null;
+        currentViewport = null;
+        placement = null;
+        placing = false;
+        dragOffset = null;
+        pageStage.classList.remove("place-active");
+        pageCountLabel.textContent = "";
+        pageSelect.replaceChildren();
+        pageStage.hidden = true;
+        emptyPreview.hidden = false;
+        emptyPreview.textContent = "Läser PDF-filen lokalt…";
+        updateButtons();
+        if (previousPdfJsDocument) await previousPdfJsDocument.destroy();
+        if (id !== loadId) return;
+        if (!file) {
+          emptyPreview.textContent = "Ladda upp en PDF för att visa sidorna här.";
+          setStatus("", false);
+          return;
+        }
+        if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+          fileInput.value = "";
+          emptyPreview.textContent = "Ladda upp en PDF för att visa sidorna här.";
+          setStatus("Välj en fil i PDF-format.", true);
+          return;
+        }
+        setStatus("Öppnar PDF-filen lokalt…", false);
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const [pdf, pdfJs] = await Promise.all([
+            PDFDocument.load(bytes.slice()),
+            pdfjsLib.getDocument({ data: bytes.slice() }).promise
+          ]);
+          if (id !== loadId) {
+            await pdfJs.destroy();
+            return;
+          }
+          pdfBytes = bytes;
+          pdfDocument = pdf;
+          pdfJsDocument = pdfJs;
+          pageCountLabel.textContent = `${pdf.getPageCount()} sidor`;
+          for (let index = 0; index < pdf.getPageCount(); index += 1) {
+            const option = document.createElement("option");
+            option.value = String(index);
+            option.textContent = `Sida ${index + 1} av ${pdf.getPageCount()}`;
+            pageSelect.appendChild(option);
+          }
+          pageSelect.value = "0";
+          emptyPreview.hidden = true;
+          pageStage.hidden = false;
+          updateButtons();
+          const rendered = await renderPage(1);
+          if (id !== loadId) return;
+          if (rendered) setStatus("PDF:en är redo. Skapa eller rita signaturen och placera den på sidan.", false);
+        } catch (error) {
+          if (id !== loadId) return;
+          const reason = error instanceof Error ? error.message : String(error);
+          pdfDocument = null;
+          pdfJsDocument = null;
+          pdfBytes = null;
+          pageCountLabel.textContent = "";
+          pageStage.hidden = true;
+          emptyPreview.hidden = false;
+          emptyPreview.textContent = "Ladda upp en PDF för att visa sidorna här.";
+          updateButtons();
+          setStatus(`PDF-filen kunde inte öppnas: ${reason}`, true);
+        }
+      }
+
+      function activeSignatureMode() {
+        return document.querySelector('input[name="signature-mode"]:checked').value;
+      }
+
+      function updateSignatureMode() {
+        const isDraw = activeSignatureMode() === "draw";
+        document.getElementById("draw-mode").hidden = !isDraw;
+        document.getElementById("type-mode").hidden = isDraw;
+        if (!isDraw) drawTextSignature();
+        else if (hasInk) updateDrawSignature();
+        else setSignature(null);
+      }
+
+      function pageCoordinates(event) {
+        const bounds = pageStage.getBoundingClientRect();
+        return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+      }
+
+      function placeSignature(event) {
+        const point = pageCoordinates(event);
+        const width = Number(widthInput.value);
+        const height = width * (signatureCanvas.height / signatureCanvas.width);
+        placement = {
+          pageIndex: Number(pageSelect.value),
+          x: point.x - width / 2,
+          y: point.y - height / 2,
+          width,
+          viewport: currentViewport
+        };
+        placing = false;
+        pageStage.classList.remove("place-active");
+        updatePlacementView();
+        setStatus("Signaturen är placerad. Dra den för att finjustera läget eller ladda ner PDF:en.", false);
+      }
+
+      function beginPlacement() {
+        if (!signatureReady) {
+          setStatus("Skapa eller rita en signatur först.", true);
+          return;
+        }
+        if (!pdfDocument) {
+          setStatus("Öppna en PDF-fil först.", true);
+          return;
+        }
+        placing = true;
+        pageStage.classList.add("place-active");
+        setStatus("Tryck eller klicka på sidan där signaturen ska placeras.", false);
+        pageStage.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+
+      async function saveSignedPdf() {
+        if (!pdfBytes || !signatureBytes || !placement) return;
+        downloadButton.disabled = true;
+        setStatus("Lägger till signaturen lokalt…", false);
+        try {
+          const signed = await PDFDocument.load(pdfBytes.slice());
+          const signature = await signed.embedPng(signatureBytes);
+          const page = signed.getPage(placement.pageIndex);
+          const viewport = placement.viewport;
+          const bottomLeft = viewport.convertToPdfPoint(
+            placement.x,
+            placement.y + placement.width * (signatureCanvas.height / signatureCanvas.width)
+          );
+          page.drawImage(signature, {
+            x: bottomLeft[0],
+            y: bottomLeft[1],
+            width: placement.width / viewport.scale,
+            height: placement.width * (signatureCanvas.height / signatureCanvas.width) / viewport.scale,
+            rotate: degrees(viewport.rotation)
+          });
+          const bytes = await signed.save();
+          const filename = fileInput.files[0].name.replace(/\.pdf$/i, "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-") || "dokument";
+          const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${filename}-signerat.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setStatus("Den signerade PDF-filen har laddats ner.", false);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`Den signerade PDF-filen kunde inte skapas: ${reason}`, true);
+        } finally {
+          updateButtons();
+        }
+      }
+
+      fileInput.addEventListener("change", () => loadPdf(fileInput.files && fileInput.files[0]));
+      pageSelect.addEventListener("change", () => {
+        updateButtons();
+        renderPage(Number(pageSelect.value) + 1);
+      });
+      document.getElementById("previous-page").addEventListener("click", () => {
+        if (Number(pageSelect.value) > 0) {
+          pageSelect.value = String(Number(pageSelect.value) - 1);
+          pageSelect.dispatchEvent(new Event("change"));
+        }
+      });
+      document.getElementById("next-page").addEventListener("click", () => {
+        if (pdfJsDocument && Number(pageSelect.value) < pdfJsDocument.numPages - 1) {
+          pageSelect.value = String(Number(pageSelect.value) + 1);
+          pageSelect.dispatchEvent(new Event("change"));
+        }
+      });
+
+      signatureCanvas.addEventListener("pointerdown", (event) => {
+        if (activeSignatureMode() !== "draw") return;
+        event.preventDefault();
+        signatureCanvas.setPointerCapture(event.pointerId);
+        const bounds = signatureCanvas.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * signatureCanvas.width / bounds.width;
+        const y = (event.clientY - bounds.top) * signatureCanvas.height / bounds.height;
+        isDrawing = true;
+        hasInk = true;
+        drawContext.beginPath();
+        drawContext.arc(x, y, 4, 0, Math.PI * 2);
+        drawContext.fillStyle = "#17352f";
+        drawContext.fill();
+        drawContext.beginPath();
+        drawContext.moveTo(x, y);
+      });
+      signatureCanvas.addEventListener("pointermove", (event) => {
+        if (!isDrawing) return;
+        const bounds = signatureCanvas.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * signatureCanvas.width / bounds.width;
+        const y = (event.clientY - bounds.top) * signatureCanvas.height / bounds.height;
+        drawContext.lineWidth = 8;
+        drawContext.lineCap = "round";
+        drawContext.lineJoin = "round";
+        drawContext.strokeStyle = "#17352f";
+        drawContext.lineTo(x, y);
+        drawContext.stroke();
+        drawContext.beginPath();
+        drawContext.moveTo(x, y);
+      });
+      function endDrawing() {
+        if (!isDrawing) return;
+        isDrawing = false;
+        updateDrawSignature();
+      }
+      signatureCanvas.addEventListener("pointerup", endDrawing);
+      signatureCanvas.addEventListener("pointercancel", endDrawing);
+
+      pageStage.addEventListener("pointerdown", (event) => {
+        if (!signatureReady) return;
+        if (event.target === signatureImage && placement && placement.pageIndex === Number(pageSelect.value)) {
+          event.preventDefault();
+          const point = pageCoordinates(event);
+          dragOffset = { x: point.x - placement.x, y: point.y - placement.y };
+          pageStage.setPointerCapture(event.pointerId);
+          return;
+        }
+        if (placing && event.target !== signatureImage) {
+          event.preventDefault();
+          pageStage.setPointerCapture(event.pointerId);
+          placeSignature(event);
+        }
+      });
+      pageStage.addEventListener("pointermove", (event) => {
+        if (!dragOffset || !placement) return;
+        const point = pageCoordinates(event);
+        placement.x = point.x - dragOffset.x;
+        placement.y = point.y - dragOffset.y;
+        clampPlacement();
+      });
+      function endDragging() {
+        if (!dragOffset) return;
+        dragOffset = null;
+        updateButtons();
+      }
+      pageStage.addEventListener("pointerup", endDragging);
+      pageStage.addEventListener("pointercancel", endDragging);
+
+      document.querySelectorAll('input[name="signature-mode"]').forEach((input) => {
+        input.addEventListener("change", updateSignatureMode);
+      });
+      document.getElementById("clear-signature").addEventListener("click", clearSignature);
+      document.getElementById("typed-name").addEventListener("input", drawTextSignature);
+      document.getElementById("signature-style").addEventListener("change", drawTextSignature);
+      widthInput.addEventListener("input", () => {
+        widthOutput.value = `${widthInput.value} px`;
+        if (placement) {
+          placement.width = Number(widthInput.value);
+          clampPlacement();
+          updateButtons();
+        }
+      });
+      placeButton.addEventListener("click", beginPlacement);
+      previewPlaceButton.addEventListener("click", beginPlacement);
+      downloadButton.addEventListener("click", saveSignedPdf);
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>
