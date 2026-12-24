@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Skapa redigerbara utkast till integritetspolicy, allmänna villkor och konsultavtal.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Avtalsgeneratorn – Kontorslådan</title>
+  <link rel="stylesheet" href="../Korjournalen/style.css">
+  <style>
+    .layout { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
+    .fields textarea, .fields select {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 6px;
+      padding: 10px 11px;
+      border: 1px solid #cdded5;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    .type-field[hidden] { display: none; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .fields textarea { resize: vertical; }
+    .preview-column { position: sticky; top: 20px; }
+    .preview-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+    .preview-heading .eyebrow { margin-bottom: 5px; }
+    .preview-heading h2 { font-size: 1.35rem; }
+    .preview-heading span { color: var(--muted); font-size: .76rem; }
+    #document-output {
+      display: block;
+      width: 100%;
+      min-height: 640px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: #23332d;
+      font: 14px/1.65 "Segoe UI", Arial, sans-serif;
+      resize: vertical;
+      white-space: pre-wrap;
+    }
+    #document-print { display: none; }
+    .output-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .notice { margin-top: 20px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .preview-column { position: static; }
+    }
+    @media print {
+      @page { size: A4; margin: 18mm; }
+      body { background: #fff; color: #111; font: 11pt/1.5 Georgia, serif; }
+      .topbar, main > .intro, main > .status, .editor, .preview-heading, .output-actions, .notice { display: none !important; }
+      main { display: block; width: auto; margin: 0; padding: 0; }
+      .layout { display: block; }
+      .preview-column { position: static; }
+      #document-output { display: none; }
+      #document-print {
+        display: block;
+        margin: 0;
+        color: #111;
+        font: 11pt/1.5 Georgia, serif;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      #document-output {
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../Kontorsladan/index.html"><span class="brand-mark" aria-hidden="true">A</span> Avtalsgeneratorn</a>
+      <a class="back-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">EN DEL AV KONTORSLÅDAN</p>
+        <h1>Skapa ett utkast med <span>Avtalsgeneratorn.</span></h1>
+        <p>Fyll i dina uppgifter och få en text att granska och anpassa.</p>
+      </div>
+      <span class="local-badge">● Hanteras på din enhet</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <section class="card editor" aria-labelledby="form-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">§</span>
+          <div><h2 id="form-title">Välj dokument och fyll i</h2><p>Texten uppdateras direkt i förhandsvisningen.</p></div>
+        </div>
+        <form id="document-form">
+          <div class="fields">
+            <label class="wide">Dokumenttyp
+              <select name="documentType" id="document-type">
+                <option value="privacy">Integritetspolicy (GDPR)</option>
+                <option value="terms">Allmänna villkor</option>
+                <option value="consulting">Enkelt konsultavtal</option>
+              </select>
+            </label>
+
+            <label class="wide">Företagsnamn <span class="required">*</span>
+              <input name="company" autocomplete="organization" maxlength="160" placeholder="Ditt företagsnamn" required>
+            </label>
+            <label>Organisationsnummer <span class="optional">valfritt</span>
+              <input name="orgNumber" maxlength="40" placeholder="XXXXXX-XXXX">
+            </label>
+            <label class="wide">Adress <span class="optional">valfritt</span>
+              <input name="address" autocomplete="street-address" maxlength="200" placeholder="Gatuadress, postnummer och ort">
+            </label>
+            <label>E-post <span class="optional">valfritt</span>
+              <input name="email" type="email" autocomplete="email" maxlength="160" placeholder="kontakt@foretag.se">
+            </label>
+            <label>Telefon <span class="optional">valfritt</span>
+              <input name="phone" type="tel" autocomplete="tel" maxlength="60">
+            </label>
+            <label class="wide">Webbplats <span class="optional">valfritt</span>
+              <input name="website" type="url" maxlength="200" placeholder="https://www.foretag.se">
+            </label>
+
+            <label class="wide type-field" data-for="privacy">Vilka personuppgifter behandlas?
+              <textarea name="dataTypes" rows="3" maxlength="1500" placeholder="Till exempel namn, e-postadress och uppgifter som skickas via kontaktformulär"></textarea>
+            </label>
+            <label class="wide type-field" data-for="privacy">Ändamål med behandlingen
+              <textarea name="dataPurposes" rows="3" maxlength="1500" placeholder="Beskriv varför uppgifterna behövs"></textarea>
+            </label>
+            <label class="wide type-field" data-for="privacy">Rättslig grund och lagringstid
+              <textarea name="legalBasis" rows="3" maxlength="1500" placeholder="Ange rättslig grund för varje ändamål och hur länge uppgifterna sparas"></textarea>
+            </label>
+            <label class="wide type-field" data-for="privacy">Mottagare, tjänsteleverantörer och överföringar
+              <textarea name="recipients" rows="3" maxlength="1500" placeholder="Beskriv vilka som kan få tillgång till uppgifterna, inklusive leverantörer"></textarea>
+            </label>
+            <label class="wide type-field" data-for="privacy">Cookies och liknande tekniker <span class="optional">valfritt</span>
+              <textarea name="cookies" rows="2" maxlength="1000" placeholder="Beskriv vilka cookies som används eller ange att inga används"></textarea>
+            </label>
+
+            <label class="wide type-field" data-for="terms">Vad erbjuder företaget?
+              <textarea name="offering" rows="3" maxlength="1500" placeholder="Beskriv tjänsterna eller produkterna och hur beställning går till"></textarea>
+            </label>
+            <label class="wide type-field" data-for="terms">Pris och betalningsvillkor
+              <textarea name="payment" rows="3" maxlength="1500" placeholder="Ange priser inklusive eller exklusive moms, betalningssätt och förfallotid"></textarea>
+            </label>
+            <label class="wide type-field" data-for="terms">Leverans, avbokning och reklamation
+              <textarea name="delivery" rows="3" maxlength="1500" placeholder="Beskriv leveransvillkor, avbokning och hur reklamationer hanteras"></textarea>
+            </label>
+            <label class="wide type-field" data-for="terms">Övriga villkor <span class="optional">valfritt</span>
+              <textarea name="otherTerms" rows="3" maxlength="1500" placeholder="Lägg till villkor som är särskilt viktiga för din verksamhet"></textarea>
+            </label>
+
+            <label class="wide type-field" data-for="consulting">Kundens namn och kontaktuppgifter
+              <textarea name="client" rows="3" maxlength="800" placeholder="Kundens företagsnamn, organisationsnummer, adress och kontaktperson"></textarea>
+            </label>
+            <label class="wide type-field" data-for="consulting">Uppdragets omfattning och leveranser
+              <textarea name="scope" rows="3" maxlength="1500" placeholder="Beskriv uppdraget, vad som ingår och vad som inte ingår"></textarea>
+            </label>
+            <label class="wide type-field" data-for="consulting">Ersättning och kostnader
+              <textarea name="fee" rows="3" maxlength="1000" placeholder="Ange timpris eller fast pris, moms, utlägg och eventuell kostnadsram"></textarea>
+            </label>
+            <label class="wide type-field" data-for="consulting">Tidsplan och betalningsvillkor
+              <textarea name="schedule" rows="3" maxlength="1000" placeholder="Ange start, milstolpar, leveransdatum och förfallotid"></textarea>
+            </label>
+            <label class="wide type-field" data-for="consulting">Sekretess, rättigheter och uppsägning <span class="optional">valfritt</span>
+              <textarea name="contractTerms" rows="4" maxlength="1800" placeholder="Kom överens om sekretess, nyttjanderätt/äganderätt och hur uppdraget kan avslutas"></textarea>
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <section class="preview-column" aria-labelledby="preview-title">
+        <div class="preview-heading">
+          <div><p class="eyebrow">REDIGERBART UTKAST</p><h2 id="preview-title">Förhandsvisning</h2></div>
+          <span>Text · A4</span>
+        </div>
+        <label class="sr-only" for="document-output">Genererad dokumenttext – du kan redigera texten här</label>
+        <textarea id="document-output" aria-describedby="preview-note" spellcheck="true"></textarea>
+        <pre id="document-print" aria-hidden="true"></pre>
+        <div class="output-actions">
+          <button id="copy-button" class="button primary" type="button">Kopiera text</button>
+          <button id="print-button" class="button secondary" type="button">Skriv ut / Spara som PDF</button>
+        </div>
+        <p id="preview-note" class="field-note">Du kan också redigera texten direkt här. Dina ändringar sparas inte automatiskt.</p>
+      </section>
+    </div>
+
+    <aside class="notice">
+      <strong>Viktigt om mallarna</strong>
+      <p>Det här är generella utkast, inte juridisk rådgivning eller garanti för att dokumentet uppfyller lagkrav i din situation. Kontrollera innehållet, fyll i alla hakparenteser och anpassa villkoren innan publicering eller signering. En integritetspolicy måste spegla den faktiska personuppgiftsbehandlingen. Uppgifterna behandlas i webbläsaren och skickas inte till någon tjänst av verktyget.</p>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById("document-form");
+      const output = document.getElementById("document-output");
+      const printOutput = document.getElementById("document-print");
+      const typeSelect = document.getElementById("document-type");
+      const status = document.getElementById("status");
+      const fieldNames = {
+        privacy: ["dataTypes", "dataPurposes", "legalBasis", "recipients", "cookies"],
+        terms: ["offering", "payment", "delivery", "otherTerms"],
+        consulting: ["client", "scope", "fee", "schedule", "contractTerms"]
+      };
+
+      function value(name, prompt) {
+        return form.elements.namedItem(name).value.trim() || `[Fyll i: ${prompt}]`;
+      }
+
+      function companyDetails() {
+        return [
+          value("company", "företagsnamn"),
+          `Organisationsnummer: ${value("orgNumber", "organisationsnummer")}`,
+          `Adress: ${value("address", "adress")}`,
+          `E-post: ${value("email", "kontaktadress")}`,
+          `Telefon: ${value("phone", "telefonnummer")}`,
+          `Webbplats: ${value("website", "webbplats")}`
+        ].join("\n");
+      }
+
+      function section(title, text) {
+        return `${title}\n${text}`;
+      }
+
+      function generatePrivacy() {
+        return [
+          "INTEGRITETSPOLICY",
+          "",
+          "Personuppgiftsansvarig",
+          companyDetails(),
+          "",
+          section("Vilka personuppgifter behandlas?", value("dataTypes", "typer av personuppgifter")),
+          "",
+          section("Ändamål", value("dataPurposes", "ändamål med behandlingen")),
+          "",
+          section("Rättslig grund och lagring", value("legalBasis", "rättslig grund och lagringstid")),
+          "",
+          section("Mottagare och överföring", value("recipients", "mottagare och eventuella överföringar")),
+          "",
+          section("Cookies", value("cookies", "information om cookies")),
+          "",
+          "Dina rättigheter",
+          "Du kan ha rätt att begära tillgång till, rättelse eller radering av dina personuppgifter, begära begränsning av behandlingen och invända mot viss behandling. Rätten till dataportabilitet gäller i vissa fall. Kontakta oss via uppgifterna ovan för frågor eller begäranden. Du kan även lämna klagomål till Integritetsskyddsmyndigheten (IMY). Kontrollera vilka rättigheter som gäller för den behandling du beskriver.",
+          "",
+          "Senast uppdaterad: [Fyll i datum]"
+        ].join("\n");
+      }
+
+      function generateTerms() {
+        return [
+          "ALLMÄNNA VILLKOR",
+          "",
+          "1. Parter och tillämpning",
+          `Dessa villkor gäller för köp av de varor eller tjänster som erbjuds av ${value("company", "företagsnamn")}. Kontaktuppgifter:\n${companyDetails()}`,
+          "",
+          section("2. Tjänster och beställning", value("offering", "erbjudande och beställningssätt")),
+          "",
+          section("3. Pris och betalning", value("payment", "pris och betalningsvillkor")),
+          "",
+          section("4. Leverans, avbokning och reklamation", value("delivery", "leverans-, avboknings- och reklamationsvillkor")),
+          "",
+          section("5. Övriga villkor", value("otherTerms", "övriga villkor")),
+          "",
+          "6. Tillämpliga regler",
+          "Tvingande regler till skydd för konsument gäller alltid när kunden är konsument. Kontrollera och ange tillämpliga regler och tvistlösningsförfarande för verksamheten innan villkoren används.",
+          "",
+          "Senast uppdaterad: [Fyll i datum]"
+        ].join("\n");
+      }
+
+      function generateConsulting() {
+        return [
+          "KONSULTAVTAL",
+          "",
+          "1. Parter",
+          `Konsult: ${companyDetails()}`,
+          `Kund: ${value("client", "kundens namn och kontaktuppgifter")}`,
+          "",
+          section("2. Uppdrag och leveranser", value("scope", "uppdragets omfattning och leveranser")),
+          "",
+          section("3. Ersättning och kostnader", value("fee", "ersättning och kostnader")),
+          "",
+          section("4. Tidsplan och betalning", value("schedule", "tidsplan och betalningsvillkor")),
+          "",
+          section("5. Sekretess, rättigheter och uppsägning", value("contractTerms", "sekretess, rättigheter och uppsägning")),
+          "",
+          "6. Ändringar",
+          "Ändringar eller tillägg till avtalet bör dokumenteras skriftligen och godkännas av båda parter.",
+          "",
+          `Ort och datum: [Fyll i]\n\nFör konsulten: ______________________________\nNamnförtydligande: [Fyll i]\n\nFör kunden: _________________________________\nNamnförtydligande: [Fyll i]`
+        ].join("\n");
+      }
+
+      function updateDocument() {
+        const type = typeSelect.value;
+        document.querySelectorAll(".type-field").forEach((field) => {
+          field.hidden = !field.dataset.for.split(" ").includes(type);
+        });
+        const generators = {
+          privacy: generatePrivacy,
+          terms: generateTerms,
+          consulting: generateConsulting
+        };
+        output.value = generators[type]();
+        printOutput.textContent = output.value;
+      }
+
+      form.addEventListener("input", updateDocument);
+      form.addEventListener("change", updateDocument);
+      output.addEventListener("input", () => {
+        printOutput.textContent = output.value;
+      });
+
+      document.getElementById("copy-button").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(output.value);
+          status.classList.remove("error");
+          status.textContent = "Dokumenttexten har kopierats.";
+          status.hidden = false;
+        } catch (error) {
+          status.classList.add("error");
+          status.textContent = "Kunde inte kopiera automatiskt. Markera texten i dokumentfältet och kopiera den manuellt.";
+          status.hidden = false;
+          output.focus();
+          output.select();
+        }
+      });
+
+      document.getElementById("print-button").addEventListener("click", () => window.print());
+      updateDocument();
+    })();
+  </script>
+</body>
+</html>

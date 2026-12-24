@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Skapa en utskriftsklar Swish-QR-kod med valfritt belopp och meddelande.">
+  <meta name="theme-color" content="#f4f8f6">
+  <title>Swishgeneratorn – Kontorslådan</title>
+  <link rel="stylesheet" href="../Korjournalen/style.css">
+  <style>
+    .layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+    .fields input[type="text"], .fields input[type="number"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      margin-top: 6px;
+      padding: 0 11px;
+      border: 1px solid #cdded5;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .qr-preview { text-align: center; }
+    .qr-preview h2 { font-size: 1.3rem; }
+    .qr-preview p { margin-top: 6px; color: var(--muted); font-size: .86rem; }
+    .qr-image-wrap {
+      display: grid;
+      place-items: center;
+      min-height: 340px;
+      margin-top: 20px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    #qr-image { display: block; width: min(100%, 300px); height: auto; }
+    #qr-image[hidden] { display: none; }
+    .qr-placeholder { max-width: 270px; color: var(--muted); font-size: .86rem; }
+    .qr-details { margin-top: 15px; color: var(--ink) !important; font-size: .9rem !important; font-weight: 700; }
+    .qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 15px; }
+    .qr-actions .button { min-width: 155px; }
+    .help { margin-top: 7px; color: var(--muted); font-size: .75rem; font-weight: 400; }
+    .notice { margin-top: 20px; }
+    .print-title { display: none; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media print {
+      @page { size: A4; margin: 18mm; }
+      body { background: #fff; color: #111; }
+      .topbar, main > .intro, main > .status, .editor, .notice, .qr-actions { display: none !important; }
+      main { display: block; width: auto; margin: 0; padding: 0; }
+      .layout { display: block; }
+      .preview-column { position: static; }
+      .qr-preview { border: 0; box-shadow: none; }
+      .print-title { display: block; margin-bottom: 5mm; font-size: 20pt; }
+      .qr-image-wrap { min-height: 0; margin-top: 8mm; padding: 0; border: 0; }
+      #qr-image { width: 75mm; }
+      .qr-preview p { color: #222 !important; font-size: 12pt !important; }
+      .qr-placeholder { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="../Kontorsladan/index.html"><span class="brand-mark" aria-hidden="true">S</span> Swishgeneratorn</a>
+      <a class="back-link" href="../Kontorsladan/index.html">← Kontorslådan</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">EN DEL AV KONTORSLÅDAN</p>
+        <h1>Ta betalt enkelt med <span>Swishgeneratorn.</span></h1>
+        <p>Skapa en QR-kod att skriva ut, visa i kassan eller skicka med en faktura.</p>
+      </div>
+      <span class="local-badge">● Skapas på din enhet</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <section class="card editor" aria-labelledby="form-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">▦</span>
+          <div><h2 id="form-title">Betalningsuppgifter</h2><p>QR-koden uppdateras medan du fyller i.</p></div>
+        </div>
+        <form id="swish-form" novalidate>
+          <div class="fields">
+            <label class="wide">Swish-nummer <span class="required">*</span>
+              <input name="number" type="text" inputmode="tel" autocomplete="off" maxlength="24" placeholder="070 123 45 67 eller 123 456 78 90" aria-describedby="number-help" required>
+              <span id="number-help" class="help">Ange ett svenskt Swish-nummer med tio siffror. Mellanslag och +46-format går bra.</span>
+            </label>
+            <label class="wide">Fast belopp i kronor <span class="optional">valfritt</span>
+              <input name="amount" type="text" inputmode="decimal" maxlength="12" placeholder="Till exempel 125,00" aria-describedby="amount-help">
+              <span id="amount-help" class="help">Lämna tomt om kunden själv ska ange belopp. Högst två decimaler.</span>
+            </label>
+            <label class="wide">Meddelande <span class="optional">valfritt</span>
+              <input name="message" type="text" maxlength="50" placeholder="Till exempel ordernummer eller namn">
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <section class="card qr-preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Din Swish-QR-kod</h2>
+        <p>Skanna med Swish-appen för att fylla i betalningen.</p>
+        <div class="qr-image-wrap">
+          <div id="qr-placeholder" class="qr-placeholder">Fyll i ett giltigt Swish-nummer för att skapa din QR-kod.</div>
+          <img id="qr-image" alt="QR-kod för Swish-betalning" hidden>
+        </div>
+        <p id="qr-details" class="qr-details" hidden></p>
+        <div class="qr-actions">
+          <button id="download-svg" class="button secondary" type="button" disabled>Ladda ner SVG</button>
+          <button id="download-png" class="button secondary" type="button" disabled>Ladda ner PNG · 1600 px</button>
+          <button id="print-button" class="button primary" type="button" disabled>Skriv ut / Spara som PDF</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="notice">
+      <strong>Kontrollera före betalning</strong>
+      <p>QR-koden fyller i mottagare och eventuellt belopp och meddelande i Swish. Kunden måste själv kontrollera uppgifterna och godkänna betalningen i sin app. Testa koden före utskrift eller delning. QR-koden skapas direkt i webbläsaren; dina uppgifter skickas inte från verktyget till någon tjänst.</p>
+    </aside>
+  </main>
+
+  <script src="qrcode-generator.min.js"></script>
+  <script>
+    (() => {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+      const form = document.getElementById("swish-form");
+      const image = document.getElementById("qr-image");
+      const placeholder = document.getElementById("qr-placeholder");
+      const details = document.getElementById("qr-details");
+      const status = document.getElementById("status");
+      const svgButton = document.getElementById("download-svg");
+      const pngButton = document.getElementById("download-png");
+      const printButton = document.getElementById("print-button");
+      let qrSvg = "";
+      let previewUrl = "";
+      let fileName = "swish-qr";
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+        status.hidden = !message;
+      }
+
+      function normalizeNumber(value) {
+        const digits = value.replace(/\D/g, "");
+        if (digits.length === 11 && digits.startsWith("46")) {
+          return `0${digits.slice(2)}`;
+        }
+        return digits;
+      }
+
+      function getAmount(value) {
+        const cleaned = value.trim().replace(/\s/g, "").replace(",", ".");
+        if (!cleaned) return { value: "", error: "" };
+        if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) {
+          return { value: "", error: "Ange ett belopp med högst två decimaler, till exempel 125,50." };
+        }
+        const amount = Number(cleaned);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 999999.99) {
+          return { value: "", error: "Beloppet måste vara större än 0 och högst 999 999,99 kr." };
+        }
+        return { value: amount.toFixed(2), error: "" };
+      }
+
+      function clearQr() {
+        qrSvg = "";
+        image.hidden = true;
+        placeholder.hidden = false;
+        details.hidden = true;
+        svgButton.disabled = true;
+        pngButton.disabled = true;
+        printButton.disabled = true;
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = "";
+        }
+      }
+
+      function updateQr() {
+        const rawNumber = form.elements.namedItem("number").value.trim();
+        const number = normalizeNumber(rawNumber);
+        const amountInput = form.elements.namedItem("amount").value;
+        const message = form.elements.namedItem("message").value.trim();
+        clearQr();
+        if (!rawNumber) {
+          setStatus("", false);
+          return;
+        }
+        if (!/^(?:07\d{8}|123\d{7})$/.test(number)) {
+          setStatus("Ange ett svenskt mobilnummer som börjar med 07 eller ett företagsnummer som börjar med 123.", true);
+          return;
+        }
+
+        const amountResult = getAmount(amountInput);
+        if (amountResult.error) {
+          setStatus(amountResult.error, true);
+          return;
+        }
+
+        try {
+          const paymentLink = new URL("https://app.swish.nu/1/p/sw/");
+          paymentLink.searchParams.set("sw", number);
+          if (amountResult.value) paymentLink.searchParams.set("amt", amountResult.value);
+          if (message) paymentLink.searchParams.set("msg", message);
+
+          const qr = qrcode(0, "H");
+          qr.addData(paymentLink.toString(), "Byte");
+          qr.make();
+          qrSvg = qr.createSvgTag(12, 48, {
+            text: `Swish-betalning till ${number}${amountResult.value ? `, ${amountResult.value} kronor` : ""}`
+          });
+          const svgBlob = new Blob([qrSvg], { type: "image/svg+xml;charset=utf-8" });
+          previewUrl = URL.createObjectURL(svgBlob);
+          image.src = previewUrl;
+          image.hidden = false;
+          placeholder.hidden = true;
+          const formattedAmount = amountResult.value
+            ? `${new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2 }).format(Number(amountResult.value))} kr`
+            : "Valfritt belopp";
+          details.textContent = `Swish ${number} · ${formattedAmount}${message ? ` · ${message}` : ""}`;
+          details.hidden = false;
+          fileName = `swish-${number}`;
+          svgButton.disabled = false;
+          pngButton.disabled = false;
+          printButton.disabled = false;
+          setStatus("", false);
+        } catch (error) {
+          clearQr();
+          const reason = error instanceof Error ? error.message : String(error);
+          setStatus(`QR-koden kunde inte skapas: ${reason}`, true);
+        }
+      }
+
+      function downloadBlob(blob, extension) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${fileName}.${extension}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      svgButton.addEventListener("click", () => {
+        if (qrSvg) downloadBlob(new Blob([qrSvg], { type: "image/svg+xml;charset=utf-8" }), "svg");
+      });
+
+      pngButton.addEventListener("click", () => {
+        if (!qrSvg) return;
+        const url = URL.createObjectURL(new Blob([qrSvg], { type: "image/svg+xml;charset=utf-8" }));
+        const qrImage = new Image();
+        qrImage.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1600;
+          canvas.height = 1600;
+          const context = canvas.getContext("2d");
+          if (!context) {
+            URL.revokeObjectURL(url);
+            setStatus("PNG-bilden kunde inte skapas i den här webbläsaren.", true);
+            return;
+          }
+          context.fillStyle = "#fff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.imageSmoothingEnabled = false;
+          context.drawImage(qrImage, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              setStatus("PNG-bilden kunde inte skapas. Försök i en annan webbläsare.", true);
+              return;
+            }
+            downloadBlob(blob, "png");
+            setStatus("PNG-bilden på 1600 × 1600 pixlar har laddats ner.", false);
+          }, "image/png");
+        };
+        qrImage.onerror = () => {
+          URL.revokeObjectURL(url);
+          setStatus("QR-bilden kunde inte läsas för PNG-export. Ladda ner SVG i stället.", true);
+        };
+        qrImage.src = url;
+      });
+
+      printButton.addEventListener("click", () => window.print());
+      form.addEventListener("input", updateQr);
+      form.addEventListener("change", updateQr);
+      updateQr();
+    })();
+  </script>
+</body>
+</html>
