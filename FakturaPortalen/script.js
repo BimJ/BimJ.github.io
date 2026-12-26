@@ -113,6 +113,25 @@ function validHistory(value) {
   return Array.isArray(value) && value.every(item => isRecord(item) && typeof item.id === 'string' &&
     typeof item.savedAt === 'string' && validSeller(item.seller) && validInvoice(item.invoice));
 }
+function normalizedInvoiceExport(data) {
+  if (!isRecord(data) || data.format !== 'fakturaportalen' || data.version !== 2 ||
+      data.currency !== 'SEK' || !validSeller(data.seller) || !isRecord(data.invoice)) return null;
+  const invoice = { ...serviceDefaults, ...data.invoice };
+  if (!Array.isArray(invoice.lines)) return null;
+  const lines = invoice.lines.map(line => isRecord(line) ? {
+    ...line,
+    description: typeof line.description === 'string' ? line.description : '',
+    details: typeof line.details === 'string' ? line.details : '',
+    kind: ['labor', 'other'].includes(line.kind) ? line.kind : 'other',
+    quantity: typeof line.quantity === 'number' ? String(line.quantity) : (typeof line.quantity === 'string' ? line.quantity : ''),
+    unit: typeof line.unit === 'string' ? line.unit : 'st',
+    price: typeof line.price === 'number' ? String(line.price) : (typeof line.price === 'string' ? line.price : ''),
+    vat: String(typeof line.standardVat === 'number' ? line.standardVat : (typeof line.vat === 'number' ? line.vat : line.vat || '25'))
+  } : null);
+  if (lines.some(line => line === null)) return null;
+  const normalized = { ...invoice, lines };
+  return validInvoice(normalized, false) ? { seller: data.seller, invoice: normalized } : null;
+}
 function sellerData() { return { ...fieldValues(sellerFields), logo }; }
 function invoiceData() {
   const values = fieldValues(invoiceFields);
@@ -743,6 +762,18 @@ field('date').value = today();
 addLine();
 renderHistory();
 render();
+if (!isQuote) {
+  try {
+    const pendingJson = sessionStorage.getItem('offertportalen.pending-invoice.v1');
+    if (pendingJson) {
+      sessionStorage.removeItem('offertportalen.pending-invoice.v1');
+      const pending = JSON.parse(pendingJson);
+      applyQuoteToInvoice(pending, false);
+    }
+  } catch (error) {
+    showStatus('Den godkända offerten kunde inte överföras automatiskt. Importera JSON-filen i stället.', true);
+  }
+}
 
 form.addEventListener('input', event => {
   if (isQuote && !['approved', 'acceptedDate'].includes(event.target.name)) invalidateApproval();
@@ -835,6 +866,13 @@ document.getElementById('new-button').addEventListener('click', () => {
   render();
   showStatus(isQuote ? 'En ny offert har skapats. Säljaruppgifterna är kvar.' : 'En ny faktura har skapats. Säljaruppgifterna är kvar.');
 });
+const originalDocumentTitle = document.title;
+window.addEventListener('beforeprint', () => {
+  document.title = '';
+});
+window.addEventListener('afterprint', () => {
+  document.title = originalDocumentTitle;
+});
 document.getElementById('print-button').addEventListener('click', () => { if (validate()) window.print(); });
 function downloadFile(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -846,6 +884,33 @@ function downloadFile(blob, filename) {
 }
 function downloadJson(data, filename) {
   downloadFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename);
+}
+function applyQuoteToInvoice(data, askForConfirmation) {
+  if (!isRecord(data) || data.format !== 'offertportalen' || data.version !== 1 ||
+      data.currency !== 'SEK' || !validSeller(data.seller) || !validInvoice(data.quote, true)) {
+    showStatus('Filen är inte en giltig offert från Offertportalen.', true);
+    return false;
+  }
+  const quote = { ...serviceDefaults, ...data.quote };
+  const error = validationError(quote, true);
+  if (error || !quote.approved) {
+    showStatus(error || 'Endast en offert markerad som godkänd kan importeras till en faktura.', true);
+    return false;
+  }
+  if (askForConfirmation && !confirm('Importera offerten? Nuvarande fakturauppgifter och säljare i formuläret ersätts. Fakturanummer och fakturadatum behålls.')) return false;
+  const number = field('number').value;
+  const date = field('date').value;
+  const message = [quote.message, quote.quoteTerms.trim() && `Offertvillkor:\n${quote.quoteTerms}`].filter(Boolean).join('\n\n');
+  logoRequest++;
+  setFields(data.seller, sellerFields);
+  logo = data.seller.logo;
+  setFields({ ...quote, number, date, reference: '', quoteNumber: quote.number, message }, invoiceFields);
+  lineEditor.replaceChildren();
+  quote.lines.forEach(line => addLine(line, true));
+  document.getElementById('logo-input').value = '';
+  render();
+  showStatus('Offerten har importerats. Kontrollera fakturanummer, datum, leveransperiod och villkor innan fakturan sparas eller skickas.');
+  return true;
 }
 function quoteExport() {
   const quote = invoiceData();
@@ -868,10 +933,18 @@ function exportQuote(converting) {
     showStatus('Markera offerten som godkänd och ange datumet för godkännandet innan den omvandlas.', true);
     return;
   }
+  if (converting) {
+    try {
+      sessionStorage.setItem('offertportalen.pending-invoice.v1', JSON.stringify(quoteExport()));
+    } catch (error) {
+      showStatus('Offerten kunde inte överföras till FakturaPortalen eftersom webbläsarens sessionlagring är blockad.', true);
+      return;
+    }
+    window.location.href = '../FakturaPortalen/index.html';
+    return;
+  }
   downloadJson(quoteExport(), `offert-${quote.number.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
-  showStatus(converting
-    ? 'Godkänd offert har exporterats. Öppna FakturaPortalen och välj Importera offert-JSON för att skapa fakturan.'
-    : 'Offertdata har exporterats som JSON.');
+  showStatus('Offertdata har exporterats som JSON.');
 }
 document.getElementById('export-button').addEventListener('click', () => {
   if (isQuote) { exportQuote(false); return; }
@@ -901,10 +974,6 @@ document.getElementById('export-button').addEventListener('click', () => {
 });
 if (isQuote) {
   document.getElementById('convert-button').addEventListener('click', () => exportQuote(true));
-} else {
-  document.getElementById('sie-account-form').addEventListener('submit', saveSieAccountSettings);
-  document.getElementById('export-csv-button').addEventListener('click', exportInvoiceCsv);
-  document.getElementById('export-sie-button').addEventListener('click', exportSie4i);
   const importFile = document.getElementById('import-file');
   document.getElementById('import-button').addEventListener('click', () => importFile.click());
   importFile.addEventListener('change', async () => {
@@ -927,24 +996,56 @@ if (isQuote) {
       showStatus('Filen är inte en giltig offert från Offertportalen.', true);
       return;
     }
-    const quote = { ...serviceDefaults, ...data.quote };
-    const error = validationError(quote, true);
-    if (error || !quote.approved) {
-      showStatus(error || 'Endast en offert markerad som godkänd kan importeras till en faktura.', true);
-      return;
-    }
-    if (!confirm('Importera offerten? Nuvarande fakturauppgifter och säljare i formuläret ersätts. Fakturanummer och fakturadatum behålls.')) return;
-    const number = field('number').value;
-    const date = field('date').value;
-    const message = [quote.message, quote.quoteTerms.trim() && `Offertvillkor:\n${quote.quoteTerms}`].filter(Boolean).join('\n\n');
+    if (!confirm('Importera offerten? Nuvarande offert och säljaruppgifter ersätts.')) return;
     logoRequest++;
     setFields(data.seller, sellerFields);
     logo = data.seller.logo;
-    setFields({ ...quote, number, date, reference: '', quoteNumber: quote.number, message }, invoiceFields);
+    setFields({ ...serviceDefaults, ...data.quote }, invoiceFields);
     lineEditor.replaceChildren();
-    quote.lines.forEach(line => addLine(line, true));
+    data.quote.lines.forEach(line => addLine(line, true));
     document.getElementById('logo-input').value = '';
     render();
-    showStatus('Offerten har importerats. Kontrollera fakturanummer, datum, leveransperiod och villkor innan fakturan sparas eller skickas.');
+    showStatus('Offerten har importerats från JSON-filen.');
+  });
+} else {
+  document.getElementById('sie-account-form').addEventListener('submit', saveSieAccountSettings);
+  document.getElementById('export-csv-button').addEventListener('click', exportInvoiceCsv);
+  document.getElementById('export-sie-button').addEventListener('click', exportSie4i);
+  const importFile = document.getElementById('import-file');
+  document.getElementById('import-button').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showStatus('JSON-filen är för stor. Välj en JSON-fil på högst 5 MB.', true);
+      return;
+    }
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (error) {
+      showStatus('Kunde inte läsa JSON-filen. Välj en giltig Faktura- eller offertfil.', true);
+      return;
+    }
+    if (isRecord(data) && data.format === 'fakturaportalen') {
+      const imported = normalizedInvoiceExport(data);
+      if (!imported) {
+        showStatus('Filen är inte en giltig sparad faktura från FakturaPortalen.', true);
+        return;
+      }
+      if (!confirm('Importera fakturan? Nuvarande faktura och säljaruppgifter ersätts.')) return;
+      logoRequest++;
+      setFields(imported.seller, sellerFields);
+      logo = imported.seller.logo;
+      setFields({ ...serviceDefaults, ...imported.invoice }, invoiceFields);
+      lineEditor.replaceChildren();
+      imported.invoice.lines.forEach(line => addLine(line, true));
+      document.getElementById('logo-input').value = '';
+      render();
+      showStatus('Fakturan har importerats från JSON-filen.');
+      return;
+    }
+    applyQuoteToInvoice(data, true);
   });
 }

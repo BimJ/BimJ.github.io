@@ -165,12 +165,12 @@ dt, dd { margin: 0; }
   .paper-footer { gap: 6px; }
 }
 @media print {
-  @page { size: A4; margin: 15mm; }
+  @page { size: A4; margin: 0; }
   :root, [data-theme="dark"] { color-scheme: light !important; }
-  html, body { background: #fff !important; color: #1d2b32 !important; }
+  html, body { width: 210mm; background: #fff !important; color: #1d2b32 !important; }
   .topbar, .intro, .status, .editor-column, .preview-heading, .preview-note { display: none !important; }
   .workspace, .layout, .preview-column { display: block; width: auto; max-width: none; margin: 0; padding: 0; }
-  .invoice-paper { width: 180mm; max-width: none; min-height: 267mm; aspect-ratio: auto; padding: 0; margin: 0; background: #fff !important; color: #1d2b32 !important; box-shadow: none; font-size: 10pt; color-scheme: light !important; forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .invoice-paper { width: 210mm; max-width: none; min-height: 297mm; aspect-ratio: auto; padding: 15mm; margin: 0; background: #fff !important; color: #1d2b32 !important; box-shadow: none; font-size: 10pt; color-scheme: light !important; forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .invoice-table { break-inside: auto; }
   .invoice-table tr { break-inside: avoid; }
   .paper-footer { break-inside: avoid; }

@@ -17,6 +17,8 @@
       <button id="theme-button" class="button secondary" type="button" aria-pressed="false">☾ Mörkt läge</button>
       <button id="new-button" class="button secondary" type="button">＋ Ny offert</button>
       <button id="save-button" class="button secondary" type="button">Spara offert</button>
+      <button id="import-button" class="button secondary" type="button">Importera JSON</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
       <button id="export-button" class="button secondary" type="button">Exportera JSON</button>
       <button id="convert-button" class="button secondary" type="button">Omvandla godkänd offert till faktura</button>
       <button id="print-button" class="button primary" type="button">Skriv ut / Spara som PDF</button>
@@ -69,7 +71,7 @@
               <label class="wide">Meddelande till kund<textarea name="message" rows="3" placeholder="Tack för er förfrågan!"></textarea></label>
               <label class="check wide"><input name="approved" type="checkbox"> Kunden har godkänt offerten</label>
               <label id="accepted-date-field" hidden><span>Datum för godkännande <span class="required">*</span></span><input name="acceptedDate" type="date"></label>
-              <p class="field-note wide">Markera offerten som godkänd först när kunden faktiskt har accepterat den. Om offerten ändras behöver den godkännas på nytt. Omvandla sedan via JSON till FakturaPortalen.</p>
+              <p class="field-note wide">Markera offerten som godkänd först när kunden faktiskt har accepterat den. Om offerten ändras behöver den godkännas på nytt. Omvandla sedan direkt till FakturaPortalen.</p>
             </div>
             <input name="reference" type="hidden" value="">
             <input name="interest" type="hidden" value="Enligt räntelagen">
