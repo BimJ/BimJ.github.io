@@ -123,7 +123,7 @@ function invoiceData() {
     values.apartmentNumber = '';
     values.associationOrg = '';
   }
-  return { ...values, lines: [...lineEditor.querySelectorAll('.line-card')].map(card => {
+  return { ...values, lines: [...lineEditor.querySelectorAll('.line-card')].filter(card => card.dataset.confirmed === 'true').map(card => {
     const line = Object.fromEntries(Object.keys(lineDefaults).map(name => [name, card.querySelector(`[data-field="${name}"]`).value]));
     const vat = card.querySelector('[data-field="vat"]');
     if (vat.dataset.normalVat !== undefined) line.vat = vat.dataset.normalVat;
@@ -194,11 +194,15 @@ function lineLabel(text, control) {
   label.append(control);
   return label;
 }
-function addLine(values = {}) {
+function addLine(values = {}, confirmed = false) {
   values = { ...lineDefaults, ...values };
   const card = element('div', 'line-card');
+  card.dataset.confirmed = confirmed ? 'true' : 'false';
   const top = element('div', 'line-top');
   const title = element('strong', 'line-title');
+  const confirm = element('button', 'confirm-line', confirmed ? 'Rad tillagd' : 'Bekräfta rad');
+  confirm.type = 'button';
+  confirm.setAttribute('aria-pressed', confirmed ? 'true' : 'false');
   const remove = element('button', 'remove-line', 'Ta bort');
   remove.type = 'button';
   remove.addEventListener('click', () => { invalidateApproval(); card.remove(); updateLineTitles(); render(); });
@@ -236,12 +240,55 @@ function addLine(values = {}) {
     vat.append(option);
   });
   vat.value = values.vat;
+  const confirmControl = element('div', 'confirm-control');
+  confirmControl.append(confirm);
   fields.append(titleField, detailsField, lineLabel('Typ av kostnad', kind), lineLabel('Antal *', makeInput('quantity', values.quantity, 'decimal')),
     lineLabel('Enhet', makeInput('unit', values.unit)), lineLabel('Á-pris exkl. moms *', makeInput('price', values.price, 'decimal')),
-    lineLabel('Momssats', vat));
+    lineLabel('Momssats', vat), confirmControl);
+  const syncConfirmation = () => {
+    const isConfirmed = card.dataset.confirmed === 'true';
+    confirm.textContent = isConfirmed ? 'Rad tillagd' : 'Bekräfta rad';
+    confirm.classList.toggle('confirmed', isConfirmed);
+    confirm.setAttribute('aria-pressed', isConfirmed ? 'true' : 'false');
+  };
+  fields.addEventListener('input', () => {
+    if (card.dataset.confirmed === 'true') {
+      card.dataset.confirmed = 'false';
+      invalidateApproval();
+      syncConfirmation();
+      render();
+    }
+  });
+  fields.addEventListener('change', () => {
+    if (card.dataset.confirmed === 'true') {
+      card.dataset.confirmed = 'false';
+      invalidateApproval();
+      syncConfirmation();
+      render();
+    }
+  });
+  confirm.addEventListener('click', () => {
+    const line = Object.fromEntries(Object.keys(lineDefaults).map(name => [name, card.querySelector(`[data-field="${name}"]`).value]));
+    const quantity = scaledDecimal(line.quantity, 4);
+    const price = scaledDecimal(line.price, 2);
+    const amount = quantity !== null && price !== null ? (quantity * price + 5000n) / 10000n : null;
+    if (!line.description.trim() || quantity === null || price === null || amount === null || amount > 9000000000000n) {
+      card.dataset.confirmed = 'false';
+      syncConfirmation();
+      render();
+      showStatus('Kontrollera radens titel, antal och pris innan raden bekräftas.', true);
+      return;
+    }
+    card.dataset.confirmed = 'true';
+    invalidateApproval();
+    syncConfirmation();
+    render();
+    showStatus(`Fakturarad ${[...lineEditor.children].indexOf(card) + 1} har lagts till på fakturan.`);
+  });
   card.append(top, fields, element('p', 'line-result'));
   lineEditor.append(card);
   updateLineTitles();
+  syncConfirmation();
 }
 function updateLineTitles() {
   [...lineEditor.children].forEach((card, index) => {
@@ -328,6 +375,7 @@ function render() {
   if (!isQuote) appendDetail(meta, 'Dröjsmålsränta', invoice.interest);
   const body = document.getElementById('preview-lines');
   body.replaceChildren();
+  const confirmedCards = [...lineEditor.querySelectorAll('.line-card')].filter(card => card.dataset.confirmed === 'true');
   invoice.lines.forEach((line, index) => {
     const quantity = scaledDecimal(line.quantity, 4);
     const price = scaledDecimal(line.price, 2);
@@ -342,9 +390,12 @@ function render() {
       line.unit, price === null ? '—' : money(price), `${invoice.reverseVat ? '0' : line.vat} %`, validAmount ? money(amount) : '—']
       .forEach(value => row.append(element('td', '', value)));
     body.append(row);
-    lineEditor.children[index].querySelector('.line-result').textContent = validAmount
+    confirmedCards[index].querySelector('.line-result').textContent = validAmount
       ? `Radsumma exkl. moms: ${money(amount)}`
       : 'Fyll i titel, antal och pris (högst 4 decimaler för antal och 2 för pris).';
+  });
+  [...lineEditor.querySelectorAll('.line-card')].filter(card => card.dataset.confirmed !== 'true').forEach(card => {
+    card.querySelector('.line-result').textContent = 'Bekräfta raden när uppgifterna är klara.';
   });
   document.getElementById('preview-reverse-notice').hidden = !invoice.reverseVat;
   const totals = document.getElementById('preview-totals');
@@ -443,7 +494,7 @@ function renderHistory() {
       logo = item.seller.logo;
       setFields({ ...serviceDefaults, ...item.invoice }, invoiceFields);
       lineEditor.replaceChildren();
-      item.invoice.lines.forEach(addLine);
+      item.invoice.lines.forEach(line => addLine(line, true));
       document.getElementById('logo-input').value = '';
       render();
       if (writeStorage(keys.seller, sellerData())) showStatus(isQuote ? 'Offerten har öppnats.' : 'Fakturan har öppnats.');
@@ -891,7 +942,7 @@ if (isQuote) {
     logo = data.seller.logo;
     setFields({ ...quote, number, date, reference: '', quoteNumber: quote.number, message }, invoiceFields);
     lineEditor.replaceChildren();
-    quote.lines.forEach(addLine);
+    quote.lines.forEach(line => addLine(line, true));
     document.getElementById('logo-input').value = '';
     render();
     showStatus('Offerten har importerats. Kontrollera fakturanummer, datum, leveransperiod och villkor innan fakturan sparas eller skickas.');

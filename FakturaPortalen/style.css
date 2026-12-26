@@ -77,6 +77,9 @@ input[type="color"] { width: 58px; height: 38px; padding: 3px; border: 1px solid
 .line-editor { display: grid; gap: 12px; }
 .line-card { padding: 14px; border: 1px solid var(--border); border-radius: 10px; }
 .line-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: .8rem; }
+.confirm-control { display: flex; align-items: flex-end; justify-content: flex-end; min-height: 42px; }
+.confirm-line { border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; background: var(--accent-soft); color: var(--accent); font-size: .74rem; font-weight: 800; }
+.confirm-line.confirmed { background: #176d65; border-color: #176d65; color: #fff; }
 .line-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .line-fields .wide { grid-column: 1 / -1; }
 .line-result { color: var(--muted); font-size: .76rem; margin-top: 10px; }
@@ -99,8 +102,9 @@ input[type="color"] { width: 58px; height: 38px; padding: 3px; border: 1px solid
 .preview-note { margin-top: 12px; color: var(--muted); font-size: .73rem; }
 .invoice-paper {
   --invoice-accent: #176d65;
+  color-scheme: light;
   display: flex; flex-direction: column; width: 100%; max-width: 210mm; min-height: 0; aspect-ratio: 210 / 297;
-  margin: 0 auto; padding: 6%; background: #fff; color: #1d2b32; box-shadow: 0 12px 40px rgba(20, 40, 48, .13);
+  margin: 0 auto; padding: 6%; background: #fff !important; color: #1d2b32 !important; box-shadow: 0 12px 40px rgba(20, 40, 48, .13);
   font: clamp(8px, .75vw, 11px)/1.5 "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere;
 }
 .paper-top { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
@@ -148,6 +152,7 @@ dt, dd { margin: 0; }
   .workspace { padding: 28px 16px 50px; }
   .intro { align-items: flex-start; flex-direction: column; }
   .card { padding: 17px; }
+  .line-top { align-items: flex-start; }
   .fields { grid-template-columns: 1fr; }
   label.wide, .wide { grid-column: auto; }
   .brand-settings { grid-template-columns: 1fr; }
@@ -161,10 +166,11 @@ dt, dd { margin: 0; }
 }
 @media print {
   @page { size: A4; margin: 15mm; }
-  html, body { background: #fff; color: #1d2b32; }
+  :root, [data-theme="dark"] { color-scheme: light !important; }
+  html, body { background: #fff !important; color: #1d2b32 !important; }
   .topbar, .intro, .status, .editor-column, .preview-heading, .preview-note { display: none !important; }
   .workspace, .layout, .preview-column { display: block; width: auto; max-width: none; margin: 0; padding: 0; }
-  .invoice-paper { width: 180mm; max-width: none; min-height: 267mm; aspect-ratio: auto; padding: 0; margin: 0; box-shadow: none; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .invoice-paper { width: 180mm; max-width: none; min-height: 267mm; aspect-ratio: auto; padding: 0; margin: 0; background: #fff !important; color: #1d2b32 !important; box-shadow: none; font-size: 10pt; color-scheme: light !important; forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .invoice-table { break-inside: auto; }
   .invoice-table tr { break-inside: avoid; }
   .paper-footer { break-inside: avoid; }
